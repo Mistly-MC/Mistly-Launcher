@@ -270,7 +270,8 @@ pub(super) fn version_misty() -> String {
     }
 }
 
-/// Cette version Misty devient le jeu lancé par JOUER : jeu rapide sur cette version, en Fabric,
+/// Cette version Misty devient le jeu lancé par JOUER : jeu rapide sur cette version, avec le loader
+/// de son jar (Fabric, ou Forge),
 /// avec Misty Client (même si le réglage « Misty Client en jeu » est coupé).
 pub(super) fn misty_choisir(app: &Rc<App>, version: String) {
     if !client::existe(&version) {
@@ -296,7 +297,7 @@ pub(super) fn misty_choisir(app: &Rc<App>, version: String) {
             a.home.borrow_mut().profil = None;
             h(&a).set_profile_index(0);
         }
-        a.home.borrow_mut().loader_voulu = Some(loaders::FABRIC.to_string());
+        a.home.borrow_mut().loader_voulu = Some(client::loader(&version));
         aller_a_version(&a, version).await;
         maj_mode_profil(&a);
     });

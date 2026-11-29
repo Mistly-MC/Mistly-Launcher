@@ -18,11 +18,10 @@ pub(super) async fn jouer(app: &Rc<App>) {
     let misty =
         h(app).get_misty_selected() && app.home.borrow().profil.is_none() && client::disponible();
     let (instance, version, mode) = if misty {
-        (
-            None,
-            h(app).get_misty_mc().to_string(),
-            loaders::FABRIC.to_string(),
-        )
+        // le loader du jar de cette version : Fabric, ou Forge (1.7.10, 1.8.9, 1.12.2)
+        let version = h(app).get_misty_mc().to_string();
+        let mode = client::loader(&version);
+        (None, version, mode)
     } else {
         let e = app.home.borrow();
         let mode_rapide = e
@@ -142,7 +141,7 @@ pub(super) async fn lancer_jeu(
     app: &Rc<App>,
     version: &str,
     mode: &str,
-    installee: install::VersionInstallee,
+    mut installee: install::VersionInstallee,
     instance: Option<Instance>,
     joueur: launch::Joueur,
     misty: bool,
@@ -197,6 +196,27 @@ pub(super) async fn lancer_jeu(
         None
     };
     client::preparer(&options.dossier_jeu, version, mode, voulu, jar.as_deref());
+    // le mod peut demander un Java plus récent que celui de Mojang (1.16.5 : Java 17)
+    if let Some(majeure) = client::java_requis(version, mode).filter(|_| voulu) {
+        let progression = progression_fichiers(app);
+        let java = app
+            .bg(async move {
+                java::assurer(
+                    &McDirs::misty(),
+                    java::composant_pour(majeure),
+                    majeure,
+                    &progression,
+                )
+                .await
+            })
+            .await;
+        match java {
+            Ok(java) => installee.java = java,
+            Err(e) => journal::info(&format!(
+                "Java {majeure} pour Mistly Client indisponible ({e:#}) : la partie démarre avec le Java de Mojang"
+            )),
+        }
+    }
     client::ecrire_lien();
     // serveurs et barres d'objets : les mêmes dans toutes les versions et tous les profils
     misty_core::contenu::partage::avant_partie(&options.dossier_jeu);
