@@ -29,9 +29,10 @@
 //! (`versions/<minecraft>/build/libs/` et `forge-<minecraft>/build/libs/`) au lieu de GitHub
 //! (c'est ce que fait « Lancer Misty.cmd »).
 //!
-//! Deux façons de jouer avec : la section « Mistly Client » du choix de version (le loader du jar
-//! + le mod, sur une des versions où il existe), et le réglage « Mistly Client en jeu », qui le
-//! pose dans le dossier `mods` des profils de ces versions qui ont ce loader. Il est retiré partout ailleurs. Le jeu reçoit
+//! Deux façons de jouer avec : la section « Mistly Client » du choix de version (le mod avec le
+//! loader de son jar, sur une des versions où il existe), et le réglage « Mistly Client en jeu »,
+//! qui le pose dans le dossier `mods` des profils de ces versions qui ont ce loader. Il est retiré
+//! partout ailleurs. Le jeu reçoit
 //! le dossier de Misty (`-Dmisty.launcher.dir`) : le mod y lit `client.json`, où le launcher
 //! écrit le cosmétique équipé.
 
