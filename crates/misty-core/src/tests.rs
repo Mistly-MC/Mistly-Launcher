@@ -129,6 +129,37 @@ async fn fabric_et_forge() {
     }
 }
 
+/// Les versions de Mistly Client qui ne sont pas en Fabric récent : Forge 1.7.10, 1.8.9 et 1.12.2,
+/// et Fabric 1.16.5 (lancée avec Java 17), installées comme le fait JOUER.
+#[tokio::test]
+#[ignore]
+async fn mistly_client_anciennes_versions() {
+    loc::initialiser();
+    let dirs = McDirs::misty();
+    for (version, mode) in [
+        ("1.7.10", loaders::FORGE),
+        ("1.8.9", loaders::FORGE),
+        ("1.12.2", loaders::FORGE),
+        ("1.16.5", loaders::FABRIC),
+    ] {
+        let (prog, _) = compteur();
+        let nom = loaders::installer(&dirs, version, mode, None, prog)
+            .await
+            .unwrap_or_else(|e| panic!("{version} {mode} : {e:#}"));
+        verifier(&nom).await;
+    }
+    let (prog, _) = compteur();
+    let java = crate::minecraft::java::assurer(
+        &dirs,
+        crate::minecraft::java::composant_pour(17),
+        17,
+        &prog,
+    )
+    .await
+    .unwrap();
+    assert!(java.is_file());
+}
+
 /// Dev tool: MISTY_SKIN=<skin.png> MISTY_OUT=<out.png> cargo test apercu_3d -- --ignored
 #[test]
 #[ignore]

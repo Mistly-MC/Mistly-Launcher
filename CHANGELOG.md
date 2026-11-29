@@ -1,4 +1,8 @@
 # Changelog
+## 0.4.9-beta.1
+### Launcher
+- Mistly Client on older versions: Forge 1.7.10, 1.8.9 and 1.12.2 (played with Forge, from Choose a version or in Forge profiles) and Fabric 1.16.5
+- Mistly Client on 1.16.5 starts the game with Java 17, which the mod needs there
 ## 0.4.8-beta.1
 ### Launcher
 - New installer written for Mistly, Mistly-Setup: a welcome screen with the version, and when Mistly is already installed, Update or Repair, or Uninstall with the choice to keep your data

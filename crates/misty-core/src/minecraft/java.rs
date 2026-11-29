@@ -50,6 +50,16 @@ const JAVA_JEU: &str = if cfg!(windows) { "javaw.exe" } else { "java" };
 /// Java avec console (outils en ligne de commande comme les installateurs).
 const JAVA_CONSOLE: &str = if cfg!(windows) { "java.exe" } else { "java" };
 
+/// Composant Java de Mojang d'une version majeure ("java-runtime-gamma" pour Java 17).
+pub fn composant_pour(majeure: u32) -> &'static str {
+    match majeure {
+        0..=8 => "jre-legacy",
+        9..=16 => "java-runtime-alpha",
+        17 => "java-runtime-gamma",
+        _ => "java-runtime-delta",
+    }
+}
+
 /// Chemin de javaw.exe pour ce composant (téléchargé si besoin).
 pub async fn assurer(
     dirs: &McDirs,
@@ -78,12 +88,7 @@ pub async fn assurer(
         .and_then(|a| a.first())
         .cloned();
     if entree.is_none() {
-        let secours = match majeure {
-            0..=8 => "jre-legacy",
-            9..=16 => "java-runtime-alpha",
-            17 => "java-runtime-gamma",
-            _ => "java-runtime-delta",
-        };
+        let secours = composant_pour(majeure);
         entree = tous[plateforme()][secours]
             .as_array()
             .and_then(|a| a.first())

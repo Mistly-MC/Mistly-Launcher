@@ -10,24 +10,28 @@
 //  Discord : https://discord.gg/rdQJUgvUh3
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
-//! Misty Client : le mod Fabric de Misty (repo Mistly-MC/Mistly-Client), qui apporte en jeu le
+//! Misty Client : le mod de Misty (repo Mistly-MC/Mistly-Client), qui apporte en jeu le
 //! menu principal Mistly, le HUD, le zoom, la luminosité maximale, le nuage Mistly devant les
 //! joueurs Mistly (liste des joueurs et chat) et les cosmétiques Mistly.
 //!
 //! Le mod n'est pas dans l'exe : il est téléchargé depuis les releases GitHub de Misty-Client.
 //! Chaque release publie un jar par version de Minecraft et `misty-client.json`, la liste de ces
-//! jars avec les versions de Minecraft où chacun tourne (voir son workflow `release.yml`). Au
+//! jars avec les versions de Minecraft où chacun tourne (voir son workflow `release.yml`) : les
+//! jars Fabric (`jars`), ceux qui demandent un Java plus récent que celui de Mojang pour leur
+//! version (`newer_java` : la 1.16.5, lancée avec Java 17) et les jars Forge (`forge` : 1.7.10,
+//! 1.8.9, 1.12.2). Une version de Minecraft n'a qu'un jar, Fabric ou Forge. Au
 //! démarrage, `actualiser` lit la dernière release et garde cette liste dans
 //! `%LOCALAPPDATA%\Misty\misty-client\index.json` ; le jar d'une version n'est téléchargé qu'au
 //! premier lancement qui en a besoin (`telecharger`), puis gardé à côté. Sans Internet, la liste
 //! et les jars déjà téléchargés servent encore.
 //!
 //! Développement : `MISTY_CLIENT_DIR=<dossier du mod>` utilise les jars compilés de ce dossier
-//! (`versions/<minecraft>/build/libs/`) au lieu de GitHub (c'est ce que fait « Lancer Misty.cmd »).
+//! (`versions/<minecraft>/build/libs/` et `forge-<minecraft>/build/libs/`) au lieu de GitHub
+//! (c'est ce que fait « Lancer Misty.cmd »).
 //!
-//! Deux façons de jouer avec : la section « Mistly Client » du choix de version (Fabric + le mod,
-//! sur une des versions où il existe), et le réglage « Mistly Client en jeu », qui le pose dans le
-//! dossier `mods` des profils Fabric de ces versions. Il est retiré partout ailleurs. Le jeu reçoit
+//! Deux façons de jouer avec : la section « Mistly Client » du choix de version (le loader du jar
+//! + le mod, sur une des versions où il existe), et le réglage « Mistly Client en jeu », qui le
+//! pose dans le dossier `mods` des profils de ces versions qui ont ce loader. Il est retiré partout ailleurs. Le jeu reçoit
 //! le dossier de Misty (`-Dmisty.launcher.dir`) : le mod y lit `client.json`, où le launcher
 //! écrit le cosmétique équipé.
 
@@ -79,9 +83,27 @@ pub struct Jar {
     pub url: String,
     #[serde(default)]
     pub sha1: Option<String>,
+    /// loader du jar (`loaders::FABRIC` ou `loaders::FORGE`) ; "" : Fabric (anciennes listes)
+    #[serde(default)]
+    pub loader: String,
+    /// version de Java voulue, si le jeu doit tourner sur un Java plus récent que celui de Mojang
+    /// pour cette version (17 pour la 1.16.5)
+    #[serde(default)]
+    pub java: Option<u32>,
     /// jar local (développement) : son chemin
     #[serde(skip)]
     pub local: Option<PathBuf>,
+}
+
+impl Jar {
+    /// `loaders::FABRIC` ou `loaders::FORGE`
+    pub fn loader(&self) -> &str {
+        if self.loader.is_empty() {
+            loaders::FABRIC
+        } else {
+            &self.loader
+        }
+    }
 }
 
 /// Les jars connus : ceux de la dernière release lue (ou du dossier de développement).
@@ -124,37 +146,45 @@ fn index() -> Index {
 }
 
 /// Jars compilés d'un dossier du mod : `versions/<minecraft>/build/libs/misty-client-<v>+mc<mc>.jar`
+/// (Fabric) et `forge-<minecraft>/build/libs/` (Forge)
 /// (le plus récent par version), et les versions de Minecraft de chacun (`mod.mc_releases` de
 /// `stonecutter.properties.toml`, sinon celle de son nom).
 fn index_local(racine: &Path) -> Index {
-    let releases = mc_releases(
-        &fs::read_to_string(racine.join("stonecutter.properties.toml")).unwrap_or_default(),
-    );
-    let mut jars: std::collections::BTreeMap<String, (std::time::SystemTime, PathBuf)> =
+    let toml = fs::read_to_string(racine.join("stonecutter.properties.toml")).unwrap_or_default();
+    let releases = mc_releases(&toml);
+    let javas = mc_java(&toml);
+    // version de Minecraft → (date, chemin, loader)
+    let mut jars: std::collections::BTreeMap<String, (std::time::SystemTime, PathBuf, &str)> =
         Default::default();
-    for v in fs::read_dir(racine.join("versions"))
+    let mut libs: Vec<(PathBuf, &str)> = fs::read_dir(racine.join("versions"))
         .into_iter()
         .flatten()
         .flatten()
-    {
-        for f in fs::read_dir(v.path().join("build/libs"))
+        .map(|v| (v.path().join("build/libs"), loaders::FABRIC))
+        .collect();
+    libs.extend(
+        fs::read_dir(racine)
             .into_iter()
             .flatten()
             .flatten()
-        {
+            .filter(|d| d.file_name().to_string_lossy().starts_with("forge-"))
+            .map(|d| (d.path().join("build/libs"), loaders::FORGE)),
+    );
+    for (dossier_libs, loader) in libs {
+        for f in fs::read_dir(dossier_libs).into_iter().flatten().flatten() {
             let nom = f.file_name().to_string_lossy().to_string();
             let Some(mc) = mc_du_nom(&nom) else { continue };
             let Ok(date) = f.metadata().and_then(|m| m.modified()) else {
                 continue;
             };
-            if jars.get(&mc).is_none_or(|(d, _)| date > *d) {
-                jars.insert(mc, (date, f.path()));
+            if jars.get(&mc).is_none_or(|(d, _, _)| date > *d) {
+                jars.insert(mc, (date, f.path(), loader));
             }
         }
     }
     let jars = jars
         .into_iter()
-        .map(|(mc, (_, chemin))| Jar {
+        .map(|(mc, (_, chemin, loader))| Jar {
             fichier: chemin
                 .file_name()
                 .map(|n| n.to_string_lossy().to_string())
@@ -165,6 +195,8 @@ fn index_local(racine: &Path) -> Index {
                 .unwrap_or_else(|| vec![mc.clone()]),
             url: String::new(),
             sha1: None,
+            loader: loader.to_string(),
+            java: javas.get(&mc).copied(),
             local: Some(chemin),
         })
         .collect();
@@ -204,6 +236,25 @@ fn mc_releases(toml: &str) -> std::collections::HashMap<String, Vec<String>> {
                 .map(str::to_string)
                 .collect();
             liste.insert(nom.clone(), versions);
+        }
+    }
+    liste
+}
+
+/// `mod.java = 17` d'une section : version du jar → Java voulu (la 1.16.5 tourne sur Java 17).
+fn mc_java(toml: &str) -> std::collections::HashMap<String, u32> {
+    let mut liste = std::collections::HashMap::new();
+    let mut section = None;
+    for ligne in toml.lines().map(str::trim) {
+        if let Some(nom) = ligne
+            .strip_prefix("[\"")
+            .and_then(|l| l.strip_suffix("\"]"))
+        {
+            section = Some(nom.to_string());
+        } else if let (Some(nom), Some(valeur)) = (&section, ligne.strip_prefix("mod.java")) {
+            if let Ok(java) = valeur.trim().trim_start_matches('=').trim().parse() {
+                liste.insert(nom.clone(), java);
+            }
         }
     }
     liste
@@ -250,29 +301,45 @@ pub async fn actualiser() -> anyhow::Result<bool> {
     let manifeste =
         url_de(MANIFESTE).ok_or_else(|| anyhow::anyhow!("{DEPOT} {tag} : pas de {MANIFESTE}"))?;
     let doc: serde_json::Value = http::get_json(&manifeste).await?;
-    let mut jars = Vec::new();
-    for j in doc["jars"].as_array().into_iter().flatten() {
-        let fichier = j["file"].as_str().unwrap_or_default().to_string();
-        let minecraft: Vec<String> = j["minecraft"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|v| v.as_str().map(str::to_string))
-            .collect();
-        // seulement les jars vraiment publiés avec la release
-        let Some(url) = url_de(&fichier) else {
-            continue;
-        };
-        if minecraft.is_empty() || mc_du_nom(&fichier).is_none() {
-            continue;
+    let mut jars: Vec<Jar> = Vec::new();
+    // "jars" : Fabric ; "newer_java" : Fabric sur un Java plus récent ("java") ; "forge" : Forge
+    for (liste, loader) in [
+        ("jars", loaders::FABRIC),
+        ("newer_java", loaders::FABRIC),
+        ("forge", loaders::FORGE),
+    ] {
+        for j in doc[liste].as_array().into_iter().flatten() {
+            let fichier = j["file"].as_str().unwrap_or_default().to_string();
+            let minecraft: Vec<String> = j["minecraft"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect();
+            // seulement les jars vraiment publiés avec la release
+            let Some(url) = url_de(&fichier) else {
+                continue;
+            };
+            if minecraft.is_empty() || mc_du_nom(&fichier).is_none() {
+                continue;
+            }
+            // une version de Minecraft n'a qu'un jar : le premier lu
+            if jars
+                .iter()
+                .any(|autre| autre.minecraft.iter().any(|m| minecraft.contains(m)))
+            {
+                continue;
+            }
+            jars.push(Jar {
+                fichier,
+                minecraft,
+                url,
+                sha1: j["sha1"].as_str().map(str::to_string),
+                loader: loader.to_string(),
+                java: j["java"].as_u64().map(|v| v as u32),
+                local: None,
+            });
         }
-        jars.push(Jar {
-            fichier,
-            minecraft,
-            url,
-            sha1: j["sha1"].as_str().map(str::to_string),
-            local: None,
-        });
     }
     anyhow::ensure!(
         !jars.is_empty(),
@@ -471,21 +538,57 @@ pub fn voulu(instance: &Instance) -> bool {
     instance.misty_client.unwrap_or_else(active)
 }
 
-/// Le mod tourne-t-il sur ce profil ? (Fabric, sur une version de Minecraft où il existe)
+/// Le mod tourne-t-il sur ce profil ? (sur une version de Minecraft où il existe, avec le loader
+/// de son jar : Fabric, ou Forge pour 1.7.10, 1.8.9 et 1.12.2)
 pub fn compatible(version_mc: &str, mode: &str) -> bool {
-    mode == loaders::FABRIC && existe(version_mc)
+    jar_pour(version_mc).is_some_and(|j| j.loader() == mode)
 }
 
-/// Version d'un jar de Misty Client, lue dans son fabric.mod.json ("1.0.0+mc26.2"). None : ce
-/// n'est pas Misty Client.
+/// Le loader du jar de cette version (`loaders::FABRIC` ou `loaders::FORGE`) : celui que lance la
+/// section « Mistly Client ». Fabric si le mod n'existe pas pour cette version.
+pub fn loader(version_mc: &str) -> String {
+    jar_pour(version_mc)
+        .map(|j| j.loader().to_string())
+        .unwrap_or_else(|| loaders::FABRIC.to_string())
+}
+
+/// Version de Java voulue par le mod sur ce profil, quand elle est plus récente que celle de
+/// Mojang pour cette version (17 pour la 1.16.5). None : le Java de Mojang.
+pub fn java_requis(version_mc: &str, mode: &str) -> Option<u32> {
+    jar_pour(version_mc)
+        .filter(|j| j.loader() == mode)
+        .and_then(|j| j.java)
+}
+
+/// Version d'un jar de Misty Client, lue dans son fabric.mod.json ("1.0.0+mc26.2"), ou dans le
+/// mcmod.info d'un jar Forge (rendue sous la même forme). None : ce n'est pas Misty Client.
 fn version_du_jar(contenu: impl std::io::Read + std::io::Seek) -> Option<String> {
     let mut zip = zip::ZipArchive::new(contenu).ok()?;
-    let mut fichier = zip.by_name("fabric.mod.json").ok()?;
+    if let Some(json) = json_du_zip(&mut zip, "fabric.mod.json") {
+        return (json["id"].as_str() == Some("misty-client"))
+            .then(|| json["version"].as_str().unwrap_or_default().to_string());
+    }
+    // Forge : [{"modid": "mistlyclient", "version": "1.0.28", "mcversion": "1.8.9", ...}]
+    let json = json_du_zip(&mut zip, "mcmod.info")?;
+    let info = json.as_array()?.first()?;
+    (info["modid"].as_str() == Some("mistlyclient")).then(|| {
+        format!(
+            "{}+mc{}",
+            info["version"].as_str().unwrap_or_default(),
+            info["mcversion"].as_str().unwrap_or_default()
+        )
+    })
+}
+
+/// Un fichier JSON d'un jar.
+fn json_du_zip<R: std::io::Read + std::io::Seek>(
+    zip: &mut zip::ZipArchive<R>,
+    nom: &str,
+) -> Option<serde_json::Value> {
+    let mut fichier = zip.by_name(nom).ok()?;
     let mut texte = String::new();
     std::io::Read::read_to_string(&mut fichier, &mut texte).ok()?;
-    let json: serde_json::Value = serde_json::from_str(&texte).ok()?;
-    (json["id"].as_str() == Some("misty-client"))
-        .then(|| json["version"].as_str().unwrap_or_default().to_string())
+    serde_json::from_str(&texte).ok()
 }
 
 /// "1.0.0+mc26.2" → ("1.0.0", "26.2")
@@ -733,13 +836,16 @@ mod tests {
         zip.finish().unwrap().into_inner()
     }
 
-    /// Une liste de jars comme celle d'une release : 26.1.2 tourne aussi sur 26.1 et 26.1.1.
+    /// Une liste de jars comme celle d'une release : 26.1.2 tourne aussi sur 26.1 et 26.1.1, la
+    /// 1.16.5 sur Java 17, la 1.8.9 avec Forge.
     fn index_test() {
         let jar = |fichier: &str, mc: &[&str]| Jar {
             fichier: fichier.into(),
             minecraft: mc.iter().map(|m| m.to_string()).collect(),
             url: String::new(),
             sha1: None,
+            loader: String::new(),
+            java: None,
             local: None,
         };
         *INDEX.write().unwrap() = Some(Index {
@@ -751,6 +857,15 @@ mod tests {
                     &["26.1", "26.1.1", "26.1.2"],
                 ),
                 jar("misty-client-1.0.0+mc1.21.11.jar", &["1.21.11"]),
+                Jar {
+                    java: Some(17),
+                    loader: loaders::FABRIC.into(),
+                    ..jar("misty-client-1.0.0+mc1.16.5.jar", &["1.16.5"])
+                },
+                Jar {
+                    loader: loaders::FORGE.into(),
+                    ..jar("misty-client-1.0.0+mc1.8.9.jar", &["1.8.9"])
+                },
             ],
         });
     }
@@ -758,13 +873,25 @@ mod tests {
     #[test]
     fn profils_compatibles() {
         index_test();
-        assert_eq!(versions(), ["1.21.11", "26.1", "26.1.1", "26.1.2", "26.3"]);
+        assert_eq!(
+            versions(),
+            ["1.8.9", "1.16.5", "1.21.11", "26.1", "26.1.1", "26.1.2", "26.3"]
+        );
         assert_eq!(derniere(), "26.3");
-        for mc in versions() {
+        for mc in versions().into_iter().filter(|m| m != "1.8.9") {
             assert!(compatible(&mc, loaders::FABRIC));
             assert!(!compatible(&mc, loaders::VANILLA));
             assert!(!compatible(&mc, loaders::FORGE));
+            assert_eq!(loader(&mc), loaders::FABRIC);
         }
+        // Forge : seulement dans un profil Forge, et la section Mistly Client le lance avec Forge
+        assert!(compatible("1.8.9", loaders::FORGE));
+        assert!(!compatible("1.8.9", loaders::FABRIC));
+        assert_eq!(loader("1.8.9"), loaders::FORGE);
+        // la 1.16.5 demande Java 17, les autres le Java de Mojang
+        assert_eq!(java_requis("1.16.5", loaders::FABRIC), Some(17));
+        assert_eq!(java_requis("1.16.5", loaders::VANILLA), None);
+        assert_eq!(java_requis("26.3", loaders::FABRIC), None);
         assert!(!compatible("0.0.1", loaders::FABRIC));
         assert_eq!(
             jar_pour("26.1.1").unwrap().fichier,
@@ -784,6 +911,28 @@ mod tests {
         let r = mc_releases(toml);
         assert_eq!(r["26.1.2"], ["26.1", "26.1.2"]);
         assert_eq!(r["26.3"], ["26.3"]);
+        let j = mc_java("[\"1.16.5\"]\nmod.java = 17\n[\"26.3\"]\nmod.mc_releases = [\"26.3\"]\n");
+        assert_eq!(j.get("1.16.5"), Some(&17));
+        assert_eq!(j.get("26.3"), None);
+    }
+
+    /// Un jar Forge du mod se reconnaît à son mcmod.info, avec la même forme de version.
+    #[test]
+    fn version_d_un_jar_forge() {
+        use std::io::Write;
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        zip.start_file("mcmod.info", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        write!(
+            zip,
+            r#"[{{"modid": "mistlyclient", "version": "1.0.28", "mcversion": "1.8.9"}}]"#
+        )
+        .unwrap();
+        let jar = zip.finish().unwrap().into_inner();
+        assert_eq!(
+            version_du_jar(std::io::Cursor::new(jar)).as_deref(),
+            Some("1.0.28+mc1.8.9")
+        );
     }
 
     /// Développement : les jars compilés du clone Mistly-Client à côté du launcher (s'il est compilé).
@@ -858,6 +1007,24 @@ mod tests {
         let mc = derniere();
         let chemin = telecharger(&mc).await.unwrap();
         assert!(version_du_jar(fs::File::open(chemin).unwrap()).is_some());
+        // les jars Forge et ceux qui demandent un Java plus récent sont lus aussi
+        if let Some(forge) = index()
+            .jars
+            .into_iter()
+            .find(|j| j.loader() == loaders::FORGE)
+        {
+            let mc = forge.minecraft[0].clone();
+            assert!(compatible(&mc, loaders::FORGE));
+            let chemin = telecharger(&mc).await.unwrap();
+            let version = version_du_jar(fs::File::open(chemin).unwrap()).unwrap();
+            assert_eq!(decouper(&version).1, mc);
+        }
+        if let Some(recent) = index().jars.into_iter().find(|j| j.java.is_some()) {
+            assert_eq!(
+                java_requis(&recent.minecraft[0], loaders::FABRIC),
+                recent.java
+            );
+        }
     }
 
     /// La cape du mod est celle que le launcher dessine dans l'onglet Skin : mêmes pixels.
