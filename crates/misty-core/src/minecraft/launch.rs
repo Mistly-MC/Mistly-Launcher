@@ -60,6 +60,16 @@ impl Options {
     }
 }
 
+/// La session des vieilles versions (≤ 1.6.4, "${auth_session}") : au format du launcher officiel,
+/// "token:<jeton>:<uuid>" pour un compte Microsoft, le jeton seul hors-ligne.
+fn session(j: &Joueur) -> String {
+    if j.type_compte == "msa" {
+        format!("token:{}:{}", j.jeton, j.uuid.replace('-', ""))
+    } else {
+        j.jeton.clone()
+    }
+}
+
 /// Prépare les natives et lance le jeu. Renvoie le processus Java, sa sortie branchée sur des
 /// tubes (lus par la console : voir systeme::journal).
 pub fn lancer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyhow::Result<Child> {
@@ -106,7 +116,7 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
         ("assets_index_name", v.assets_index.clone()),
         ("auth_uuid", j.uuid.clone()),
         ("auth_access_token", j.jeton.clone()),
-        ("auth_session", j.jeton.clone()),
+        ("auth_session", session(j)),
         ("auth_xuid", j.xuid.clone()),
         ("clientid", String::new()),
         ("user_type", j.type_compte.clone()),

@@ -137,6 +137,7 @@ async fn mistly_client_anciennes_versions() {
     loc::initialiser();
     let dirs = McDirs::misty();
     for (version, mode) in [
+        ("1.6.4", loaders::FORGE),
         ("1.7.10", loaders::FORGE),
         ("1.8.9", loaders::FORGE),
         ("1.12.2", loaders::FORGE),

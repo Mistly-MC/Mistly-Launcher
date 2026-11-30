@@ -1,4 +1,11 @@
 # Changelog
+## 0.4.10-beta.1
+### Launcher
+- Minecraft 1.6.4 gets its session in the format it expects, so Mistly Client 1.6.4 can sign in to the Mistly network and join servers
+### Mistly Client (in game)
+- Emote wheel: hold B, release over an emote or click one to play it
+- In-Game Account Switcher's button moves to the top right of the Mistly menu
+- New versions: Fabric 1.21.8, Fabric 1.14.4 and 1.15.2, Forge 1.6.4
 ## 0.4.9-beta.1
 ### Launcher
 - Mistly Client on older versions: Forge 1.7.10, 1.8.9 and 1.12.2 (played with Forge, from Choose a version or in Forge profiles) and Fabric 1.16.5
