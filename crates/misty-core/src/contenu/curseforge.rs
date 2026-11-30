@@ -621,12 +621,14 @@ impl SourceContenu for CurseForge {
                     };
                     type_loader(l)
                 }
+                // Découvrir : le loader choisi, pour les mods et les modpacks
+                None if r.type_ == MOD || r.type_ == MODPACK => r.loader.and_then(type_loader),
                 _ => None,
             };
             let (mods, total) = rechercher(
                 r.requete,
                 classe(r.type_),
-                r.instance.map(|i| i.version_mc.as_str()),
+                r.instance.map(|i| i.version_mc.as_str()).or(r.version),
                 loader,
                 r.tri,
                 r.offset,

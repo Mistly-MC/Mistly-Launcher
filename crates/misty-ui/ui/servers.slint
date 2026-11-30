@@ -50,7 +50,7 @@ component IconeServeur inherits Rectangle {
 /// Un serveur : icône, nom et pastilles, description, adresse et joueurs, puis les actions.
 component LigneServeur inherits Rectangle {
     in property <ServerItem> s;
-    height: 104px;
+    height: root.s.has-banner ? 126px : 104px;
     border-radius: 24px;
     background: Theme.surface;
     border-width: root.s.category == 2 ? 2px : 1.5px;
@@ -141,6 +141,24 @@ component LigneServeur inherits Rectangle {
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        if root.s.has-banner: VerticalLayout {
+            alignment: center;
+            Image {
+                width: 270px;
+                height: 90px;
+                source: root.s.banner;
+                image-fit: fill;
+            }
+        }
+        if root.s.link != "": VerticalLayout {
+            alignment: center;
+            BoutonRond {
+                taille: 40px;
+                icone: "lien-externe";
+                tooltip: root.s.link;
+                clicked => { ServersState.open-link(root.s.link); }
             }
         }
         VerticalLayout {

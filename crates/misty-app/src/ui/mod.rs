@@ -772,6 +772,10 @@ pub(crate) fn nav_clicked(app: &Rc<App>, i: i32) {
             profiles::rafraichir(app);
             naviguer(app, page::PROFILS);
         }
+        // Profils → Installer un modpack (Découvrir n'a plus de bouton retour) : retour à la liste
+        if i == page::PROFILS && app.ui.global::<crate::ProfilesState>().get_view() != 0 {
+            app.ui.global::<crate::ProfilesState>().invoke_back();
+        }
         return;
     }
 

@@ -399,6 +399,23 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         accueil.set_picker_open(true);
         attendre(1500).await;
         photo(&app, "0g-versions", &dossier);
+        accueil.set_picker_misty(true);
+        attendre(1200).await;
+        photo(&app, "0g1-versions-misty", &dossier);
+        accueil.set_picker_misty(false);
+        // promotion du serveur sponsor sur l'accueil (sans réseau : texte seul)
+        accueil.set_promo_name("Elyzium".into());
+        accueil.set_promo_text("123 / 500 players".into());
+        accueil.set_promo_address("5.180.34.39:27248".into());
+        accueil.set_promo_has_link(true);
+        accueil.set_promo_visible(true);
+        if let Some(b) = std::env::var_os("MISTY_CAPTURE_BANNIERE")
+            .and_then(|c| std::fs::read(c).ok())
+            .and_then(|o| ui::images::recadree_arrondie(&o, 680, 168, 44.0))
+        {
+            accueil.set_promo_banner(slint::Image::from_rgba8(b));
+            accueil.set_promo_has_banner(true);
+        }
         // filtre Fabric : seules les versions compatibles restent
         accueil.set_picker_loader(1);
         accueil.invoke_picker_changed();
@@ -461,6 +478,79 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             etat.set_page(page);
             attendre(2500).await;
             photo(&app, nom, &dossier);
+        }
+        // Profils → Découvrir (filtres de version et de loader), fenêtres de modpack
+        {
+            etat.set_nav(1);
+            etat.set_page(1);
+            app.ui.global::<crate::ProfilesState>().invoke_modpacks();
+            attendre(2500).await;
+            photo(&app, "1b-decouvrir", &dossier);
+            let pr = app.ui.global::<crate::ProfilesState>();
+            pr.invoke_back();
+            pr.set_pack_title("Fabulously Optimized".into());
+            pr.set_pack_author("Installed: 6.4.0".into());
+            pr.set_pack_update(true);
+            pr.set_pack_loading(false);
+            pr.set_pack_versions(ui::modele(vec![
+                crate::PackVersion {
+                    name: "6.5.0".into(),
+                    mc: "1.21.4".into(),
+                    loader: "Fabric".into(),
+                    size: "12 MB".into(),
+                    date: "2026-11-20".into(),
+                    kind: "release".into(),
+                    current: false,
+                },
+                crate::PackVersion {
+                    name: "6.4.0".into(),
+                    mc: "1.21.4".into(),
+                    loader: "Fabric".into(),
+                    size: "12 MB".into(),
+                    date: "2026-10-02".into(),
+                    kind: "release".into(),
+                    current: true,
+                },
+            ]));
+            pr.set_pack_version_index(0);
+            pr.set_pack_installing(true);
+            pr.set_pack_status("Downloading files… 42/118".into());
+            pr.set_pack_progress(42.0 / 118.0);
+            pr.set_pack_open(true);
+            attendre(900).await;
+            photo(&app, "1c-maj-modpack", &dossier);
+            pr.set_pack_open(false);
+            pr.set_pack_installing(false);
+            pr.set_manual_title("Waiting for Better Combat".into());
+            pr.set_manual_items(ui::modele(vec![
+                crate::ManualItem {
+                    name: "Sodium Extra".into(),
+                    status: 3,
+                },
+                crate::ManualItem {
+                    name: "Better Combat".into(),
+                    status: 2,
+                },
+                crate::ManualItem {
+                    name: "Waystones".into(),
+                    status: 1,
+                },
+                crate::ManualItem {
+                    name: "Xaero's Minimap".into(),
+                    status: 0,
+                },
+            ]));
+            pr.set_manual_done(1);
+            pr.set_manual_open(true);
+            attendre(900).await;
+            photo(&app, "1d-manuels", &dossier);
+            pr.set_manual_open(false);
+            ui::settings::ouvrir(&app);
+            app.ui.global::<SettingsState>().set_section(6);
+            app.ui.global::<SettingsState>().invoke_storage_show();
+            attendre(3000).await;
+            photo(&app, "2b-stockage", &dossier);
+            ui::settings::fermer(&app);
         }
         if let Some(i) = misty_core::minecraft::instances::lister()
             .into_iter()

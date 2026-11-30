@@ -1,4 +1,14 @@
 # Changelog
+## 0.4.10-beta.1
+### Launcher
+- Discover has Minecraft version and mod loader filters, next to the sort; it no longer has a back button (the Profiles tab brings you back)
+- Choose a version shows Mistly Client as cards, one per family (26.x, 1.21, 1.20…), with its versions to pick from
+- Updating a modpack happens in the modpack window: its versions (the installed one is marked), a summary, then a progress bar and Cancel
+- Manual downloads show a window with every file and where it is: waiting, page opened, downloading, moved into the profile
+- Manage storage: tick several items to delete them together
+- Home shows the sponsored server (Elyzium) under the latest news, with Join and its Discord, next to two profiles
+- Servers: Elyzium as sponsor, BoatLabs and CubeCraft as Mistly's picks; sponsors show their banner and link
+- Settings → Downloads no longer repeats the storage size at the bottom
 ## 0.4.9-beta.1
 ### Launcher
 - Mistly Client on older versions: Forge 1.7.10, 1.8.9 and 1.12.2 (played with Forge, from Choose a version or in Forge profiles) and Fabric 1.16.5

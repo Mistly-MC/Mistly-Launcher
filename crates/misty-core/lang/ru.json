@@ -989,5 +989,21 @@
   "Serveurs_DejaLa": "{0} уже в ваших серверах",
   "Serveurs_DevenirSponsor": "Ваш сервер здесь?",
   "Serveurs_DevenirSponsor_Texte": "Спонсорские серверы показываются вверху этой страницы всем игрокам Mistly.",
-  "Serveurs_Contacter": "Связаться с нами"
+  "Serveurs_Contacter": "Связаться с нами",
+  "Explorateur_ToutesVersions": "Все версии",
+  "Explorateur_TousLoaders": "Все загрузчики",
+  "Stock_Selection": "Выбрано: {0} · {1}",
+  "Stock_ConfirmSelection": "Удалить элементы ({0}, {1})?",
+  "Pack_VersionActuelle": "Установлена: {0}",
+  "Pack_MajAnnulee": "Обновление отменено",
+  "Pack_MajAnnulee_Texte": "Обновление остановилось до конца: некоторых файлов сборки может не хватать. Обновите снова, чтобы завершить.",
+  "Manuel_EnAttente": "Ожидание: {0}",
+  "Manuel_Etat_Attente": "Ожидание",
+  "Manuel_Etat_Page": "Страница открыта, ждём загрузку",
+  "Manuel_Etat_Telechargement": "Загрузка…",
+  "Manuel_Etat_Range": "Перемещён в профиль",
+  "Manuel_OuvrirPage": "Открыть страницу",
+  "Misty_Version": "версия",
+  "Misty_Versions": "версий",
+  "Pack_Recap_NoteMaj": "Файлы сборки заменяются файлами этой версии. Ваши миры, настройки и добавленные вами файлы остаются."
 }

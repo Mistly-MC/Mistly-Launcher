@@ -32,6 +32,8 @@ pub struct Etat {
     /// Réponse au ping de chaque adresse (None : pas de réponse)
     statuts: HashMap<String, Option<StatutAffiche>>,
     icones: HashMap<String, Image>,
+    /// Bannières des sponsors (adresse → image recadrée pour la page)
+    bannieres: HashMap<String, Image>,
     charge_le: Option<Instant>,
     chargement: bool,
 }
@@ -70,6 +72,55 @@ pub fn installer(app: &Rc<App>) {
         super::home::rejoindre_serveur(&a, adresse);
     });
     st.on_become_sponsor(|| system_info::ouvrir(app_info::DISCORD_INVITE));
+    st.on_open_link(|lien| {
+        if lien.starts_with("https://") {
+            system_info::ouvrir(&lien);
+        }
+    });
+    promo(app);
+}
+
+/// Le premier sponsor de la liste, mis en avant sur l'accueil sous les news (sa bannière, ses
+/// joueurs en ligne, Rejoindre et son lien).
+fn promo(app: &Rc<App>) {
+    let a = app.clone();
+    lancer(async move {
+        let liste = a.bg(serveurs::liste()).await;
+        let Some(sponsor) = liste.into_iter().find(Serveur::sponsor) else {
+            return;
+        };
+        let h = a.ui.global::<crate::HomeState>();
+        h.set_promo_name(sponsor.name.clone().into());
+        h.set_promo_text(sponsor.description.clone().into());
+        h.set_promo_address(sponsor.address.clone().into());
+        h.set_promo_has_link(sponsor.website.starts_with("https://"));
+        let (b, adresse, lien) = (a.clone(), sponsor.address.clone(), sponsor.website.clone());
+        h.on_promo_join(move || {
+            ajouter_silencieux(&b, &adresse);
+            super::home::rejoindre_serveur(&b, adresse.clone());
+        });
+        h.on_promo_link(move || {
+            if lien.starts_with("https://") {
+                system_info::ouvrir(&lien);
+            }
+        });
+        h.set_promo_visible(true);
+        // 340 × 84 à l'écran, en double pour les écrans haute densité
+        if let Some(image) = super::images::banniere(&a, &sponsor.banner, 680, 168, 44.0).await {
+            h.set_promo_banner(image);
+            h.set_promo_has_banner(true);
+        }
+        let adresse = sponsor.address.clone();
+        if let Ok(statut) = a.bg(async move { serveurs::ping(&adresse).await }).await {
+            h.set_promo_text(
+                loc::tf(
+                    "Serveurs_Joueurs",
+                    &[&nombre(statut.joueurs), &nombre(statut.max)],
+                )
+                .into(),
+            );
+        }
+    });
 }
 
 /// À l'ouverture de la page : la liste et les pings, s'ils datent.
@@ -102,6 +153,27 @@ fn charger(app: &Rc<App>, force: bool) {
     lancer(async move {
         let liste = a.bg(serveurs::liste()).await;
         a.serveurs.borrow_mut().serveurs = liste.clone();
+        afficher(&a);
+        // logos et bannières donnés par la liste (les sponsors), en attendant le ping
+        for serveur in liste
+            .iter()
+            .filter(|sv| !sv.icon.is_empty() || !sv.banner.is_empty())
+        {
+            if let Some(icone) = super::images::depuis_url(&a, &serveur.icon).await {
+                a.serveurs
+                    .borrow_mut()
+                    .icones
+                    .entry(serveur.address.clone())
+                    .or_insert(icone);
+            }
+            // 270 × 90 à l'écran
+            if let Some(b) = super::images::banniere(&a, &serveur.banner, 540, 180, 32.0).await {
+                a.serveurs
+                    .borrow_mut()
+                    .bannieres
+                    .insert(serveur.address.clone(), b);
+            }
+        }
         afficher(&a);
         // tous les pings en même temps : chaque réponse s'affiche dès qu'elle arrive
         let mut taches = Vec::new();
@@ -178,6 +250,7 @@ fn nombre(n: u64) -> String {
 fn ligne(e: &Etat, serveur: &Serveur) -> ServerItem {
     let statut = e.statuts.get(&serveur.address);
     let icone = e.icones.get(&serveur.address).cloned();
+    let banniere = e.bannieres.get(&serveur.address).cloned();
     ServerItem {
         name: serveur.name.clone().into(),
         initial: serveur
@@ -227,6 +300,13 @@ fn ligne(e: &Etat, serveur: &Serveur) -> ServerItem {
                 .collect::<Vec<_>>(),
         )),
         language: serveur.language.clone().into(),
+        has_banner: banniere.is_some(),
+        banner: banniere.unwrap_or_default(),
+        link: if serveur.website.starts_with("https://") {
+            serveur.website.clone().into()
+        } else {
+            SharedString::new()
+        },
         added: partage::serveur_present(&serveur.address),
     }
 }

@@ -243,25 +243,6 @@ component ChampNombre inherits Rectangle {
     }
 }
 
-/// Pastille de valeur (taille du dossier…).
-component Valeur inherits Rectangle {
-    in property <string> text;
-    width: max(54px, v.preferred-width + 28px);
-    height: 36px;
-    border-radius: 18px;
-    background: Theme.surface-2;
-    border-width: 1.5px;
-    border-color: Theme.border-field;
-    v := Text {
-        text: root.text;
-        font-family: Theme.mono-font;
-        font-size: 12.5px;
-        color: Theme.ink;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-    }
-}
-
 /// Bouton rond (corbeille, lien) : 40 px, contour.
 component Rond inherits Rectangle {
     in property <string> icone;
@@ -772,11 +753,30 @@ component LigneStockage inherits Rectangle {
         clicked => { SettingsState.storage-toggle(root.r.cle); }
     }
     rangee := HorizontalLayout {
-        padding-left: root.r.niveau == 0 ? 20px : 52px;
+        padding-left: root.r.niveau == 0 ? 16px : 48px;
         padding-right: 16px;
         padding-top: root.r.niveau == 0 ? 14px : 10px;
         padding-bottom: root.r.niveau == 0 ? 14px : 10px;
         spacing: 12px;
+        // case de sélection (comme les contenus d'un profil) ; rien sur les données protégées
+        VerticalLayout {
+            alignment: center;
+            width: 22px;
+            if !root.r.locked: Rectangle {
+                width: 20px;
+                height: 20px;
+                border-radius: 6px;
+                border-width: 1.5px;
+                border-color: root.r.selected ? Theme.active : case.has-hover ? Theme.ink-3 : Theme.border-strong;
+                background: root.r.selected ? Theme.active : Theme.surface;
+                animate background, border-color { duration: Theme.fast; }
+                if root.r.selected: IconeNuit { nom: "check"; taille: 12px; couleur: Theme.on-active; }
+                case := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { SettingsState.storage-select(root.r.cle); }
+                }
+            }
+        }
         VerticalLayout {
             alignment: center;
             width: 16px;
@@ -920,6 +920,40 @@ component PageStockage inherits VerticalLayout {
                     background: Nuances.de(i);
                     animate width { duration: 420ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
                 }
+            }
+        }
+    }
+    // la sélection : sa taille, Supprimer, Désélectionner
+    if SettingsState.storage-selected-count > 0 && !SettingsState.storage-busy: Rectangle {
+        height: 52px;
+        border-radius: 26px;
+        background: Theme.surface-2;
+        border-width: 1.5px;
+        border-color: Theme.border-strong;
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 8px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                text: SettingsState.storage-selected-text;
+                font-family: Theme.sans-font;
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.ink-strong;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            MButton {
+                kind: 2;
+                text: Tr.t("Stock_Supprimer");
+                clicked => { SettingsState.storage-delete-selected(); }
+            }
+            MButton {
+                text: Tr.t("Instance_Deselectionner");
+                clicked => { SettingsState.storage-select-clear(); }
             }
         }
     }
@@ -1687,15 +1721,6 @@ export component SettingsModal inherits Rectangle {
                                     }
                                 }
                                 ValeurBlocs { text: round(SettingsState.downloads); }
-                            }
-                            Ligne {
-                                titre: Tr.t("Param_Stockage");
-                                texte: Tr.t("Param_Stockage_Texte");
-                                VerticalLayout {
-                                    alignment: center;
-                                    Valeur { text: SettingsState.size-text; }
-                                }
-
                             }
                             Ligne {
                                 titre: Tr.t("Options_ToutSupprimer");

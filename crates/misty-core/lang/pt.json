@@ -989,5 +989,21 @@
   "Serveurs_DejaLa": "{0} já está nos seus servidores",
   "Serveurs_DevenirSponsor": "O seu servidor aqui?",
   "Serveurs_DevenirSponsor_Texte": "Os servidores patrocinados aparecem no topo desta página para todos os jogadores Mistly.",
-  "Serveurs_Contacter": "Fale conosco"
+  "Serveurs_Contacter": "Fale conosco",
+  "Explorateur_ToutesVersions": "Todas as versões",
+  "Explorateur_TousLoaders": "Todos os loaders",
+  "Stock_Selection": "{0} selecionado(s) · {1}",
+  "Stock_ConfirmSelection": "Excluir {0} itens ({1})?",
+  "Pack_VersionActuelle": "Instalada: {0}",
+  "Pack_MajAnnulee": "Atualização cancelada",
+  "Pack_MajAnnulee_Texte": "A atualização parou antes do fim: podem faltar arquivos do modpack. Atualize de novo para concluir.",
+  "Manuel_EnAttente": "Aguardando {0}",
+  "Manuel_Etat_Attente": "Aguardando",
+  "Manuel_Etat_Page": "Página aberta, aguardando o download",
+  "Manuel_Etat_Telechargement": "Baixando…",
+  "Manuel_Etat_Range": "Movido para o perfil",
+  "Manuel_OuvrirPage": "Abrir a página",
+  "Misty_Version": "versão",
+  "Misty_Versions": "versões",
+  "Pack_Recap_NoteMaj": "Os arquivos do modpack são substituídos pelos desta versão. Seus mundos, opções e os arquivos que você adicionou ficam."
 }

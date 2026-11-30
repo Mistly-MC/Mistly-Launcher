@@ -48,11 +48,20 @@ pub fn tris(nom: &str) -> Vec<(String, String)> {
 }
 
 /// `instance` : profil cible (filtre version + loader), ou None pour les modpacks.
+/// Filtres de Découvrir (sans profil) : version de Minecraft et loader, None = tous.
+#[derive(Clone, Debug, Default)]
+pub struct Filtres {
+    pub version: Option<String>,
+    pub loader: Option<String>,
+}
+
+#[allow(clippy::too_many_arguments)]
 pub async fn rechercher(
     nom: &str,
     requete: &str,
     type_: &str,
     instance: Option<&Instance>,
+    filtres: &Filtres,
     tri: &str,
     offset: usize,
     limite: usize,
@@ -62,6 +71,8 @@ pub async fn rechercher(
             requete,
             type_,
             instance,
+            version: filtres.version.as_deref(),
+            loader: filtres.loader.as_deref(),
             tri,
             offset,
             limite,

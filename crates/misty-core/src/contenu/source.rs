@@ -34,6 +34,10 @@ pub struct Recherche<'a> {
     pub type_: &'a str,
     /// Profil cible (filtre version + loader), ou None pour les modpacks
     pub instance: Option<&'a Instance>,
+    /// Sans profil (Découvrir) : filtres choisis par le joueur. Version de Minecraft ("1.21.1")
+    pub version: Option<&'a str>,
+    /// Sans profil : loader (constantes de minecraft::loaders), pour les mods et les modpacks
+    pub loader: Option<&'a str>,
     /// Clé de tri de la plateforme (voir `tris`)
     pub tri: &'a str,
     pub offset: usize,

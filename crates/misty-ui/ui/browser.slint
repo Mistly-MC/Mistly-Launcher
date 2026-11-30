@@ -304,6 +304,24 @@ export component ContentBrowser inherits Rectangle {
                     }
                 }
             }
+            if BrowserState.filters-visible: VerticalLayout {
+                alignment: center;
+                GlassCombo {
+                    width: 150px;
+                    model: BrowserState.filter-versions;
+                    current-index <=> BrowserState.filter-version-index;
+                    selected(i) => { BrowserState.filter-version-changed(i); }
+                }
+            }
+            if BrowserState.filters-visible: VerticalLayout {
+                alignment: center;
+                GlassCombo {
+                    width: 150px;
+                    model: BrowserState.filter-loaders;
+                    current-index <=> BrowserState.filter-loader-index;
+                    selected(i) => { BrowserState.filter-loader-changed(i); }
+                }
+            }
             VerticalLayout {
                 alignment: center;
                 GlassCombo {
