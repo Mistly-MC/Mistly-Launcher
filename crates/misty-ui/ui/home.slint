@@ -726,7 +726,9 @@ export component HomePage inherits Rectangle {
             source: parent.scene;
             image-fit: fill;
             image-rendering: pixelated;
-            opacity: 1;
+            // réglage Apparence → Fond de l'accueil
+            opacity: Theme.bg-visibility / 10;
+            animate opacity { duration: 200ms; }
         }
         Rectangle {
             x: 0;
@@ -784,7 +786,7 @@ export component HomePage inherits Rectangle {
                                 overflow: elide;
                             }
                             Text {
-                                text: HomeState.edition == 0 ? "Minecraft " + HomeState.misty-mc + " · Fabric"
+                                text: HomeState.edition == 0 ? "Minecraft " + HomeState.misty-mc + " · " + HomeState.misty-loader
                                     : HomeState.edition == 1 ? Tr.t("Home_Sous_Java")
                                     : HomeState.edition == 2 ? (HomeState.bedrock-supported ? Tr.t("Home_Sous_Bedrock") : Tr.t("Home_Bedrock_Windows"))
                                     : Tr.t("Hz_Titre");

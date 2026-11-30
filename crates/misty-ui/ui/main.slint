@@ -14,7 +14,7 @@
 // dialogue et les boutons de la fenêtre.
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { AppState, DialogState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState } from "state.slint";
+import { AppState, DialogState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState, ServersState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, ChromeButton, MButton, SlimProgress, Spinner, OutlinedText, IconeNuit, IconeAuto } from "widgets.slint";
 import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
@@ -25,6 +25,7 @@ import { InstancePage } from "instance.slint";
 import { SettingsModal } from "settings.slint";
 import { ChangelogPage } from "changelog.slint";
 import { FriendsPage } from "friends.slint";
+import { ServersPage } from "servers.slint";
 import { SkinState } from "skin.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 import { VersionPicker } from "versions.slint";
@@ -32,7 +33,7 @@ import { ConsoleOverlay, ConsoleState, LogLine, LogPane } from "console.slint";
 
 export { ConsoleState, LogLine, LogPane }
 export { BienvenueState, ConnexionState }
-export { Theme, Tr, Assets, Bulle, AppState, DialogState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState }
+export { Theme, Tr, Assets, Bulle, AppState, DialogState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState, ServersState }
 
 /// Bouton rond de la fenêtre (réduire, agrandir, fermer) : 30 px, rouge au survol pour fermer.
 component BoutonFenetre inherits Rectangle {
@@ -338,6 +339,7 @@ export component MainWindow inherits Window {
                         Onglet { actif: AppState.page == 1; ProfilesPage { } }
                         Onglet { actif: AppState.page == 3; ChangelogPage { } }
                         Onglet { actif: AppState.page == 8; FriendsPage { } }
+                        Onglet { actif: AppState.page == 10; ServersPage { } }
                         // Le détail d'un profil et l'éditeur sont recréés à chaque ouverture.
                         if AppState.page == 5: Apparition { InstancePage { } }
                     }

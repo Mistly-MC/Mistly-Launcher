@@ -17,3 +17,4 @@ pub mod discord;
 pub mod horizon;
 pub mod presence;
 pub mod pseudos;
+pub mod serveurs;

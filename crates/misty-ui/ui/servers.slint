@@ -1,0 +1,322 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.gg/rdQJUgvUh3
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Page Serveurs : les sponsors, la sélection de Mistly et d'autres bons serveurs. Chaque serveur
+// montre sa réponse au ping (joueurs, message du jour, icône) ; on peut copier son adresse,
+// l'ajouter à la liste multijoueur du jeu, ou le rejoindre directement (voir ui/serveurs.rs).
+
+import { Theme, Tr } from "theme.slint";
+import { ServersState, ServerItem } from "state.slint";
+import { MButton, IconeNuit, BoutonRond, EnTetePage, GlassInput, Puce, Etiquette } from "widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+
+/// L'icône du serveur (celle qu'il envoie), sinon son initiale.
+component IconeServeur inherits Rectangle {
+    in property <ServerItem> s;
+    in property <length> taille: 56px;
+    width: root.taille;
+    height: root.taille;
+    border-radius: 14px;
+    clip: true;
+    background: Theme.control;
+    border-width: 1.5px;
+    border-color: Theme.border-strong;
+    if root.s.has-icon: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.s.icon;
+        image-fit: fill;
+        image-rendering: pixelated;
+    }
+    if !root.s.has-icon: Text {
+        text: root.s.initial;
+        font-family: Theme.pixel-font;
+        font-size: root.taille * 0.4;
+        color: Theme.ink-3;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// Un serveur : icône, nom et pastilles, description, adresse et joueurs, puis les actions.
+component LigneServeur inherits Rectangle {
+    in property <ServerItem> s;
+    height: 104px;
+    border-radius: 24px;
+    background: Theme.surface;
+    border-width: root.s.category == 2 ? 2px : 1.5px;
+    border-color: root.s.category == 2 ? #E7B53C : root.s.category == 1 ? Theme.border-strong : Theme.border;
+    HorizontalLayout {
+        padding: 18px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            IconeServeur { s: root.s; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    horizontal-stretch: 0;
+                    text: root.s.name;
+                    font-family: Theme.sans-font;
+                    font-size: 17px;
+                    font-weight: 600;
+                    color: Theme.ink-strong;
+                    overflow: elide;
+                }
+                if root.s.category == 2: VerticalLayout {
+                    alignment: center;
+                    Etiquette { text: Tr.t("Serveurs_Sponsor"); couleur: #C98A0B; }
+                }
+                if root.s.category == 1: VerticalLayout {
+                    alignment: center;
+                    Etiquette { text: Tr.t("Serveurs_Recommande"); couleur: Theme.accent; }
+                }
+                if root.s.language != "": VerticalLayout {
+                    alignment: center;
+                    Etiquette { text: root.s.language; couleur: Theme.ink-3; }
+                }
+                for t in root.s.tags: VerticalLayout {
+                    alignment: center;
+                    Etiquette { text: t; couleur: Theme.ink-3; }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+            Text {
+                text: root.s.motd != "" ? root.s.motd : root.s.description;
+                font-family: Theme.sans-font;
+                font-size: 13px;
+                color: Theme.ink-3;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                Text {
+                    horizontal-stretch: 0;
+                    text: root.s.address;
+                    font-family: Theme.mono-font;
+                    font-size: 12px;
+                    color: Theme.ink-4;
+                    vertical-alignment: center;
+                }
+                // pastille d'état et joueurs
+                HorizontalLayout {
+                    horizontal-stretch: 0;
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.s.status == 1 ? Theme.online : root.s.status == 2 ? Theme.ink-4 : Theme.border-strong;
+                        }
+                    }
+                    Text {
+                        text: root.s.status == 1 ? root.s.players : root.s.status == 2 ? Tr.t("Serveurs_SansReponse") : "…";
+                        font-family: Theme.sans-font;
+                        font-size: 12px;
+                        color: root.s.status == 1 ? Theme.online-text : Theme.ink-4;
+                        vertical-alignment: center;
+                    }
+                    if root.s.status == 1 && root.s.ping != "": Text {
+                        text: "· " + root.s.ping;
+                        font-family: Theme.mono-font;
+                        font-size: 11.5px;
+                        color: Theme.ink-4;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            BoutonRond {
+                taille: 40px;
+                icone: "copier";
+                tooltip: Tr.t("Serveurs_Copier");
+                clicked => { ServersState.copy(root.s.address); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            BoutonRond {
+                taille: 40px;
+                icone: root.s.added ? "check" : "plus";
+                actif: root.s.added;
+                tooltip: root.s.added ? Tr.t("Serveurs_DejaAjoute") : Tr.t("Serveurs_Ajouter");
+                clicked => { ServersState.add(root.s.address); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            MButton {
+                kind: 1;
+                text: Tr.t("Serveurs_Rejoindre");
+                clicked => { ServersState.join(root.s.address); }
+            }
+        }
+    }
+}
+
+/// Titre d'une section de la liste.
+component Section inherits Text {
+    font-family: Theme.mono-font;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: Theme.ink-4;
+    height: 30px;
+    vertical-alignment: bottom;
+}
+
+export component ServersPage inherits Rectangle {
+    property <[{ cle: string }]> filtres: [
+        { cle: "Serveurs_Tous" },
+        { cle: "Serveurs_Recommandes" },
+        { cle: "Serveurs_Sponsors" },
+    ];
+    VerticalLayout {
+        padding-top: 12px;
+        spacing: 14px;
+        EnTetePage {
+            titre: Tr.t("Onglet_Serveurs");
+            info: ServersState.count > 0 ? ServersState.count : "";
+            VerticalLayout {
+                alignment: center;
+                GlassInput {
+                    width: 260px;
+                    search: true;
+                    placeholder: Tr.t("Serveurs_Chercher");
+                    text <=> ServersState.search;
+                    edited(t) => { ServersState.search-changed(t); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 44px;
+                    icone: "rafraichir";
+                    tooltip: Tr.t("Serveurs_Actualiser");
+                    enabled: !ServersState.loading;
+                    clicked => { ServersState.refresh(); }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            padding-left: 8px;
+            for f[i] in root.filtres: Rectangle {
+                width: puce.width;
+                height: puce.height;
+                puce := Puce {
+                    text: Tr.t(f.cle);
+                    actif: ServersState.filter == i;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        ServersState.filter = i;
+                        ServersState.filter-changed(i);
+                    }
+                }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: ServersState.status;
+                font-family: Theme.sans-font;
+                font-size: 13px;
+                color: Theme.online-text;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding-left: 8px;
+                padding-right: 14px;
+                padding-bottom: 24px;
+                spacing: 12px;
+                alignment: start;
+                if ServersState.filter != 1: Section { text: Tr.t("Serveurs_Sponsors").to-uppercase(); }
+                for s in ServersState.sponsors: LigneServeur { s: s; }
+                // pas encore de sponsor : comment le devenir
+                if ServersState.filter != 1 && ServersState.sponsors.length == 0: Rectangle {
+                    height: 84px;
+                    border-radius: 24px;
+                    background: Theme.surface-2;
+                    border-width: 1.5px;
+                    border-color: Theme.border;
+                    HorizontalLayout {
+                        padding: 18px;
+                        spacing: 16px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 48px;
+                                height: 48px;
+                                border-radius: 24px;
+                                background: Theme.control;
+                                IconeNuit { nom: "etoile"; taille: 20px; couleur: #C98A0B; }
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 3px;
+                            Text {
+                                text: Tr.t("Serveurs_DevenirSponsor");
+                                font-family: Theme.sans-font;
+                                font-size: 15px;
+                                font-weight: 600;
+                                color: Theme.ink-strong;
+                            }
+                            Text {
+                                text: Tr.t("Serveurs_DevenirSponsor_Texte");
+                                font-family: Theme.sans-font;
+                                font-size: 13px;
+                                color: Theme.ink-3;
+                                overflow: elide;
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            MButton {
+                                text: Tr.t("Serveurs_Contacter");
+                                clicked => { ServersState.become-sponsor(); }
+                            }
+                        }
+                    }
+                }
+                if ServersState.filter != 2 && ServersState.recommended.length > 0: Section { text: Tr.t("Serveurs_Recommandes").to-uppercase(); }
+                for s in ServersState.recommended: LigneServeur { s: s; }
+                if ServersState.filter == 0 && ServersState.others.length > 0: Section { text: Tr.t("Serveurs_Autres").to-uppercase(); }
+                for s in ServersState.others: LigneServeur { s: s; }
+                if ServersState.loading && ServersState.count == 0: Text {
+                    text: Tr.t("Commun_Preparation");
+                    font-family: Theme.sans-font;
+                    font-size: 13px;
+                    color: Theme.ink-3;
+                    horizontal-alignment: center;
+                    height: 60px;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

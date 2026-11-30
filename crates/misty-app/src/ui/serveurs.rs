@@ -1,0 +1,298 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.gg/rdQJUgvUh3
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+//! Page Serveurs : la liste (site Mistly, sinon celle du launcher), le ping de chaque serveur,
+//! et ses actions : copier l'adresse, l'ajouter à la liste multijoueur partagée, le rejoindre.
+
+use super::{lancer, modele, App};
+use crate::{ServerItem, ServersState};
+use misty_core::contenu::partage;
+use misty_core::social::serveurs::{self, Serveur, Statut};
+use misty_core::systeme::{app_info, loc, system_info};
+use slint::{ComponentHandle, Image, ModelRc, SharedString, VecModel};
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+/// La liste et les pings sont refaits au plus toutes les 2 minutes (bouton Actualiser à part).
+const FRAIS: Duration = Duration::from_secs(120);
+
+#[derive(Default)]
+pub struct Etat {
+    serveurs: Vec<Serveur>,
+    /// Réponse au ping de chaque adresse (None : pas de réponse)
+    statuts: HashMap<String, Option<StatutAffiche>>,
+    icones: HashMap<String, Image>,
+    charge_le: Option<Instant>,
+    chargement: bool,
+}
+
+#[derive(Clone)]
+struct StatutAffiche {
+    joueurs: String,
+    motd: String,
+    ping: String,
+}
+
+fn s(app: &App) -> ServersState<'_> {
+    app.ui.global::<ServersState>()
+}
+
+pub fn installer(app: &Rc<App>) {
+    let st = s(app);
+    let a = app.clone();
+    st.on_refresh(move || charger(&a, true));
+    let a = app.clone();
+    st.on_search_changed(move |_| afficher(&a));
+    let a = app.clone();
+    st.on_filter_changed(move |_| afficher(&a));
+    let a = app.clone();
+    st.on_copy(move |adresse| {
+        system_info::copier_texte(&adresse);
+        s(&a).set_status(loc::tf("Serveurs_Copie", &[&adresse]).into());
+    });
+    let a = app.clone();
+    st.on_add(move |adresse| ajouter(&a, &adresse));
+    let a = app.clone();
+    st.on_join(move |adresse| {
+        let adresse = adresse.to_string();
+        // la partie le retrouve ensuite dans sa liste multijoueur
+        ajouter_silencieux(&a, &adresse);
+        super::home::rejoindre_serveur(&a, adresse);
+    });
+    st.on_become_sponsor(|| system_info::ouvrir(app_info::DISCORD_INVITE));
+}
+
+/// À l'ouverture de la page : la liste et les pings, s'ils datent.
+pub fn ouvrir(app: &Rc<App>) {
+    s(app).set_status(SharedString::new());
+    let frais = app
+        .serveurs
+        .borrow()
+        .charge_le
+        .is_some_and(|t| t.elapsed() < FRAIS);
+    if frais {
+        afficher(app);
+    } else {
+        charger(app, false);
+    }
+}
+
+fn charger(app: &Rc<App>, force: bool) {
+    {
+        let mut e = app.serveurs.borrow_mut();
+        if e.chargement || (!force && e.charge_le.is_some_and(|t| t.elapsed() < FRAIS)) {
+            return;
+        }
+        e.chargement = true;
+        e.charge_le = Some(Instant::now());
+        e.statuts.clear();
+    }
+    s(app).set_loading(true);
+    let a = app.clone();
+    lancer(async move {
+        let liste = a.bg(serveurs::liste()).await;
+        a.serveurs.borrow_mut().serveurs = liste.clone();
+        afficher(&a);
+        // tous les pings en même temps : chaque réponse s'affiche dès qu'elle arrive
+        let mut taches = Vec::new();
+        for serveur in liste {
+            let a = a.clone();
+            taches.push(async move {
+                let adresse = serveur.address.clone();
+                let resultat = a
+                    .bg(async move {
+                        let statut = serveurs::ping(&adresse).await.ok()?;
+                        let icone = statut
+                            .icone
+                            .as_deref()
+                            .and_then(|o| super::images::decoder(o, 64));
+                        Some((statut, icone))
+                    })
+                    .await;
+                recevoir(&a, &serveur.address, resultat);
+            });
+        }
+        futures::future::join_all(taches).await;
+        a.serveurs.borrow_mut().chargement = false;
+        s(&a).set_loading(false);
+    });
+}
+
+/// Réponse (ou silence) d'un serveur.
+fn recevoir(
+    app: &Rc<App>,
+    adresse: &str,
+    resultat: Option<(Statut, Option<slint::SharedPixelBuffer<slint::Rgba8Pixel>>)>,
+) {
+    {
+        let mut e = app.serveurs.borrow_mut();
+        match resultat {
+            Some((statut, icone)) => {
+                if let Some(pixels) = icone {
+                    e.icones
+                        .insert(adresse.to_string(), Image::from_rgba8(pixels));
+                }
+                e.statuts.insert(
+                    adresse.to_string(),
+                    Some(StatutAffiche {
+                        joueurs: loc::tf(
+                            "Serveurs_Joueurs",
+                            &[&nombre(statut.joueurs), &nombre(statut.max)],
+                        ),
+                        motd: statut.motd,
+                        ping: format!("{} ms", statut.latence_ms),
+                    }),
+                );
+            }
+            None => {
+                e.statuts.insert(adresse.to_string(), None);
+            }
+        }
+    }
+    afficher(app);
+}
+
+/// 41234 → « 41 234 » (espace fine, lisible dans toutes les langues)
+fn nombre(n: u64) -> String {
+    let chiffres = n.to_string();
+    let mut sortie = String::new();
+    for (i, c) in chiffres.chars().enumerate() {
+        if i > 0 && (chiffres.len() - i).is_multiple_of(3) {
+            sortie.push('\u{202F}');
+        }
+        sortie.push(c);
+    }
+    sortie
+}
+
+fn ligne(e: &Etat, serveur: &Serveur) -> ServerItem {
+    let statut = e.statuts.get(&serveur.address);
+    let icone = e.icones.get(&serveur.address).cloned();
+    ServerItem {
+        name: serveur.name.clone().into(),
+        initial: serveur
+            .name
+            .chars()
+            .next()
+            .map(|c| c.to_uppercase().to_string())
+            .unwrap_or_default()
+            .into(),
+        address: serveur.address.clone().into(),
+        description: serveur.description.clone().into(),
+        motd: statut
+            .and_then(|s| s.as_ref())
+            .map(|s| s.motd.clone())
+            .unwrap_or_default()
+            .into(),
+        players: statut
+            .and_then(|s| s.as_ref())
+            .map(|s| s.joueurs.clone())
+            .unwrap_or_default()
+            .into(),
+        status: match statut {
+            None => 0,
+            Some(Some(_)) => 1,
+            Some(None) => 2,
+        },
+        ping: statut
+            .and_then(|s| s.as_ref())
+            .map(|s| s.ping.clone())
+            .unwrap_or_default()
+            .into(),
+        has_icon: icone.is_some(),
+        icon: icone.unwrap_or_default(),
+        category: if serveur.sponsor() {
+            2
+        } else if serveur.recommande() {
+            1
+        } else {
+            0
+        },
+        tags: ModelRc::new(VecModel::from(
+            serveur
+                .tags
+                .iter()
+                .take(3)
+                .map(|t| SharedString::from(t.as_str()))
+                .collect::<Vec<_>>(),
+        )),
+        language: serveur.language.clone().into(),
+        added: partage::serveur_present(&serveur.address),
+    }
+}
+
+/// Remplit les trois sections selon la recherche et le filtre.
+fn afficher(app: &Rc<App>) {
+    let st = s(app);
+    let recherche = st.get_search().trim().to_lowercase();
+    let filtre = st.get_filter();
+    let e = app.serveurs.borrow();
+    let garde = |sv: &&Serveur| {
+        recherche.is_empty()
+            || sv.name.to_lowercase().contains(&recherche)
+            || sv.address.to_lowercase().contains(&recherche)
+            || sv
+                .tags
+                .iter()
+                .any(|t| t.to_lowercase().contains(&recherche))
+    };
+    let section = |f: &dyn Fn(&Serveur) -> bool, visible: bool| -> Vec<ServerItem> {
+        if !visible {
+            return Vec::new();
+        }
+        e.serveurs
+            .iter()
+            .filter(|sv| f(sv))
+            .filter(garde)
+            .map(|sv| ligne(&e, sv))
+            .collect()
+    };
+    st.set_sponsors(modele(section(&|sv| sv.sponsor(), filtre != 1)));
+    st.set_recommended(modele(section(&|sv| sv.recommande(), filtre != 2)));
+    st.set_others(modele(section(
+        &|sv| !sv.sponsor() && !sv.recommande(),
+        filtre == 0,
+    )));
+    st.set_count(e.serveurs.len() as i32);
+}
+
+fn ajouter_silencieux(app: &Rc<App>, adresse: &str) {
+    let nom = app
+        .serveurs
+        .borrow()
+        .serveurs
+        .iter()
+        .find(|sv| sv.address == adresse)
+        .map(|sv| sv.name.clone())
+        .unwrap_or_else(|| adresse.to_string());
+    let _ = partage::ajouter_serveur(&nom, adresse);
+}
+
+/// Bouton « Ajouter à mes serveurs ».
+fn ajouter(app: &Rc<App>, adresse: &str) {
+    let nom = app
+        .serveurs
+        .borrow()
+        .serveurs
+        .iter()
+        .find(|sv| sv.address == adresse)
+        .map(|sv| sv.name.clone())
+        .unwrap_or_else(|| adresse.to_string());
+    let texte = match partage::ajouter_serveur(&nom, adresse) {
+        Ok(true) => loc::tf("Serveurs_Ajoute", &[&nom]),
+        Ok(false) => loc::tf("Serveurs_DejaLa", &[&nom]),
+        Err(e) => format!("{e:#}"),
+    };
+    s(app).set_status(texte.into());
+    afficher(app);
+}

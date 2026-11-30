@@ -187,6 +187,7 @@ pub(super) fn maj_misty_client(app: &App) {
     let misty = version_misty();
     afficher_familles(app, &versions, &misty);
     s.set_misty_mc(misty.as_str().into());
+    s.set_misty_loader(client::loader(&misty).into());
     s.set_misty_art(crate::ui::picker::illustration(
         &crate::ui::picker::cle_groupe(&misty, 0),
     ));
@@ -279,6 +280,7 @@ pub(super) fn misty_choisir(app: &Rc<App>, version: String) {
     }
     let s = h(app);
     s.set_misty_mc(version.as_str().into());
+    s.set_misty_loader(client::loader(&version).into());
     let versions: Vec<String> = client::versions().into_iter().rev().collect();
     afficher_familles(app, &versions, &version);
     s.set_misty_art(crate::ui::picker::illustration(

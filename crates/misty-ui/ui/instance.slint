@@ -74,6 +74,24 @@ component CaseMisty inherits Rectangle {
     }
 }
 
+/// Case à cocher d'une ligne de contenu (sélection multiple, comme CurseForge).
+component CaseSelection inherits Rectangle {
+    in property <bool> coche;
+    callback clicked();
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    border-width: 1.5px;
+    border-color: root.coche ? Theme.active : zone.has-hover ? Theme.ink-3 : Theme.border-strong;
+    background: root.coche ? Theme.active : Theme.surface;
+    animate background, border-color { duration: Theme.fast; }
+    if root.coche: IconeNuit { nom: "check"; taille: 13px; couleur: Theme.on-active; }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 /// Pastille « Client » / « Serveur » / « Client + serveur » d'un mod (renseignée par Modrinth).
 component SideChip inherits Rectangle {
     /// 1 client, 2 serveur, 3 les deux
@@ -292,6 +310,15 @@ export component InstancePage inherits Rectangle {
             spacing: 12px;
             HorizontalLayout {
                 spacing: 8px;
+                if InstanceState.items.length > 0: VerticalLayout {
+                    alignment: center;
+                    padding-left: 12px;
+                    padding-right: 4px;
+                    CaseSelection {
+                        coche: InstanceState.all-selected;
+                        clicked => { InstanceState.select-all(!InstanceState.all-selected); }
+                    }
+                }
                 for f[i] in InstanceState.filters: TabPill {
                     text: f;
                     checked: i == InstanceState.filter-index;
@@ -318,6 +345,53 @@ export component InstancePage inherits Rectangle {
                 }
             }
 
+            // actions sur la sélection
+            if InstanceState.selected-count > 0: Rectangle {
+                height: 52px;
+                border-radius: 26px;
+                background: Theme.surface-2;
+                border-width: 1.5px;
+                border-color: Theme.border-strong;
+                HorizontalLayout {
+                    padding-left: 20px;
+                    padding-right: 8px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+                    spacing: 8px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: InstanceState.selection-text;
+                        font-family: Theme.sans-font;
+                        font-size: 14px;
+                        font-weight: 600;
+                        color: Theme.ink-strong;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    MButton {
+                        text: Tr.t("Instance_Activer");
+                        clicked => { InstanceState.selection-action(0); }
+                    }
+                    MButton {
+                        text: Tr.t("Instance_Desactiver");
+                        clicked => { InstanceState.selection-action(1); }
+                    }
+                    if InstanceState.selected-updates > 0: MButton {
+                        text: Tr.t("Instance_MajSelection") + " (" + InstanceState.selected-updates + ")";
+                        clicked => { InstanceState.selection-action(2); }
+                    }
+                    MButton {
+                        kind: 2;
+                        text: Tr.t("Commun_Supprimer");
+                        clicked => { InstanceState.selection-action(3); }
+                    }
+                    MButton {
+                        text: Tr.t("Instance_Deselectionner");
+                        clicked => { InstanceState.select-all(false); }
+                    }
+                }
+            }
+
             if InstanceState.items.length > 0: ListView {
                 vertical-stretch: 1;
                 for c[i] in InstanceState.items: Rectangle {
@@ -337,6 +411,14 @@ export component InstancePage inherits Rectangle {
                             padding-top: 8px;
                             padding-bottom: 8px;
                             spacing: 12px;
+                            VerticalLayout {
+                                alignment: center;
+                                padding-left: 2px;
+                                CaseSelection {
+                                    coche: c.selected;
+                                    clicked => { InstanceState.select(i); }
+                                }
+                            }
                             Thumb {
                                 width: 42px;
                                 height: 42px;

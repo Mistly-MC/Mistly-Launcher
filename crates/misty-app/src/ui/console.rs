@@ -388,24 +388,8 @@ async fn envoyer_rapport(app: &Rc<App>, id: u64) {
     }
 }
 
-/// Copie un texte dans le presse-papiers (clip.exe lit l'UTF-16 avec BOM sans abîmer les accents).
 fn copier(texte: &str) {
-    let texte = texte.to_string();
-    std::thread::spawn(move || {
-        use std::io::Write;
-        let mut cmd = std::process::Command::new("clip");
-        cmd.stdin(std::process::Stdio::piped());
-        misty_core::minecraft::sans_console(&mut cmd);
-        let Ok(mut enfant) = cmd.spawn() else { return };
-        if let Some(mut entree) = enfant.stdin.take() {
-            let mut octets = vec![0xFF, 0xFE];
-            for u in texte.encode_utf16() {
-                octets.extend_from_slice(&u.to_le_bytes());
-            }
-            let _ = entree.write_all(&octets);
-        }
-        let _ = enfant.wait();
-    });
+    misty_core::systeme::system_info::copier_texte(texte);
 }
 
 #[cfg(test)]

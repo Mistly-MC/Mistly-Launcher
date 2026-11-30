@@ -536,7 +536,6 @@ component LigneOnglet inherits Rectangle {
     in property <string> titre;
     in property <string> texte;
     in property <bool> checked;
-    in property <bool> verrouille;
     in property <bool> trait: true;
     callback toggled(bool);
     min-height: rangee.preferred-height;
@@ -573,7 +572,6 @@ component LigneOnglet inherits Rectangle {
             ToggleSwitch {
                 width: 48px;
                 auto: false;
-                enabled: !root.verrouille;
                 checked: root.checked;
                 toggled(v) => { root.toggled(v); }
             }
@@ -1056,6 +1054,10 @@ export component SettingsModal inherits Rectangle {
                         SettingsState.search = "";
                         SettingsState.search-changed();
                         SettingsState.section = o.s;
+                        // la page du stockage laisse la place à la section choisie
+                        if (SettingsState.storage-open) {
+                            SettingsState.storage-close();
+                        }
                         if (o.s == 6) {
                             SettingsState.storage-parts-show();
                         }
@@ -1447,8 +1449,8 @@ export component SettingsModal inherits Rectangle {
                                 toggled(v) => { SettingsState.gpu-toggled(v); }
                             }
                             Ligne {
-                                titre: Tr.t("Param_FondFlou");
-                                texte: Tr.t("Param_FondFlou_Texte");
+                                titre: Tr.t("Param_FondVisible");
+                                texte: Tr.t("Param_FondVisible_Texte");
                                 VerticalLayout {
                                     alignment: center;
                                     Blocs {
@@ -1459,12 +1461,12 @@ export component SettingsModal inherits Rectangle {
                                         minimum: 0;
                                         maximum: 10;
                                         step: 1;
-                                        value <=> SettingsState.bg-blur;
-                                        changed(v) => { SettingsState.bg-blur-changed(v); }
+                                        value <=> SettingsState.bg-visibility;
+                                        changed(v) => { SettingsState.bg-visibility-changed(v); }
                                     }
                                 }
                                 ValeurBlocs {
-                                    text: SettingsState.bg-blur == 0 ? Tr.t("Param_FondFlou_Off") : round(SettingsState.bg-blur);
+                                    text: SettingsState.bg-visibility == 0 ? Tr.t("Param_FondVisible_Off") : round(SettingsState.bg-visibility * 10) + "%";
                                 }
                             }
                         }
@@ -1475,13 +1477,12 @@ export component SettingsModal inherits Rectangle {
                                 titre: Tr.t("Param_Barre");
                                 texte: Tr.t("Param_Barre_Texte");
                             }
-                            LigneOnglet { icone: "accueil"; titre: Tr.t("Onglet_Jouer"); texte: Tr.t("Param_Barre_Toujours"); verrouille: true; checked: true; }
                             LigneOnglet { icone: "garde-robe"; titre: Tr.t("Onglet_Skin"); checked: AppState.nav-skin; toggled(v) => { SettingsState.sidebar-toggled("skin", v); } }
                             LigneOnglet { icone: "instances"; titre: Tr.t("Onglet_Profils"); checked: AppState.nav-profils; toggled(v) => { SettingsState.sidebar-toggled("profils", v); } }
+                            LigneOnglet { icone: "globe"; titre: Tr.t("Onglet_Serveurs"); checked: AppState.nav-serveurs; toggled(v) => { SettingsState.sidebar-toggled("serveurs", v); } }
                             LigneOnglet { icone: "amis"; titre: Tr.t("Onglet_Amis"); checked: AppState.nav-amis; toggled(v) => { SettingsState.sidebar-toggled("amis", v); } }
                             LigneOnglet { icone: "notes"; titre: Tr.t("Onglet_Notes"); checked: AppState.nav-notes; toggled(v) => { SettingsState.sidebar-toggled("notes", v); } }
                             LigneOnglet { icone: "dossier"; titre: Tr.t("Nav_Dossier"); checked: AppState.nav-dossier; toggled(v) => { SettingsState.sidebar-toggled("dossier", v); } }
-                            LigneOnglet { icone: "reglages"; titre: Tr.t("Nav_Options"); texte: Tr.t("Param_Barre_Toujours"); verrouille: true; checked: true; }
                         }
                     }
 

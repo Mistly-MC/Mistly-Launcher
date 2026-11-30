@@ -28,6 +28,8 @@ pub struct Etat {
     loaders: Vec<String>,
     /// Fenêtre d'installation d'un modpack ouverte : Some(true) installer, Some(false) annuler
     choix_pack: Option<futures::channel::oneshot::Sender<bool>>,
+    /// Arrête l'installation du modpack en cours (bouton Annuler de sa fenêtre)
+    arret_pack: Option<futures::future::AbortHandle>,
 }
 
 fn p(app: &App) -> ProfilesState<'_> {
@@ -348,6 +350,13 @@ fn repondre_pack(app: &App, installer: bool) {
     if let Some(tx) = app.profiles.borrow_mut().choix_pack.take() {
         let _ = tx.send(installer);
     }
+    // Annuler pendant l'installation : elle s'arrête et le profil commencé est supprimé
+    if !installer {
+        if let Some(arret) = app.profiles.borrow_mut().arret_pack.take() {
+            p(app).set_pack_status(loc::t("Pack_Annulation").into());
+            arret.abort();
+        }
+    }
 }
 
 /// Installation depuis l'explorateur de modpacks, dans sa fenêtre : la version (la plus récente
@@ -433,9 +442,14 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
     let progression =
         app.progression(|ui, texte| ui.global::<ProfilesState>().set_pack_status(texte.into()));
     let version_id = Some(version.id);
-    let resultat = app
-        .bg(async move { modpack::installer(&projet, version_id, progression).await })
+    let (arret, registre) = futures::future::AbortHandle::new_pair();
+    app.profiles.borrow_mut().arret_pack = Some(arret);
+    let resultat =
+        app.bg(async move {
+            modpack::installer(&projet, version_id, progression, Some(registre)).await
+        })
         .await;
+    app.profiles.borrow_mut().arret_pack = None;
     s.set_pack_installing(false);
     s.set_pack_open(false);
 
@@ -447,6 +461,7 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
             }
             true
         }
+        Err(e) if e.to_string() == modpack::ANNULEE => false,
         Err(e) => {
             dialogs::erreur(app, &loc::t("Profil_ModpackImpossible"), &format!("{e:#}")).await;
             false

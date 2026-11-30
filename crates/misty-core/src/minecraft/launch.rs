@@ -40,6 +40,8 @@ pub struct Options {
     pub fenetre: Option<(u32, u32)>,
     /// Le jeu s'ouvre en plein écran (--fullscreen)
     pub plein_ecran: bool,
+    /// Serveur à rejoindre dès l'ouverture du jeu ("hote" ou "hote:port", page Serveurs)
+    pub serveur: Option<String>,
 }
 
 impl Options {
@@ -58,6 +60,18 @@ impl Options {
             _ => Vec::new(),
         }
     }
+}
+
+/// Arguments qui font rejoindre un serveur dès l'ouverture : « Quick Play » depuis la 1.20 (le
+/// JSON de la version le mentionne), --server / --port avant.
+fn arguments_serveur(json: &Value, serveur: &str) -> Vec<String> {
+    let Some((hote, port)) = crate::social::serveurs::decouper(serveur) else {
+        return Vec::new();
+    };
+    if json.to_string().contains("quickPlayMultiplayer") {
+        return vec!["--quickPlayMultiplayer".into(), format!("{hote}:{port}")];
+    }
+    vec!["--server".into(), hote, "--port".into(), port.to_string()]
 }
 
 /// Prépare les natives et lance le jeu. Renvoie le processus Java, sa sortie branchée sur des
@@ -207,6 +221,9 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
         }
     }
     args.extend(options.arguments_fenetre());
+    if let Some(serveur) = &options.serveur {
+        args.extend(arguments_serveur(&v.json, serveur));
+    }
 
     let mut commande = Command::new(&v.java);
     commande.args(&args).current_dir(&options.dossier_jeu);
@@ -249,7 +266,25 @@ fn lire_arguments(liste: &[Value]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::protection_base64;
+    use super::{arguments_serveur, protection_base64};
+
+    #[test]
+    fn rejoindre_un_serveur() {
+        let recente = serde_json::json!({ "arguments": { "game": [
+            { "rules": [ { "action": "allow", "features": { "is_quick_play_multiplayer": true } } ],
+              "value": [ "--quickPlayMultiplayer", "${quickPlayMultiplayer}" ] }
+        ] } });
+        assert_eq!(
+            arguments_serveur(&recente, "Play.Ex.net"),
+            ["--quickPlayMultiplayer", "play.ex.net:25565"]
+        );
+        let ancienne =
+            serde_json::json!({ "minecraftArguments": "--username ${auth_player_name}" });
+        assert_eq!(
+            arguments_serveur(&ancienne, "ex.net:25570"),
+            ["--server", "ex.net", "--port", "25570"]
+        );
+    }
 
     #[test]
     fn protection_base64_selon_java() {

@@ -501,15 +501,24 @@ export component ModpackInstallOverlay inherits Rectangle {
                     }
                 }
             }
-            // installation en cours
+            // installation en cours, qu'on peut annuler
             if ProfilesState.pack-installing: VerticalLayout {
                 spacing: 10px;
-                Text {
-                    text: ProfilesState.pack-status;
-                    font-family: Theme.sans-font;
-                    font-size: 13px;
-                    color: Theme.ink-4;
-                    overflow: elide;
+                HorizontalLayout {
+                    spacing: 12px;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: ProfilesState.pack-status;
+                        font-family: Theme.sans-font;
+                        font-size: 13px;
+                        color: Theme.ink-4;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                    MButton {
+                        text: Tr.t("Commun_Annuler");
+                        clicked => { ProfilesState.pack-cancel(); }
+                    }
                 }
                 blocs := Rectangle {
                     height: 12px;

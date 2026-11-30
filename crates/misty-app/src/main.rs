@@ -445,9 +445,17 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         } else {
             mode_avant
         });
-        for (page, nom) in [(1, "1-profils"), (3, "3-notes"), (8, "7-amis")] {
+        for (page, nom) in [
+            (1, "1-profils"),
+            (3, "3-notes"),
+            (8, "7-amis"),
+            (10, "7b-serveurs"),
+        ] {
             if page == 1 {
                 ui::profiles::rafraichir(&app);
+            }
+            if page == 10 {
+                ui::serveurs::ouvrir(&app);
             }
             etat.set_nav(page);
             etat.set_page(page);
@@ -461,6 +469,12 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             ui::instance::ouvrir(&app, i);
             attendre(4000).await;
             photo(&app, "5-instance", &dossier);
+            let st = app.ui.global::<InstanceState>();
+            st.invoke_select(0);
+            st.invoke_select(1);
+            attendre(600).await;
+            photo(&app, "5-instance-selection", &dossier);
+            st.invoke_select_all(false);
             app.ui.global::<InstanceState>().set_tab(1);
             app.ui.global::<InstanceState>().invoke_tab_changed(1);
             attendre(5000).await;

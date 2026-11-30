@@ -27,8 +27,8 @@ export global Theme {
     /// 0 brume (clair) · 1 nuit (sombre) · 2 comme Windows
     in-out property <int> mode: 0;
     /// Carrés flottants animés sur le fond
-    /// Flou du paysage en fond (0 = pixel art net, 10 = très flou)
-    in-out property <int> bg-blur: 0;
+    /// Visibilité du paysage en bas de l'accueil (0 = caché, 10 = entier)
+    in-out property <int> bg-visibility: 10;
     /// Fond flouté derrière les fenêtres (options…)
     in-out property <bool> blur: true;
     /// Thème de saison, choisi par Rust selon la date : 0 aucun · 1 Halloween · 2 Noël

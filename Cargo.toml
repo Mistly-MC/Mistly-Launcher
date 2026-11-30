@@ -25,7 +25,7 @@ misty-ui = { path = "crates/misty-ui" }
 slint = { version = "1.18", default-features = false, features = ["std", "backend-default", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-2", "unstable-winit-030"] }
 slint-build = "1.18"
 # Asynchrone + réseau
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "sync", "time", "io-util"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "sync", "time", "io-util", "net"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls", "gzip", "query", "form", "http2", "charset"] }
 futures = "0.3"
 # Fils persistants du rendu du studio de skin (media/skins.rs)
