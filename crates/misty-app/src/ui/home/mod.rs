@@ -122,6 +122,8 @@ pub struct Etat {
     /// Familles de versions Mistly ouvertes dans la fenêtre de choix (« 26.x », « 1.21 »…) ;
     /// None : seulement celle de la version choisie
     familles_ouvertes: Option<std::collections::HashSet<String>>,
+    /// Serveur à rejoindre à la prochaine partie (bouton Rejoindre de la page Serveurs)
+    pub serveur_a_rejoindre: Option<String>,
 }
 
 fn h(app: &App) -> HomeState<'_> {
@@ -733,6 +735,32 @@ fn resume_contenu(instance: &Instance) -> String {
 }
 
 /// Sélectionne un profil et lance la partie (depuis la page Profils).
+/// Dossier du jeu que lance JOUER : celui du profil choisi, sinon le dossier principal (jeu rapide
+/// et Mistly Client).
+pub fn dossier_jeu(app: &App) -> std::path::PathBuf {
+    app.home
+        .borrow()
+        .profil
+        .as_ref()
+        .map(|p| p.dossier())
+        .unwrap_or_else(misty_core::systeme::paths::data_dir)
+}
+
+/// Bouton Rejoindre de la page Serveurs : l'accueil lance son jeu (Java ou Mistly Client ; depuis
+/// Bedrock ou Horizon, Mistly Client) et le jeu s'ouvre directement sur ce serveur.
+pub fn rejoindre_serveur(app: &Rc<App>, adresse: String) {
+    if app.home.borrow().installation_en_cours {
+        return;
+    }
+    if h(app).get_edition() >= 2 {
+        choisir_edition(app, if h(app).get_misty_available() { 0 } else { 1 });
+    }
+    app.home.borrow_mut().serveur_a_rejoindre = Some(adresse);
+    super::nav_clicked(app, super::page::ACCUEIL);
+    let a = app.clone();
+    lancer(async move { jouer(&a).await });
+}
+
 pub fn selectionner_et_jouer(app: &Rc<App>, instance: Instance) {
     reglages::modifier(|r| r.dernier_profil = instance.id.to_string());
     app.home.borrow_mut().profil = Some(instance);

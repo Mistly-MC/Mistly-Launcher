@@ -3,6 +3,16 @@
 ### Launcher
 - Mistly Client on older versions: Forge 1.7.10, 1.8.9 and 1.12.2 (played with Forge, from Choose a version or in Forge profiles) and Fabric 1.16.5
 - Mistly Client on 1.16.5 starts the game with Java 17, which the mod needs there
+- New Servers tab: sponsors, Mistly's picks and more good servers, with their players online and message of the day. Copy an address, add a server to your list in every version, or Join to start the game right on it
+- Profiles: tick several mods, resource packs or shaders to enable, disable, update or delete them together
+- Installing a modpack can be cancelled while it downloads
+- Servers and hotbars added in the official Minecraft launcher now reach Mistly at each game, and a new profile gets your options (keys, sound, graphics)
+- Settings open on Game, and picking another section leaves Manage storage
+- The Background setting now sets how visible the landscape at the bottom of Home is
+- The Tabs setting only lists the tabs you can hide
+- Choose a version says Forge for the Mistly Client versions played with Forge
+- Fixed: the folder button next to PLAY opened the main folder instead of the chosen profile's
+- Linux: copying text (console, server addresses) works, and the official launcher's folder is found in ~/.minecraft
 ## 0.4.8-beta.1
 ### Launcher
 - New installer written for Mistly, Mistly-Setup: a welcome screen with the version, and when Mistly is already installed, Update or Repair, or Uninstall with the choice to keep your data

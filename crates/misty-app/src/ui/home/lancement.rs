@@ -41,9 +41,11 @@ pub(super) async fn jouer(app: &Rc<App>) {
         (instance, version, mode)
     };
     if version.is_empty() || app.home.borrow().installation_en_cours {
+        app.home.borrow_mut().serveur_a_rejoindre = None;
         return;
     }
     if !choisir_compte_avant_partie(app).await {
+        app.home.borrow_mut().serveur_a_rejoindre = None;
         return;
     }
 
@@ -155,6 +157,8 @@ pub(super) async fn lancer_jeu(
         fenetre: (r.fenetre_largeur > 0 && r.fenetre_hauteur > 0)
             .then_some((r.fenetre_largeur, r.fenetre_hauteur)),
         plein_ecran: r.plein_ecran,
+        // « Rejoindre » de la page Serveurs : le jeu s'ouvre sur ce serveur
+        serveur: app.home.borrow_mut().serveur_a_rejoindre.take(),
         dossier_jeu: instance
             .as_ref()
             .map(|i| i.dossier())

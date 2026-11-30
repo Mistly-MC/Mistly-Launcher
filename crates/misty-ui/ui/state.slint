@@ -51,6 +51,7 @@ export global AppState {
     in property <bool> nav-profils: true;
     in property <bool> nav-notes: true;
     in property <bool> nav-amis: true;
+    in property <bool> nav-serveurs: true;
     in property <bool> nav-dossier: true;
     /// Premier lancement : écran partagé en deux, Premium (compte Microsoft) ou Hors ligne (pseudo)
     in-out property <bool> account-choice;
@@ -205,6 +206,8 @@ export global HomeState {
     callback misty-family-toggled(string);
     /// Version Misty choisie ("26.3")
     in property <string> misty-mc;
+    /// Loader du jar de cette version : Fabric, ou Forge (1.7.10, 1.8.9, 1.12.2)
+    in property <string> misty-loader: "Fabric";
     in property <image> misty-art;
     /// JOUER lance Misty (jeu rapide sur la version du mod, Fabric, Misty Client)
     in-out property <bool> misty-selected;
@@ -405,6 +408,8 @@ export struct ContentItem {
     update: string,
     /// Mise à jour en cours
     updating: bool,
+    /// Coché pour une action groupée (activer, désactiver, mettre à jour, supprimer)
+    selected: bool,
 }
 
 export global InstanceState {
@@ -443,6 +448,15 @@ export global InstanceState {
     callback filter-text-changed(string);
     callback toggle(int);
     callback remove(int);
+    /// Sélection multiple : nombre de lignes cochées, toutes les lignes affichées cochées ?
+    in property <int> selected-count;
+    in property <string> selection-text;
+    in property <int> selected-updates;
+    in property <bool> all-selected;
+    callback select(int);
+    callback select-all(bool);
+    /// Action sur la sélection : 0 activer, 1 désactiver, 2 mettre à jour, 3 supprimer
+    callback selection-action(int);
     /// Nombre de mises à jour disponibles dans le profil (bouton « Tout mettre à jour »)
     in property <int> updates-count;
     in property <bool> updating-all;
@@ -547,7 +561,7 @@ export global SettingsState {
     callback search-changed();
     /// Catégorie affichée : 0 apparence · 1 langue · 2 Microsoft · 3 hors-ligne · 4 mémoire
     /// · 5 comportement · 6 ressources · 7 dépannage · 8 barre latérale
-    in-out property <int> section: 0;
+    in-out property <int> section: 4;
     /// Capture floutée de la fenêtre, posée derrière la fenêtre des options
     in property <image> backdrop;
     in property <bool> has-backdrop;
@@ -628,8 +642,8 @@ export global SettingsState {
     callback theme-selected(int);
     callback blur-toggled(bool);
     callback seasonal-toggled(bool);
-    in-out property <float> bg-blur: 0;
-    callback bg-blur-changed(float);
+    in-out property <float> bg-visibility: 10;
+    callback bg-visibility-changed(float);
     in-out property <bool> seasonal: true;
     /// Accélération matérielle (prise en compte au prochain démarrage)
     in-out property <bool> gpu;
@@ -734,4 +748,51 @@ export global FriendsState {
     callback add();
     callback remove(string);
     callback refresh();
+}
+
+// ───────────────────────── Serveurs ─────────────────────────
+
+/// Un serveur de la page Serveurs : la liste du site (ou du launcher) et sa réponse au ping.
+export struct ServerItem {
+    name: string,
+    /// Première lettre du nom, quand le serveur n'a pas (encore) envoyé d'icône
+    initial: string,
+    address: string,
+    description: string,
+    /// Message du jour du serveur (vide tant qu'il n'a pas répondu)
+    motd: string,
+    /// « 41 234 / 200 000 joueurs »
+    players: string,
+    /// 0 en attente, 1 en ligne, 2 sans réponse
+    status: int,
+    /// « 42 ms »
+    ping: string,
+    icon: image,
+    has-icon: bool,
+    /// 0 les autres, 1 sélection de Mistly, 2 sponsor
+    category: int,
+    tags: [string],
+    language: string,
+    /// Déjà dans la liste multijoueur du jeu
+    added: bool,
+}
+
+export global ServersState {
+    in property <[ServerItem]> sponsors;
+    in property <[ServerItem]> recommended;
+    in property <[ServerItem]> others;
+    in property <bool> loading;
+    in property <int> count;
+    /// Dernière action (« Adresse copiée »…), affichée sous le titre
+    in property <string> status;
+    in-out property <string> search;
+    /// 0 tous, 1 sélection de Mistly, 2 sponsors
+    in-out property <int> filter;
+    callback refresh();
+    callback search-changed(string);
+    callback filter-changed(int);
+    callback copy(string);
+    callback add(string);
+    callback join(string);
+    callback become-sponsor();
 }

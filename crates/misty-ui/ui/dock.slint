@@ -442,6 +442,16 @@ export component BarreHaut inherits Rectangle {
                     clicked => { AppState.nav-clicked(1); }
                 }
             }
+            if AppState.nav-serveurs: VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 44px;
+                    icone: "globe";
+                    tooltip: Tr.t("Onglet_Serveurs");
+                    actif: AppState.nav == 10 && !SettingsState.open;
+                    clicked => { AppState.nav-clicked(10); }
+                }
+            }
             if AppState.nav-amis: VerticalLayout {
                 alignment: center;
                 BoutonRond {

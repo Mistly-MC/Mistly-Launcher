@@ -31,14 +31,15 @@ pub mod news;
 pub mod picker;
 pub mod profiles;
 pub mod scene;
+pub mod serveurs;
 pub mod settings;
 pub mod skin;
 pub mod studio;
 
 use crate::*;
 use misty_core::{
-    social::discord, systeme::journal, systeme::loc, systeme::paths, systeme::reglages,
-    systeme::system_info, Progress,
+    social::discord, systeme::journal, systeme::loc, systeme::reglages, systeme::system_info,
+    Progress,
 };
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::cell::RefCell;
@@ -59,6 +60,8 @@ pub mod page {
     pub const AMIS: i32 = 8;
     /// Bouton de la barre du haut (pas une page) : les profils, sur l'explorateur de modpacks
     pub const DECOUVRIR: i32 = 9;
+    /// Serveurs : sponsors, sélection de Mistly et autres serveurs
+    pub const SERVEURS: i32 = 10;
 }
 
 /// L'application : la fenêtre, le contexte (dont le runtime) et l'état de chaque page.
@@ -76,6 +79,7 @@ pub struct App {
     pub browser: RefCell<browser::Etat>,
     pub settings: RefCell<settings::Etat>,
     pub amis: RefCell<amis::Etat>,
+    pub serveurs: RefCell<serveurs::Etat>,
     pub skin: RefCell<skin::Etat>,
     /// Liens des news du carrousel de l'accueil (vide = notes de version du launcher)
     pub news_urls: RefCell<Vec<String>>,
@@ -102,6 +106,7 @@ impl App {
             browser: RefCell::default(),
             settings: RefCell::default(),
             amis: RefCell::default(),
+            serveurs: RefCell::default(),
             news_urls: RefCell::default(),
             skin: RefCell::default(),
         })
@@ -208,11 +213,8 @@ pub fn installer(app: &Rc<App>) {
             .unwrap_or(0);
         etat.set_loading_tip((instant % 4) as i32);
     }
-    let flou = reglages::lire().fond_flou;
-    ui.global::<crate::Theme>().set_bg_blur(flou as i32);
-    if flou > 0 {
-        appliquer_flou_fond(app, flou);
-    }
+    ui.global::<crate::Theme>()
+        .set_bg_visibility(reglages::lire().fond_visible as i32);
 
     // Fenêtre
     let a = app.clone();
@@ -266,8 +268,10 @@ pub fn installer(app: &Rc<App>) {
     ui.global::<AppState>().on_close(|| {
         let _ = slint::quit_event_loop();
     });
+    // le dossier du jeu que lance JOUER : celui du profil choisi, sinon le dossier principal
+    let a = app.clone();
     ui.global::<AppState>()
-        .on_open_data_folder(|| system_info::ouvrir_dossier(&paths::data_dir()));
+        .on_open_data_folder(move || system_info::ouvrir_dossier(&home::dossier_jeu(&a)));
     ui.global::<AppState>()
         .on_open_discord(|| system_info::ouvrir(misty_core::systeme::app_info::DISCORD_INVITE));
     let a = app.clone();
@@ -287,6 +291,7 @@ pub fn installer(app: &Rc<App>) {
     studio::installer(app);
     news::installer(app);
     console::installer(app);
+    serveurs::installer(app);
 
     // captures d'écran de développement : MISTY_CAPTURE_PAGE=<numéro de `page`> ouvre cette page
     if cfg!(debug_assertions) {
@@ -396,24 +401,6 @@ fn afficher_paysage(app: &App, paysage: scene::Scene) {
     etat.set_scene_puffs(modele(par_crete));
 }
 
-thread_local! {
-    /// Dernier niveau de flou demandé : un calcul dépassé (curseur bougé entre-temps) est jeté
-    static FLOU_DEMANDE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-}
-
-/// Recalcule le paysage flouté (en arrière-plan) et l'affiche s'il correspond toujours au réglage.
-pub fn appliquer_flou_fond(app: &Rc<App>, niveau: u32) {
-    FLOU_DEMANDE.with(|f| f.set(niveau));
-    let a = app.clone();
-    lancer(async move {
-        let paysage = a.bloquant(move || scene::generer(niveau)).await;
-        if FLOU_DEMANDE.with(|f| f.get()) == niveau {
-            afficher_paysage(&a, paysage);
-            a.ui.global::<crate::Theme>().set_bg_blur(niveau as i32);
-        }
-    });
-}
-
 /// Thème de saison (Halloween, Noël) si on est à ±3 jours de la fête et que l'option est active.
 /// En développement, MISTY_EVENT=1 ou 2 force une saison pour la tester.
 pub fn appliquer_saison(app: &App) {
@@ -451,6 +438,7 @@ pub fn maj_discord(app: &App, force: bool) {
             page::PROFILS | page::INSTANCE => discord::Page::Profils,
             page::NOTES => discord::Page::Notes,
             page::AMIS => discord::Page::Amis,
+            page::SERVEURS => discord::Page::Serveurs,
             _ => discord::Page::Accueil,
         }
     };
@@ -732,7 +720,7 @@ async fn verifier_mise_a_jour(app: &Rc<App>, manuel: bool) {
 
 // ───────────────────────── Navigation ─────────────────────────
 
-fn nav_clicked(app: &Rc<App>, i: i32) {
+pub(crate) fn nav_clicked(app: &Rc<App>, i: i32) {
     // Les options s’ouvrent dans une fenêtre par-dessus la page en cours
     if i == page::OPTIONS {
         settings::ouvrir(app);
@@ -805,6 +793,9 @@ fn nav_clicked(app: &Rc<App>, i: i32) {
     naviguer(app, i);
     if i == page::AMIS {
         amis::ouvrir(app);
+    }
+    if i == page::SERVEURS {
+        serveurs::ouvrir(app);
     }
     maj_discord(app, false);
 }

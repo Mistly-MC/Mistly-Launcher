@@ -20,8 +20,12 @@
 //! restent supprimées.
 //!
 //! Première fois qu'un dossier est partagé (fichier `.misty-partage` absent) : les listes de
-//! serveurs sont fusionnées plutôt qu'écrasées, pour ne perdre aucun serveur ajouté avant. Le
-//! dossier principal reprend aussi une fois les serveurs du launcher Minecraft officiel (.minecraft).
+//! serveurs sont fusionnées plutôt qu'écrasées, pour ne perdre aucun serveur ajouté avant.
+//!
+//! Le launcher Minecraft officiel (.minecraft) est suivi à chaque partie, sans jamais y écrire :
+//! un serveur ajouté là-bas rejoint la liste partagée, ses barres d'objets plus récentes sont
+//! reprises, et un profil qui n'a pas encore d'options (touches, son, graphismes) reçoit celles du
+//! dossier principal, ou à défaut celles du .minecraft.
 
 use crate::{systeme::paths, systeme::reglages};
 use std::fs;
@@ -29,9 +33,13 @@ use std::path::{Path, PathBuf};
 
 const SERVEURS: &str = "servers.dat";
 const BARRES: &str = "hotbar.nbt";
+const OPTIONS: &str = "options.txt";
 const FICHIERS: &[&str] = &[SERVEURS, BARRES];
 /// Présent dans un dossier de jeu déjà partagé (sa liste de serveurs a été fusionnée).
 const MARQUE: &str = ".misty-partage";
+/// Dans le dossier principal : dates des fichiers du .minecraft déjà repris (une ligne par fichier,
+/// `nom secondes`), pour ne reprendre que ce qui a changé depuis.
+const SUIVI_OFFICIEL: &str = ".misty-officiel";
 
 /// Réglage : partage activé (Options → Comportement).
 pub fn active() -> bool {
@@ -43,11 +51,13 @@ fn reference() -> PathBuf {
     paths::data_dir()
 }
 
-/// Le .minecraft du launcher officiel.
+/// Le .minecraft du launcher officiel (%APPDATA%\.minecraft, ~/.minecraft sous Linux).
 fn minecraft_officiel() -> Option<PathBuf> {
-    dirs::data_dir()
-        .map(|d| d.join(".minecraft"))
-        .filter(|d| d.is_dir())
+    #[cfg(windows)]
+    let base = dirs::data_dir();
+    #[cfg(not(windows))]
+    let base = dirs::home_dir();
+    base.map(|d| d.join(".minecraft")).filter(|d| d.is_dir())
 }
 
 /// Avant de lancer le jeu dans `dossier_jeu`.
@@ -56,11 +66,27 @@ pub fn avant_partie(dossier_jeu: &Path) {
         return;
     }
     let reference = reference();
+    let officiel = minecraft_officiel();
     if !reference.join(MARQUE).exists() {
-        if let Some(officiel) = minecraft_officiel() {
-            fusionner_premiere_fois(&officiel, &reference, false);
+        if let Some(officiel) = &officiel {
+            fusionner_premiere_fois(officiel, &reference, false);
         }
         marquer(&reference);
+    }
+    if let Some(officiel) = &officiel {
+        suivre_officiel(officiel, &reference);
+    }
+    // options : celles du dossier principal, sinon celles du .minecraft
+    if !dossier_jeu.join(OPTIONS).exists() {
+        let source = [Some(reference.clone()), officiel.clone()]
+            .into_iter()
+            .flatten()
+            .map(|d| d.join(OPTIONS))
+            .find(|f| f.is_file() && !meme_dossier(f, &dossier_jeu.join(OPTIONS)));
+        if let Some(source) = source {
+            let _ = fs::create_dir_all(dossier_jeu);
+            let _ = fs::copy(source, dossier_jeu.join(OPTIONS));
+        }
     }
     if meme_dossier(dossier_jeu, &reference) {
         return;
@@ -84,6 +110,89 @@ pub fn apres_partie(dossier_jeu: &Path) {
     for nom in FICHIERS {
         copier_si_plus_recent(&dossier_jeu.join(nom), &reference.join(nom));
     }
+}
+
+/// Reprend du .minecraft ce qui a changé depuis la dernière partie : ses nouveaux serveurs
+/// (ajoutés à la liste partagée, rien n'est retiré) et ses barres d'objets si elles sont plus
+/// récentes. Le .minecraft n'est jamais modifié.
+fn suivre_officiel(officiel: &Path, reference: &Path) {
+    let suivi = reference.join(SUIVI_OFFICIEL);
+    let mut dates: Vec<(String, u64)> = fs::read_to_string(&suivi)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|l| {
+            let (nom, s) = l.rsplit_once(' ')?;
+            Some((nom.to_string(), s.parse().ok()?))
+        })
+        .collect();
+    let secondes = |p: &Path| {
+        date(p)
+            .and_then(|d| d.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs())
+    };
+    let mut change = false;
+    for nom in FICHIERS {
+        let source = officiel.join(nom);
+        let Some(s) = secondes(&source) else { continue };
+        let vue = dates.iter().find(|(n, _)| n == nom).map(|(_, s)| *s);
+        if vue.is_some_and(|v| v >= s) {
+            continue;
+        }
+        let cible = reference.join(nom);
+        if *nom == SERVEURS {
+            match (fs::read(&cible).ok(), fs::read(&source).ok()) {
+                (Some(a), Some(b)) => {
+                    if let Some(fusion) = nbt::fusionner_serveurs(&a, &b) {
+                        if fusion != a {
+                            let _ = crate::systeme::fichiers::ecrire_atomique(&cible, &fusion);
+                        }
+                    }
+                }
+                (None, Some(_)) => {
+                    let _ = fs::copy(&source, &cible);
+                }
+                _ => {}
+            }
+        } else {
+            copier_si_plus_recent(&source, &cible);
+        }
+        dates.retain(|(n, _)| n != nom);
+        dates.push((nom.to_string(), s));
+        change = true;
+    }
+    if change {
+        let texte: String = dates.iter().map(|(n, s)| format!("{n} {s}\n")).collect();
+        let _ = fs::write(&suivi, texte);
+    }
+}
+
+/// Le serveur est-il déjà dans la liste partagée (celle du dossier principal) ?
+pub fn serveur_present(adresse: &str) -> bool {
+    let adresse = adresse.trim().to_lowercase();
+    fs::read(reference().join(SERVEURS))
+        .ok()
+        .and_then(|d| nbt::adresses(&d))
+        .is_some_and(|l| l.contains(&adresse))
+}
+
+/// Ajoute un serveur à la liste partagée (page Serveurs) : il apparaît dans la liste multijoueur
+/// de toutes les versions et de tous les profils. Renvoie false s'il y était déjà.
+pub fn ajouter_serveur(nom: &str, adresse: &str) -> anyhow::Result<bool> {
+    if serveur_present(adresse) {
+        return Ok(false);
+    }
+    let chemin = reference().join(SERVEURS);
+    let nouveau = nbt::fichier(&[(nom, adresse.trim())]);
+    let contenu = match fs::read(&chemin) {
+        Ok(actuel) => nbt::fusionner_serveurs(&actuel, &nouveau)
+            .ok_or_else(|| anyhow::anyhow!("servers.dat illisible"))?,
+        Err(_) => nouveau,
+    };
+    if let Some(parent) = chemin.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    crate::systeme::fichiers::ecrire_atomique(&chemin, &contenu)?;
+    Ok(true)
 }
 
 fn marquer(dossier: &Path) {
@@ -326,46 +435,50 @@ mod nbt {
         Some(sortie)
     }
 
+    fn chaine(s: &mut Vec<u8>, texte: &str) {
+        s.extend_from_slice(&(texte.len() as u16).to_be_bytes());
+        s.extend_from_slice(texte.as_bytes());
+    }
+
+    /// servers.dat comme l'écrit Minecraft : { servers: [ { name, ip, hidden } … ] }
+    pub fn fichier(serveurs: &[(&str, &str)]) -> Vec<u8> {
+        let mut s = vec![COMPOSE];
+        chaine(&mut s, "");
+        s.push(LISTE);
+        chaine(&mut s, "servers");
+        s.push(COMPOSE);
+        s.extend_from_slice(&(serveurs.len() as i32).to_be_bytes());
+        for (nom, ip) in serveurs {
+            s.push(CHAINE);
+            chaine(&mut s, "name");
+            chaine(&mut s, nom);
+            s.push(CHAINE);
+            chaine(&mut s, "ip");
+            chaine(&mut s, ip);
+            s.push(1);
+            chaine(&mut s, "hidden");
+            s.push(0);
+            s.push(FIN);
+        }
+        s.push(FIN);
+        s
+    }
+
+    /// Les adresses d'un fichier de serveurs (en minuscules), None s'il est illisible.
+    pub fn adresses(d: &[u8]) -> Option<Vec<String>> {
+        Some(lire(d)?.liste.into_iter().map(|(ip, _)| ip).collect())
+    }
+
     #[cfg(test)]
     pub mod tests {
         use super::*;
 
-        fn chaine(s: &mut Vec<u8>, texte: &str) {
-            s.extend_from_slice(&(texte.len() as u16).to_be_bytes());
-            s.extend_from_slice(texte.as_bytes());
-        }
-
-        /// servers.dat comme l'écrit Minecraft : { servers: [ { name, ip, hidden } … ] }
         pub fn fichier(serveurs: &[(&str, &str)]) -> Vec<u8> {
-            let mut s = vec![COMPOSE];
-            chaine(&mut s, "");
-            s.push(LISTE);
-            chaine(&mut s, "servers");
-            s.push(COMPOSE);
-            s.extend_from_slice(&(serveurs.len() as i32).to_be_bytes());
-            for (nom, ip) in serveurs {
-                s.push(CHAINE);
-                chaine(&mut s, "name");
-                chaine(&mut s, nom);
-                s.push(CHAINE);
-                chaine(&mut s, "ip");
-                chaine(&mut s, ip);
-                s.push(1);
-                chaine(&mut s, "hidden");
-                s.push(0);
-                s.push(FIN);
-            }
-            s.push(FIN);
-            s
+            super::fichier(serveurs)
         }
 
         fn adresses(d: &[u8]) -> Vec<String> {
-            lire(d)
-                .unwrap()
-                .liste
-                .into_iter()
-                .map(|(ip, _)| ip)
-                .collect()
+            super::adresses(d).unwrap()
         }
 
         #[test]
@@ -425,6 +538,40 @@ mod tests {
         fs::write(profil.join(SERVEURS), &nouvelle).unwrap();
         copier_si_plus_recent(&profil.join(SERVEURS), &reference.join(SERVEURS));
         assert_eq!(fs::read(reference.join(SERVEURS)).unwrap(), nouvelle);
+        let _ = fs::remove_dir_all(racine);
+    }
+    #[test]
+    fn suivi_du_minecraft_officiel() {
+        let racine = std::env::temp_dir().join(format!("misty-officiel-{}", rand::random::<u32>()));
+        let (reference, officiel) = (racine.join("ref"), racine.join("officiel"));
+        fs::create_dir_all(&reference).unwrap();
+        fs::create_dir_all(&officiel).unwrap();
+        let ref_a = nbt::tests::fichier(&[("A", "a.net")]);
+        fs::write(reference.join(SERVEURS), &ref_a).unwrap();
+        fs::write(
+            officiel.join(SERVEURS),
+            nbt::tests::fichier(&[("O", "o.net")]),
+        )
+        .unwrap();
+        suivre_officiel(&officiel, &reference);
+        let fusion = nbt::tests::fichier(&[("A", "a.net"), ("O", "o.net")]);
+        assert_eq!(fs::read(reference.join(SERVEURS)).unwrap(), fusion);
+
+        // rien n'a changé dans le .minecraft : un serveur retiré dans Mistly ne revient pas
+        fs::write(reference.join(SERVEURS), &ref_a).unwrap();
+        suivre_officiel(&officiel, &reference);
+        assert_eq!(fs::read(reference.join(SERVEURS)).unwrap(), ref_a);
+
+        // un serveur ajouté plus tard dans le .minecraft arrive
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        fs::write(
+            officiel.join(SERVEURS),
+            nbt::tests::fichier(&[("O", "o.net"), ("N", "n.net")]),
+        )
+        .unwrap();
+        suivre_officiel(&officiel, &reference);
+        let attendu = nbt::tests::fichier(&[("A", "a.net"), ("O", "o.net"), ("N", "n.net")]);
+        assert_eq!(fs::read(reference.join(SERVEURS)).unwrap(), attendu);
         let _ = fs::remove_dir_all(racine);
     }
 }

@@ -39,6 +39,14 @@ pub struct Etat {
     majs: HashMap<String, MajDispo>,
     /// Fichiers en cours de mise à jour (chemins relatifs)
     majs_en_cours: HashSet<String>,
+    /// Contenus cochés pour une action groupée (chemins relatifs sans « .disabled »)
+    selection: HashSet<String>,
+}
+
+/// Clé d'un contenu dans la sélection : son chemin relatif, le même qu'il soit activé ou non.
+fn cle_selection(inst: &Instance, c: &ContenuInstalle) -> String {
+    let rel = content::relatif(inst, &c.chemin_fichier);
+    rel.strip_suffix(".disabled").unwrap_or(&rel).to_string()
 }
 
 fn s(app: &App) -> InstanceState<'_> {
@@ -152,6 +160,52 @@ pub fn installer(app: &Rc<App>) {
     st.on_remove(move |i| {
         let a = a.clone();
         lancer(async move { supprimer_contenu(&a, i as usize).await });
+    });
+    let a = app.clone();
+    st.on_select(move |ligne| {
+        let cle = {
+            let e = a.instance.borrow();
+            let (Some(inst), Some(&i)) = (e.instance.as_ref(), e.visibles.get(ligne as usize))
+            else {
+                return;
+            };
+            e.contenus.get(i).map(|c| cle_selection(inst, c))
+        };
+        if let Some(cle) = cle {
+            {
+                let mut e = a.instance.borrow_mut();
+                if !e.selection.remove(&cle) {
+                    e.selection.insert(cle);
+                }
+            }
+            appliquer_filtre(&a);
+        }
+    });
+    let a = app.clone();
+    st.on_select_all(move |tout| {
+        {
+            let mut e = a.instance.borrow_mut();
+            if tout {
+                let cles: Vec<String> = match e.instance.as_ref() {
+                    Some(inst) => e
+                        .visibles
+                        .iter()
+                        .filter_map(|&i| e.contenus.get(i))
+                        .map(|c| cle_selection(inst, c))
+                        .collect(),
+                    None => Vec::new(),
+                };
+                e.selection.extend(cles);
+            } else {
+                e.selection.clear();
+            }
+        }
+        appliquer_filtre(&a);
+    });
+    let a = app.clone();
+    st.on_selection_action(move |action| {
+        let a = a.clone();
+        lancer(async move { agir_sur_selection(&a, action).await });
     });
     let a = app.clone();
     st.on_update_item(move |i| {
@@ -358,6 +412,7 @@ pub fn ouvrir(app: &Rc<App>, inst: Instance) {
         e.instance = Some(inst);
         e.majs.clear();
         e.majs_en_cours.clear();
+        e.selection.clear();
     }
     let st = s(app);
     st.set_updating_all(false);
@@ -665,6 +720,10 @@ fn appliquer_filtre(app: &Rc<App>) {
                             .unwrap_or_default()
                             .into(),
                         updating: e.majs_en_cours.contains(&r),
+                        selected: e
+                            .instance
+                            .as_ref()
+                            .is_some_and(|inst| e.selection.contains(&cle_selection(inst, c))),
                     },
                     c.icone_url(),
                 )
@@ -678,6 +737,30 @@ fn appliquer_filtre(app: &Rc<App>) {
         (visibles, items, e.contenus.len(), nb_majs)
     };
     s(app).set_updates_count(nb_majs as i32);
+    // la sélection ne garde que les contenus encore là
+    let (coches, coches_majs) = {
+        let mut e = app.instance.borrow_mut();
+        let presentes: HashSet<String> = match e.instance.as_ref() {
+            Some(inst) => e.contenus.iter().map(|c| cle_selection(inst, c)).collect(),
+            None => HashSet::new(),
+        };
+        e.selection.retain(|c| presentes.contains(c));
+        let coches_majs = selection(&e)
+            .iter()
+            .filter(|c| {
+                e.instance.as_ref().is_some_and(|inst| {
+                    e.majs
+                        .contains_key(&content::relatif(inst, &c.chemin_fichier))
+                })
+            })
+            .count();
+        (e.selection.len(), coches_majs)
+    };
+    let st = s(app);
+    st.set_selected_count(coches as i32);
+    st.set_selected_updates(coches_majs as i32);
+    st.set_selection_text(loc::tf("Instance_Selection", &[&coches.to_string()]).into());
+    st.set_all_selected(!items.is_empty() && items.iter().all(|(c, _)| c.selected));
 
     let urls: Vec<Option<String>> = items.iter().map(|(_, u)| u.clone()).collect();
     let m = modele(items.into_iter().map(|(c, _)| c).collect());
@@ -709,6 +792,73 @@ fn appliquer_filtre(app: &Rc<App>) {
                 });
             }
         });
+    }
+}
+
+/// Les contenus cochés.
+fn selection(e: &Etat) -> Vec<ContenuInstalle> {
+    let Some(inst) = e.instance.as_ref() else {
+        return Vec::new();
+    };
+    e.contenus
+        .iter()
+        .filter(|c| e.selection.contains(&cle_selection(inst, c)))
+        .cloned()
+        .collect()
+}
+
+/// Action groupée sur les contenus cochés : 0 activer, 1 désactiver, 2 mettre à jour, 3 supprimer.
+async fn agir_sur_selection(app: &Rc<App>, action: i32) {
+    let Some(inst) = instance(app) else { return };
+    let choisis = selection(&app.instance.borrow());
+    if choisis.is_empty() {
+        return;
+    }
+    let mut erreurs: Vec<String> = Vec::new();
+    match action {
+        0 | 1 => {
+            let voulu = action == 0;
+            for c in choisis.iter().filter(|c| c.actif() != voulu) {
+                if let Err(e) = content::basculer(c) {
+                    erreurs.push(format!("{} : {e}", c.titre()));
+                }
+            }
+        }
+        2 => {
+            mettre_a_jour(app, choisis).await;
+            return;
+        }
+        3 => {
+            let ok = dialogs::confirmer(
+                app,
+                &loc::t("Commun_Supprimer"),
+                &loc::tf("Instance_SupprimerSelection", &[&choisis.len().to_string()]),
+                Some(&loc::t("Commun_Supprimer")),
+                None,
+                true,
+            )
+            .await;
+            if !ok {
+                return;
+            }
+            for c in &choisis {
+                if let Err(e) = content::supprimer(&inst, c) {
+                    erreurs.push(format!("{} : {e}", c.titre()));
+                }
+            }
+            app.instance.borrow_mut().selection.clear();
+        }
+        _ => return,
+    }
+    // la liste relue depuis le disque montre l'état réel de chaque fichier
+    charger_contenu(app).await;
+    if !erreurs.is_empty() {
+        dialogs::erreur(
+            app,
+            &loc::t("Instance_ModifImpossible"),
+            &format!("{}\n\n{}", erreurs.join("\n"), loc::t("Commun_JeuOuvert")),
+        )
+        .await;
     }
 }
 

@@ -46,6 +46,7 @@ pub enum Page {
     Notes,
     Options,
     Amis,
+    Serveurs,
 }
 
 impl Page {
@@ -57,6 +58,7 @@ impl Page {
             Page::Notes => "Discord_Notes",
             Page::Options => "Discord_Options",
             Page::Amis => "Discord_Amis",
+            Page::Serveurs => "Discord_Serveurs",
         }
     }
 }

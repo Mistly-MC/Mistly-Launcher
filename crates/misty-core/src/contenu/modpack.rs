@@ -215,33 +215,47 @@ pub async fn versions_disponibles(projet: &ProjetDistant) -> anyhow::Result<Vec<
     Ok(liste)
 }
 
-/// `version_id` : version choisie (None = la dernière stable).
+/// Message de l'erreur d'une installation arrêtée par le bouton Annuler.
+pub const ANNULEE: &str = "installation annulée";
+
+/// `version_id` : version choisie (None = la dernière stable). `annulation` : le bouton Annuler
+/// de la fenêtre arrête l'installation (le profil commencé est alors supprimé, comme sur une
+/// erreur, et l'erreur renvoyée vaut [`ANNULEE`]).
 pub async fn installer(
     projet: &ProjetDistant,
     version_id: Option<String>,
     progression: Progress,
+    annulation: Option<futures::future::AbortRegistration>,
 ) -> anyhow::Result<Resultat> {
     let mut instance: Option<Instance> = None;
     let mut temporaire: Option<PathBuf> = None;
 
-    let resultat = if projet.source == CURSEFORGE {
-        installer_curseforge(
-            projet,
-            version_id.as_deref(),
-            &progression,
-            &mut instance,
-            &mut temporaire,
-        )
-        .await
-    } else {
-        installer_modrinth(
-            projet,
-            version_id.as_deref(),
-            &progression,
-            &mut instance,
-            &mut temporaire,
-        )
-        .await
+    let travail = async {
+        if projet.source == CURSEFORGE {
+            installer_curseforge(
+                projet,
+                version_id.as_deref(),
+                &progression,
+                &mut instance,
+                &mut temporaire,
+            )
+            .await
+        } else {
+            installer_modrinth(
+                projet,
+                version_id.as_deref(),
+                &progression,
+                &mut instance,
+                &mut temporaire,
+            )
+            .await
+        }
+    };
+    let resultat = match annulation {
+        Some(registre) => futures::future::Abortable::new(travail, registre)
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!(ANNULEE))),
+        None => travail.await,
     };
 
     if let Some(t) = temporaire {

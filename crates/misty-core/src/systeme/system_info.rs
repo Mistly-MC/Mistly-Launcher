@@ -130,6 +130,46 @@ pub fn taille_dossier(dossier: &Path) -> u64 {
     total
 }
 
+/// Copie un texte dans le presse-papiers, en arrière-plan. Windows : clip.exe (lit l'UTF-16 avec
+/// BOM sans abîmer les accents) ; Linux : wl-copy (Wayland), sinon xclip ou xsel (X11).
+pub fn copier_texte(texte: &str) {
+    let texte = texte.to_string();
+    std::thread::spawn(move || {
+        use std::io::Write;
+        #[cfg(windows)]
+        let essais: Vec<(&str, Vec<&str>)> = vec![("clip", vec![])];
+        #[cfg(not(windows))]
+        let essais: Vec<(&str, Vec<&str>)> = vec![
+            ("wl-copy", vec![]),
+            ("xclip", vec!["-selection", "clipboard"]),
+            ("xsel", vec!["--clipboard", "--input"]),
+        ];
+        #[cfg(windows)]
+        let octets = {
+            let mut o = vec![0xFF, 0xFE];
+            for u in texte.encode_utf16() {
+                o.extend_from_slice(&u.to_le_bytes());
+            }
+            o
+        };
+        #[cfg(not(windows))]
+        let octets = texte.into_bytes();
+        for (programme, args) in essais {
+            let mut cmd = std::process::Command::new(programme);
+            cmd.args(args).stdin(std::process::Stdio::piped());
+            crate::minecraft::sans_console(&mut cmd);
+            let Ok(mut enfant) = cmd.spawn() else {
+                continue;
+            };
+            if let Some(mut entree) = enfant.stdin.take() {
+                let _ = entree.write_all(&octets);
+            }
+            let _ = enfant.wait();
+            return;
+        }
+    });
+}
+
 /// Ouvre un dossier dans l'explorateur (le crée s'il n'existe pas).
 pub fn ouvrir_dossier(dossier: &Path) {
     let _ = std::fs::create_dir_all(dossier);

@@ -71,7 +71,7 @@ const REGLAGES: [(&str, i32); 24] = [
     ("Param_Repartition", 6),
     ("Param_Theme", 0),
     ("Param_Saison", 0),
-    ("Param_FondFlou", 0),
+    ("Param_FondVisible", 0),
     ("Param_Microsoft_Titre", 2),
     ("Param_Memoire_Titre", 4),
     ("Param_Raccourci", 5),
@@ -444,15 +444,13 @@ pub fn installer(app: &Rc<App>) {
     });
 
     let a = app.clone();
-    st.on_bg_blur_changed(move |v| {
+    st.on_bg_visibility_changed(move |v| {
         let niveau = v.round().clamp(0.0, 10.0) as u32;
-        if niveau == reglages::lire().fond_flou
-            && a.ui.global::<crate::Theme>().get_bg_blur() == niveau as i32
-        {
-            return;
+        a.ui.global::<crate::Theme>()
+            .set_bg_visibility(niveau as i32);
+        if niveau != reglages::lire().fond_visible {
+            reglages::modifier(|r| r.fond_visible = niveau);
         }
-        reglages::modifier(|r| r.fond_flou = niveau);
-        super::appliquer_flou_fond(&a, niveau);
     });
 
     // Ressources
@@ -505,6 +503,9 @@ pub fn ouvrir(app: &Rc<App>) {
     }
     app.ui.global::<crate::Bulle>().set_visible(false);
     app.ui.global::<crate::HomeState>().set_picker_open(false);
+    // toujours sur Jeu, la section la plus utilisée
+    st.set_section(4);
+    st.set_storage_open(false);
     rafraichir(app);
     st.set_open(true);
 }
@@ -644,7 +645,7 @@ pub fn rafraichir(app: &Rc<App>) {
     }
     st.set_prerelease(reglages::lire().maj_prerelease);
     st.set_telemetry(misty_core::systeme::telemetry::active());
-    st.set_bg_blur(reglages::lire().fond_flou as f32);
+    st.set_bg_visibility(reglages::lire().fond_visible as f32);
 
     maj_textes(app);
     calculer_depannage(app);
@@ -984,7 +985,7 @@ async fn tout_supprimer(app: &Rc<App>) {
 // ───────────────────────── Barre latérale ─────────────────────────
 
 /// Onglets de la barre latérale qu'on peut masquer (Accueil et Options restent toujours).
-const ONGLETS: &[&str] = &["skin", "profils", "notes", "amis", "dossier"];
+const ONGLETS: &[&str] = &["skin", "profils", "serveurs", "notes", "amis", "dossier"];
 
 /// Onglets masqués (réglage barre_masquee), sans les noms inconnus.
 fn onglets_masques() -> Vec<String> {
@@ -1004,6 +1005,7 @@ pub fn appliquer_barre(app: &App) {
     etat.set_nav_profils(visible("profils"));
     etat.set_nav_notes(visible("notes"));
     etat.set_nav_amis(visible("amis"));
+    etat.set_nav_serveurs(visible("serveurs"));
     etat.set_nav_dossier(visible("dossier"));
 }
 

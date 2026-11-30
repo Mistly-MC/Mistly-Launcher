@@ -88,6 +88,9 @@ fn ram_par_defaut() -> u32 {
 fn fond_flou_par_defaut() -> u32 {
     2
 }
+fn fond_visible_par_defaut() -> u32 {
+    10
+}
 fn telechargements_par_defaut() -> usize {
     16
 }
@@ -136,9 +139,12 @@ pub struct Reglages {
     /// Thèmes de saison automatiques : Halloween, Noël (saison)
     #[serde(default = "vrai")]
     pub saison: bool,
-    /// Flou du paysage en fond, de 0 (net) à 10 (très flou) (fondflou)
+    /// Ancien flou du paysage en fond (fondflou) : plus utilisé, gardé pour relire les réglages
     #[serde(default = "fond_flou_par_defaut")]
     pub fond_flou: u32,
+    /// Visibilité du paysage en bas de l'accueil, de 0 (caché) à 10 (entier)
+    #[serde(default = "fond_visible_par_defaut")]
+    pub fond_visible: u32,
     /// Build d'Horizon lancé par JOUER, tag GitHub (horizonbuild)
     #[serde(default)]
     pub horizon_build: String,
@@ -231,6 +237,7 @@ impl Reglages {
             self.theme = 0;
         }
         self.fond_flou = self.fond_flou.min(10);
+        self.fond_visible = self.fond_visible.min(10);
         self.telechargements = self.telechargements.clamp(2, 32);
         // fenêtre du jeu : 0 (taille du jeu) ou une taille raisonnable
         if self.fenetre_largeur != 0 || self.fenetre_hauteur != 0 {
@@ -517,6 +524,7 @@ tag=arc-en-ciel\r\n";
             flou: true,
             saison: false,
             fond_flou: 4,
+            fond_visible: 10,
             horizon_build: "v0.9.2".into(),
             telechargements: 24,
             console: true,
