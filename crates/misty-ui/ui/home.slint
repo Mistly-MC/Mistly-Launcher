@@ -1061,41 +1061,20 @@ export component HomePage inherits Rectangle {
                     RondCarte { lettre: "B"; }
                 }
             }
-            // ── Tout en bas : « MISTLY » en grand, comme le pied de page du site, traversé par
-            // une bande de lumière ──
+            // ── Tout en bas : « MISTLY » en lettres de pixels, très espacées, à peine plus clair
+            // que le fond (maquette « Flipped cartridge ») ──
             nom := Rectangle {
                 height: 84px;
-                property <length> l: self.height * 576 / 144;
-                // discret : la couleur du paysage, à peine plus claire
-                property <color> base: Theme.dark ? #222B45 : #4F6191;
-                property <color> lumiere: Theme.dark ? #6F80B0 : #9FB2E0;
-                // la bande traverse le nom en 9 s
-                property <float> t: Math.mod(AppState.temps / 9000ms, 1);
-                property <length> bande: self.l * 0.16;
-                Image {
-                    x: (parent.width - parent.l) / 2;
-                    width: parent.l;
-                    height: parent.height;
-                    source: Assets.nom-ascii;
-                    image-fit: fill;
-                    colorize: nom.base;
-                }
-                for k in 3: Rectangle {
-                    // trois fenêtres côte à côte (bords doux) qui laissent voir le nom en clair
-                    property <length> largeur: k == 1 ? nom.bande : nom.bande * 0.5;
-                    property <length> centre: (parent.width - nom.l) / 2 - nom.bande + nom.t * (nom.l + 2 * nom.bande);
-                    x: k == 0 ? self.centre - nom.bande * 0.75 : k == 1 ? self.centre - nom.bande * 0.5 : self.centre + nom.bande * 0.25;
-                    width: self.largeur;
-                    clip: true;
-                    opacity: k == 1 ? 0.55 : 0.2;
-                    Image {
-                        x: (nom.width - nom.l) / 2 - parent.x;
-                        width: nom.l;
-                        height: nom.height;
-                        source: Assets.nom-ascii;
-                        image-fit: fill;
-                        colorize: nom.lumiere;
-                    }
+                property <length> taille: min(88px, self.width * 0.075);
+                Text {
+                    text: "MISTLY";
+                    font-family: Theme.pixel-font;
+                    font-weight: 700;
+                    font-size: nom.taille;
+                    letter-spacing: nom.taille * 0.5;
+                    color: Theme.dark ? #FFFFFF0E : #FFFFFF1A;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                 }
             }
         }
