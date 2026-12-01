@@ -547,11 +547,16 @@ export component ConsoleOverlay inherits Rectangle {
                 }
                 // l'état des parties, ou le code du rapport envoyé
                 property <string> puce: ConsoleState.panes.length == 1 && ConsoleState.panes[0].report-text != "" ? ConsoleState.panes[0].report-text : ConsoleState.subtitle;
-                if entete.puce != "": VerticalLayout {
-                    alignment: center;
-                    Rectangle {
+                // la place qui reste (la puce rétrécit et coupe son texte au lieu de pousser les boutons)
+                zone-puce := Rectangle {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    preferred-width: 0px;
+                    if entete.puce != "": Rectangle {
+                        x: 0;
+                        y: (zone-puce.height - self.height) / 2;
                         height: 28px;
-                        width: min(sous-titre.preferred-width, 420px) + 34px;
+                        width: min(sous-titre.preferred-width + 34px, zone-puce.width);
                         border-radius: 14px;
                         background: Theme.online-bg;
                         Rectangle {
@@ -563,7 +568,7 @@ export component ConsoleOverlay inherits Rectangle {
                         }
                         sous-titre := Text {
                             x: 25px;
-                            width: min(self.preferred-width, 420px);
+                            width: max(0px, min(self.preferred-width, zone-puce.width - 34px));
                             text: entete.puce;
                             overflow: elide;
                             font-family: Theme.sans-font;
@@ -573,7 +578,6 @@ export component ConsoleOverlay inherits Rectangle {
                         }
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
                 VerticalLayout {
                     alignment: center;
                     Rectangle {

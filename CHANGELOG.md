@@ -1,5 +1,5 @@
 # Changelog
-## 0.4.10-beta.1
+## 0.5.0
 ### Launcher
 - Discover has Minecraft version and mod loader filters, next to the sort; it no longer has a back button (the Profiles tab brings you back)
 - Choose a version shows Mistly Client as cards, one per family (26.x, 1.21, 1.20…), with its versions to pick from
@@ -18,6 +18,7 @@
 - Horizon Home drops its two decorative cards
 - The sponsor card on Home is as wide as a profile card and a bit taller; the profile cards now sit over the MISTLY footer
 - Windows: closing the window keeps Mistly in the notification area (the game's console and the Discord status keep going); click its icon to open it again, a notification says so the first time, and Settings → Game can turn it off
+- Fixed: after sending logs, the report code in the console's header pushed its buttons out of the window
 - Settings → Downloads no longer repeats the storage size at the bottom
 ## 0.4.9-beta.1
 ### Launcher
