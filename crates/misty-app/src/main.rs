@@ -111,7 +111,8 @@ fn main() {
         capture(&app, std::path::PathBuf::from(dossier));
     }
 
-    slint::run_event_loop().expect("boucle de l'interface");
+    // la fenêtre peut être cachée (zone de notification) sans que Mistly s'arrête
+    slint::run_event_loop_until_quit().expect("boucle de l'interface");
     misty_core::systeme::journal::info("Fermeture de Misty");
     misty_core::social::presence::quitter(&contexte);
 
@@ -399,6 +400,24 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         accueil.set_picker_open(true);
         attendre(1500).await;
         photo(&app, "0g-versions", &dossier);
+        accueil.set_picker_misty(true);
+        attendre(1200).await;
+        photo(&app, "0g1-versions-misty", &dossier);
+        accueil.set_picker_misty(false);
+        // promotion du serveur sponsor sur l'accueil (sans réseau : texte seul)
+        accueil.set_promo_name("Elyzium".into());
+        accueil.set_promo_text("123 / 500 players".into());
+        accueil.set_promo_address("5.180.34.39:27248".into());
+        accueil.set_promo_has_link(true);
+        accueil.set_promo_visible(true);
+        accueil.set_promo_soon(true);
+        accueil.set_promo_text(misty_core::systeme::loc::t("Serveurs_BientotTexte").into());
+        if let Some(logo) = std::env::var_os("MISTY_CAPTURE_LOGO")
+            .and_then(|c| ui::images::depuis_fichier(std::path::Path::new(&c), 96))
+        {
+            accueil.set_promo_icon(ui::images::rond(&logo));
+            accueil.set_promo_has_icon(true);
+        }
         // filtre Fabric : seules les versions compatibles restent
         accueil.set_picker_loader(1);
         accueil.invoke_picker_changed();
@@ -461,6 +480,120 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             etat.set_page(page);
             attendre(2500).await;
             photo(&app, nom, &dossier);
+        }
+        // Profils → Découvrir (filtres de version et de loader), fenêtres de modpack
+        {
+            etat.set_nav(1);
+            etat.set_page(1);
+            app.ui.global::<crate::ProfilesState>().invoke_modpacks();
+            attendre(2500).await;
+            photo(&app, "1b-decouvrir", &dossier);
+            let pr = app.ui.global::<crate::ProfilesState>();
+            pr.invoke_back();
+            pr.set_pack_title("Fabulously Optimized".into());
+            pr.set_pack_author("Installed: 6.4.0".into());
+            pr.set_pack_update(true);
+            pr.set_pack_loading(false);
+            pr.set_pack_versions(ui::modele(vec![
+                crate::PackVersion {
+                    name: "6.5.0".into(),
+                    mc: "1.21.4".into(),
+                    loader: "Fabric".into(),
+                    size: "12 MB".into(),
+                    date: "2026-11-20".into(),
+                    kind: "release".into(),
+                    current: false,
+                },
+                crate::PackVersion {
+                    name: "6.4.0".into(),
+                    mc: "1.21.4".into(),
+                    loader: "Fabric".into(),
+                    size: "12 MB".into(),
+                    date: "2026-10-02".into(),
+                    kind: "release".into(),
+                    current: true,
+                },
+            ]));
+            pr.set_pack_version_index(0);
+            pr.set_pack_installing(true);
+            pr.set_pack_status("Downloading files… 42/118".into());
+            pr.set_pack_progress(42.0 / 118.0);
+            pr.set_pack_open(true);
+            attendre(900).await;
+            photo(&app, "1c-maj-modpack", &dossier);
+            // états successifs pour les vidéos de présentation
+            if std::env::var_os("MISTY_CAPTURE_ETATS").is_some() {
+                for (k, f) in [0.08f32, 0.3, 0.55, 0.8, 1.0].iter().enumerate() {
+                    let n = (118.0 * f).round() as i32;
+                    pr.set_pack_status(format!("Downloading files… {n}/118").into());
+                    pr.set_pack_progress(*f);
+                    attendre(400).await;
+                    photo(&app, &format!("1c-maj-modpack-{k}"), &dossier);
+                }
+            }
+            pr.set_pack_open(false);
+            pr.set_pack_installing(false);
+            pr.set_manual_title("Waiting for Better Combat".into());
+            pr.set_manual_items(ui::modele(vec![
+                crate::ManualItem {
+                    name: "Sodium Extra".into(),
+                    status: 3,
+                },
+                crate::ManualItem {
+                    name: "Better Combat".into(),
+                    status: 2,
+                },
+                crate::ManualItem {
+                    name: "Waystones".into(),
+                    status: 1,
+                },
+                crate::ManualItem {
+                    name: "Xaero's Minimap".into(),
+                    status: 0,
+                },
+            ]));
+            pr.set_manual_done(1);
+            pr.set_manual_open(true);
+            attendre(900).await;
+            photo(&app, "1d-manuels", &dossier);
+            if std::env::var_os("MISTY_CAPTURE_ETATS").is_some() {
+                let etats = [[2, 1, 0, 0], [3, 2, 1, 0], [3, 3, 2, 1], [3, 3, 3, 3]];
+                let noms = [
+                    "Sodium Extra",
+                    "Better Combat",
+                    "Waystones",
+                    "Xaero's Minimap",
+                ];
+                for (k, e) in etats.iter().enumerate() {
+                    pr.set_manual_items(ui::modele(
+                        noms.iter()
+                            .zip(e)
+                            .map(|(n, s)| crate::ManualItem {
+                                name: (*n).into(),
+                                status: *s,
+                            })
+                            .collect(),
+                    ));
+                    let fait = e.iter().filter(|s| **s == 3).count();
+                    pr.set_manual_done(fait as i32);
+                    let attendu = e.iter().position(|s| *s < 3);
+                    pr.set_manual_title(
+                        attendu
+                            .map(|i| format!("Waiting for {}", noms[i]))
+                            .unwrap_or_else(|| "All files are in place".into())
+                            .into(),
+                    );
+                    attendre(400).await;
+                    photo(&app, &format!("1d-manuels-{k}"), &dossier);
+                }
+            }
+            pr.set_manual_open(false);
+            ui::settings::ouvrir(&app);
+            app.ui.global::<SettingsState>().set_section(6);
+            app.ui.global::<SettingsState>().invoke_storage_show();
+            attendre(3000).await;
+            photo(&app, "2b-stockage", &dossier);
+            ui::settings::fermer(&app);
         }
         if let Some(i) = misty_core::minecraft::instances::lister()
             .into_iter()

@@ -29,6 +29,8 @@ pub struct Etat {
     langues: Vec<String>,
     stock: Vec<storage::Ligne>,
     stock_ouverts: std::collections::HashSet<String>,
+    /// Lignes cochées pour une suppression groupée (leurs clés)
+    stock_coches: std::collections::HashSet<String>,
 }
 
 fn s(app: &App) -> SettingsState<'_> {
@@ -348,6 +350,27 @@ pub fn installer(app: &Rc<App>) {
         stock_afficher(&a);
     });
     let a = app.clone();
+    st.on_storage_select(move |cle| {
+        {
+            let mut e = a.settings.borrow_mut();
+            let cle = cle.to_string();
+            if !e.stock_coches.remove(&cle) {
+                e.stock_coches.insert(cle);
+            }
+        }
+        stock_afficher(&a);
+    });
+    let a = app.clone();
+    st.on_storage_select_clear(move || {
+        a.settings.borrow_mut().stock_coches.clear();
+        stock_afficher(&a);
+    });
+    let a = app.clone();
+    st.on_storage_delete_selected(move || {
+        let a = a.clone();
+        lancer(async move { stock_supprimer_selection(&a).await });
+    });
+    let a = app.clone();
     st.on_storage_delete(move |cle| {
         let a = a.clone();
         let cle = cle.to_string();
@@ -360,6 +383,7 @@ pub fn installer(app: &Rc<App>) {
         discord::reappliquer();
     });
     st.on_console_auto_toggled(|actif| reglages::modifier(|r| r.console = actif));
+    st.on_background_toggled(|actif| reglages::modifier(|r| r.arriere_plan = actif));
     st.on_share_game_data_toggled(|actif| reglages::modifier(|r| r.partage = actif));
     st.on_misty_client_toggled(|actif| reglages::modifier(|r| r.misty_client = actif));
     st.on_prerelease_toggled(|actif| {
@@ -429,6 +453,12 @@ pub fn installer(app: &Rc<App>) {
     st.on_theme_selected(move |mode| {
         reglages::modifier(|r| r.theme = mode);
         a.ui.global::<crate::Theme>().set_mode(mode);
+    });
+    let a = app.clone();
+    st.on_accent_selected(move |i| {
+        let i = i.clamp(0, 5);
+        reglages::modifier(|r| r.accent = i as u8);
+        a.ui.global::<crate::Theme>().set_accent_choice(i);
     });
     let a = app.clone();
     st.on_blur_toggled(move |actif| {
@@ -636,6 +666,8 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_seasonal(reglages::lire().saison);
     st.set_gpu(reglages::lire().acceleration_gpu);
     st.set_console_auto(reglages::lire().console);
+    st.set_background_available(cfg!(windows));
+    st.set_background(reglages::lire().arriere_plan);
     st.set_share_game_data(misty_core::contenu::partage::active());
     st.set_misty_client_available(client::disponible());
     st.set_misty_client_mc(client::versions_texte().into());
@@ -840,6 +872,26 @@ fn stock_analyser(app: &Rc<App>) {
 
 /// Reconstruit la liste affichée : les groupes, et le détail des groupes dépliés.
 fn stock_afficher(app: &Rc<App>) {
+    // la sélection ne garde que ce qui existe encore (et rien de protégé)
+    {
+        let mut e = app.settings.borrow_mut();
+        let presentes: std::collections::HashSet<String> = e
+            .stock
+            .iter()
+            .filter(|l| !l.protege)
+            .map(|l| l.cle.clone())
+            .collect();
+        e.stock_coches.retain(|c| presentes.contains(c));
+    }
+    let (n, taille) = {
+        let e = app.settings.borrow();
+        let choisis = stock_choisis(&e);
+        (choisis.len(), choisis.iter().map(|l| l.taille).sum::<u64>())
+    };
+    s(app).set_storage_selected_count(n as i32);
+    s(app).set_storage_selected_text(
+        loc::tf("Stock_Selection", &[&n.to_string(), &taille_texte(taille)]).into(),
+    );
     let e = app.settings.borrow();
     let max = e
         .stock
@@ -885,10 +937,85 @@ fn stock_afficher(app: &Rc<App>) {
             expanded: l.depliable && e.stock_ouverts.contains(&l.cle),
             locked: l.protege,
             reste: l.reste,
+            selected: e.stock_coches.contains(&l.cle),
         });
     }
     drop(e);
     s(app).set_storage_rows(modele(lignes));
+}
+
+/// Les lignes cochées, sans le détail d'un groupe déjà coché en entier.
+fn stock_choisis(e: &Etat) -> Vec<storage::Ligne> {
+    e.stock
+        .iter()
+        .filter(|l| e.stock_coches.contains(&l.cle) && !l.protege)
+        .filter(|l| {
+            l.niveau == 0
+                || !e
+                    .stock_coches
+                    .iter()
+                    .any(|g| l.cle.starts_with(&format!("{g}/")))
+        })
+        .cloned()
+        .collect()
+}
+
+/// Supprime d'un coup tout ce qui est coché, après une confirmation.
+async fn stock_supprimer_selection(app: &Rc<App>) {
+    let choisis = stock_choisis(&app.settings.borrow());
+    if choisis.is_empty() {
+        return;
+    }
+    let taille: u64 = choisis.iter().map(|l| l.taille).sum();
+    let noms: Vec<String> = choisis
+        .iter()
+        .take(8)
+        .map(|l| {
+            if l.niveau == 0 {
+                nom_groupe(&l.cle)
+            } else {
+                l.nom.clone()
+            }
+        })
+        .collect();
+    let mut liste = noms.join("\n");
+    if choisis.len() > noms.len() {
+        liste.push_str(&format!("\n… (+{})", choisis.len() - noms.len()));
+    }
+    let ok = dialogs::confirmer(
+        app,
+        &loc::tf(
+            "Stock_ConfirmSelection",
+            &[&choisis.len().to_string(), &taille_texte(taille)],
+        ),
+        &liste,
+        Some(&loc::t("Stock_Supprimer")),
+        None,
+        true,
+    )
+    .await;
+    if !ok {
+        return;
+    }
+    s(app).set_storage_busy(true);
+    let cles: Vec<String> = choisis.into_iter().map(|l| l.cle).collect();
+    let erreurs = app
+        .bloquant(move || {
+            cles.iter()
+                .filter_map(|c| storage::supprimer(c).err().map(|e| format!("{c} : {e}")))
+                .collect::<Vec<_>>()
+        })
+        .await;
+    app.settings.borrow_mut().stock_coches.clear();
+    if !erreurs.is_empty() {
+        dialogs::erreur(
+            app,
+            &loc::t("Options_SuppressionIncomplete"),
+            &erreurs.join("\n"),
+        )
+        .await;
+    }
+    stock_analyser(app);
 }
 
 async fn stock_supprimer(app: &Rc<App>, cle: String) {

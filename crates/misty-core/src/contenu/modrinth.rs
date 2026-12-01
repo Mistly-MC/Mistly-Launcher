@@ -152,6 +152,18 @@ fn json_url(valeur: &impl serde::Serialize) -> String {
     urlencoding::encode(&serde_json::to_string(valeur).unwrap_or_default()).into_owned()
 }
 
+/// Catégorie Modrinth d'un loader (« fabric »…).
+fn categorie_loader(loader: &str) -> Option<&'static str> {
+    use crate::minecraft::loaders;
+    match loader {
+        loaders::FABRIC => Some("fabric"),
+        loaders::FORGE => Some("forge"),
+        loaders::NEOFORGE => Some("neoforge"),
+        loaders::QUILT => Some("quilt"),
+        _ => None,
+    }
+}
+
 /// `type_` : mod, resourcepack, datapack, shader, modpack.
 /// `categories` : catégories acceptées (OU), ex. le loader : ["fabric"].
 pub async fn rechercher(
@@ -331,13 +343,19 @@ impl SourceContenu for Modrinth {
 
     fn rechercher<'a>(&'a self, r: Recherche<'a>) -> FutureSource<'a, (Vec<ProjetDistant>, i64)> {
         Box::pin(async move {
-            let categories = r
-                .instance
-                .and_then(|i| content::categories_recherche(i, r.type_));
+            // sans profil : le loader choisi dans Découvrir, pour les mods et les modpacks
+            let categories = match r.instance {
+                Some(i) => content::categories_recherche(i, r.type_),
+                None => r
+                    .loader
+                    .filter(|_| r.type_ == content::MOD || r.type_ == content::MODPACK)
+                    .and_then(categorie_loader)
+                    .map(|c| vec![c]),
+            };
             let reponse = rechercher(
                 r.requete,
                 r.type_,
-                r.instance.map(|i| i.version_mc.as_str()),
+                r.instance.map(|i| i.version_mc.as_str()).or(r.version),
                 categories.as_deref(),
                 r.tri,
                 r.offset,

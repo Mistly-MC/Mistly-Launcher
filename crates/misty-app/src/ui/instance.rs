@@ -41,6 +41,8 @@ pub struct Etat {
     majs_en_cours: HashSet<String>,
     /// Contenus cochés pour une action groupée (chemins relatifs sans « .disabled »)
     selection: HashSet<String>,
+    /// Version choisie pour la prochaine installation depuis Découvrir (None : la meilleure)
+    version_choisie: Option<String>,
 }
 
 /// Clé d'un contenu dans la sélection : son chemin relatif, le même qu'il soit activé ou non.
@@ -278,131 +280,11 @@ fn surveiller(app: &Rc<App>) {
     });
 }
 
-/// Met à jour le modpack du profil : choix de la version (l'actuelle est marquée), confirmation,
-/// puis remplacement des fichiers du pack. Mondes, options et ajouts du joueur restent.
+/// Met à jour le modpack du profil, dans la fenêtre des modpacks (voir
+/// profiles::mettre_a_jour_modpack).
 async fn mettre_a_jour_pack(app: &Rc<App>) {
-    use crate::ProfilesState;
-    use misty_core::contenu::modpack;
     let Some(inst) = instance(app) else { return };
-    let attente = app.ui.global::<ProfilesState>();
-    attente.set_wait_title(inst.nom.to_uppercase().into());
-    attente.set_wait_text(loc::t("Pack_Recherche").into());
-    attente.set_waiting(true);
-    let i = inst.clone();
-    let resultat = app
-        .bg(async move {
-            let versions = modpack::versions_du_profil(&i).await?;
-            let actuelle = modpack::version_installee(&i).await;
-            anyhow::Ok((versions, actuelle))
-        })
-        .await;
-    attente.set_waiting(false);
-    let (versions, actuelle) = match resultat {
-        Ok((v, a)) if !v.is_empty() => (v, a),
-        Ok(_) => {
-            return dialogs::erreur(
-                app,
-                &loc::t("Pack_MajImpossible"),
-                &loc::t("Erreur_ModpackSansVersion"),
-            )
-            .await
-        }
-        Err(e) => {
-            return dialogs::erreur(app, &loc::t("Pack_MajImpossible"), &format!("{e:#}")).await
-        }
-    };
-
-    // déjà la plus récente : on le dit, et on propose quand même une autre version
-    let actuelle_nom = inst.modpack_version.clone().unwrap_or_default();
-    if actuelle.as_deref() == Some(versions[0].id.as_str()) {
-        let autre = dialogs::confirmer(
-            app,
-            &loc::t("Pack_AJour"),
-            &loc::tf("Pack_AJour_Texte", &[&actuelle_nom]),
-            Some(&loc::t("Pack_AutreVersion")),
-            Some(&loc::t("Commun_Fermer")),
-            false,
-        )
-        .await;
-        if !autre {
-            return;
-        }
-    }
-    let libelles: Vec<String> = versions
-        .iter()
-        .map(|v| {
-            if actuelle.as_deref() == Some(v.id.as_str()) {
-                format!("{}  ·  {}", v.libelle, loc::t("Pack_Actuelle"))
-            } else {
-                v.libelle.clone()
-            }
-        })
-        .collect();
-    let Some(choix) = dialogs::choisir(
-        app,
-        &loc::t("Pack_MettreAJour"),
-        &loc::tf("Pack_Choisir_Texte", &[&inst.nom]),
-        &libelles,
-    )
-    .await
-    else {
-        return;
-    };
-    let Some(version) = versions.get(choix).cloned() else {
-        return;
-    };
-    if actuelle.as_deref() == Some(version.id.as_str()) {
-        return;
-    }
-    let ok = dialogs::confirmer(
-        app,
-        &loc::t("Pack_Confirmer_Titre"),
-        &loc::tf("Pack_Confirmer_Texte", &[&inst.nom, &version.libelle]),
-        Some(&loc::t("Pack_MettreAJour")),
-        None,
-        false,
-    )
-    .await;
-    if !ok {
-        return;
-    }
-
-    attente.set_wait_title(inst.nom.to_uppercase().into());
-    attente.set_wait_text(loc::t("Commun_Preparation").into());
-    attente.set_waiting(true);
-    let progression =
-        app.progression(|ui, texte| ui.global::<ProfilesState>().set_wait_text(texte.into()));
-    let (i, id) = (inst.clone(), version.id.clone());
-    misty_core::systeme::journal::info(&format!(
-        "Mise à jour du modpack {} vers {}",
-        inst.nom, version.libelle
-    ));
-    let resultat = app
-        .bg(async move { modpack::mettre_a_jour(&i, id, progression).await })
-        .await;
-    attente.set_waiting(false);
-    match resultat {
-        Ok(r) => {
-            ouvrir(app, r.instance.clone());
-            if !r.bloques.is_empty() {
-                super::profiles::proposer_telechargements_manuels(app, &r).await;
-            } else {
-                dialogs::info(
-                    app,
-                    &loc::t("Pack_MajFaite"),
-                    &loc::tf("Pack_MajFaite_Texte", &[&inst.nom, &version.libelle]),
-                )
-                .await;
-            }
-        }
-        Err(e) => {
-            // le profil a pu changer à moitié : on le relit tel qu'il est sur le disque
-            if let Some(i) = instances::trouver(&inst.id) {
-                ouvrir(app, i);
-            }
-            dialogs::erreur(app, &loc::t("Pack_MajImpossible"), &format!("{e:#}")).await;
-        }
-    }
+    super::profiles::mettre_a_jour_modpack(app, inst).await;
 }
 
 /// Affiche un profil (appelé à chaque ouverture de la page).
@@ -940,6 +822,46 @@ pub fn est_installe(app: &App, projet: &ProjetDistant) -> bool {
 
 /// Depuis Découvrir : un mod, un pack, un datapack ou un shader s'installe dans un profil que le
 /// joueur choisit (seulement ceux qui peuvent le recevoir : pas de mods sur un profil Vanilla).
+/// La version à installer : les versions compatibles avec ce profil (40 au plus), la plus récente
+/// d'abord. None : le joueur a annulé ; Some(None) : une seule version, ou la meilleure.
+async fn choisir_version(
+    app: &Rc<App>,
+    inst: &Instance,
+    projet: &ProjetDistant,
+    type_: &str,
+) -> Option<Option<String>> {
+    let (i2, p2, t2) = (inst.clone(), projet.clone(), type_.to_string());
+    let versions = app
+        .bg(async move { content::versions_compatibles(&i2, &p2.source, &p2.id, &t2).await })
+        .await
+        .unwrap_or_default();
+    let versions: Vec<_> = versions.into_iter().take(40).collect();
+    if versions.len() <= 1 {
+        return Some(None);
+    }
+    let libelles: Vec<String> = versions
+        .iter()
+        .map(|v| {
+            if v.stable {
+                v.nom.clone()
+            } else {
+                format!("{}  ·  {}", v.nom, loc::t("Decouvrir_Beta"))
+            }
+        })
+        .collect();
+    let i = dialogs::choisir(
+        app,
+        &loc::t("Decouvrir_ChoisirVersion"),
+        &loc::tf(
+            "Decouvrir_ChoisirVersion_Texte",
+            &[&projet.titre, &inst.version_mc, &inst.loader],
+        ),
+        &libelles,
+    )
+    .await?;
+    Some(versions.get(i).map(|v| v.id.clone()))
+}
+
 pub async fn installer_dans_un_profil(app: &Rc<App>, projet: ProjetDistant, type_: String) -> bool {
     let profils: Vec<Instance> = misty_core::minecraft::instances::lister()
         .into_iter()
@@ -976,6 +898,10 @@ pub async fn installer_dans_un_profil(app: &Rc<App>, projet: ProjetDistant, type
         e.majs_en_cours.clear();
     }
     charger_contenu(app).await;
+    let Some(version_id) = choisir_version(app, &inst, &projet, &type_).await else {
+        return false;
+    };
+    app.instance.borrow_mut().version_choisie = version_id;
     let fait = installer_projet(app, projet.clone(), type_).await;
     if fait {
         dialogs::info(
@@ -989,6 +915,18 @@ pub async fn installer_dans_un_profil(app: &Rc<App>, projet: ProjetDistant, type
 }
 
 /// Installation (avec les cas particuliers datapacks / shaders). Renvoie true si elle a réussi.
+/// Onglet Découvrir d'un profil : le choix de la version, puis l'installation.
+pub async fn installer_avec_choix(app: &Rc<App>, projet: ProjetDistant, type_: String) -> bool {
+    let Some(inst) = instance(app) else {
+        return false;
+    };
+    let Some(version_id) = choisir_version(app, &inst, &projet, &type_).await else {
+        return false;
+    };
+    app.instance.borrow_mut().version_choisie = version_id;
+    installer_projet(app, projet, type_).await
+}
+
 pub async fn installer_projet(app: &Rc<App>, projet: ProjetDistant, type_: String) -> bool {
     let Some(inst) = instance(app) else {
         return false;
@@ -1043,14 +981,16 @@ pub async fn installer_projet(app: &Rc<App>, projet: ProjetDistant, type_: Strin
     }
 
     let (i2, p2, t2) = (inst.clone(), projet.clone(), type_.clone());
+    let version_id = app.instance.borrow_mut().version_choisie.take();
     let resultat = app
         .bg(async move {
-            content::installer(
+            content::installer_version(
                 &i2,
                 &p2.source,
                 &p2.id,
                 &t2,
                 monde.as_deref(),
+                version_id,
                 Some(progression),
             )
             .await

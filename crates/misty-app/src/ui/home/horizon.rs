@@ -210,55 +210,35 @@ pub(super) fn famille(version: &str) -> String {
     }
 }
 
-/// Les versions Mistly regroupées par famille, chaque famille repliable (la fenêtre de choix).
+/// Les versions Mistly regroupées par famille, en cartes (la fenêtre de choix) : le paysage de la
+/// famille, son loader et ses versions en puces.
 fn afficher_familles(app: &App, versions: &[String], choisie: &str) {
-    let ouvertes = app
-        .home
-        .borrow()
-        .familles_ouvertes
-        .clone()
-        .unwrap_or_else(|| [famille(choisie)].into_iter().collect());
-    let mut lignes: Vec<crate::MistyLine> = Vec::new();
+    let mut familles: Vec<crate::MistyFamily> = Vec::new();
+    let mut courante: Vec<String> = Vec::new();
+    let mut nom = String::new();
+    let mut pousser = |nom: &str, liste: &mut Vec<String>| {
+        if liste.is_empty() {
+            return;
+        }
+        familles.push(crate::MistyFamily {
+            name: nom.into(),
+            loader: client::loader(&liste[0]).into(),
+            art: crate::ui::picker::illustration(&crate::ui::picker::cle_groupe(&liste[0], 0)),
+            selected: liste.iter().any(|v| v == choisie),
+            versions: crate::ui::modele_textes(liste),
+        });
+        liste.clear();
+    };
     for v in versions {
         let f = famille(v);
-        let ouverte = ouvertes.contains(&f);
-        if lignes.last().is_none_or(|l| l.family != f.as_str()) {
-            let nombre = versions.iter().filter(|x| famille(x) == f).count() as i32;
-            lignes.push(crate::MistyLine {
-                text: f.as_str().into(),
-                family: f.as_str().into(),
-                header: true,
-                open: ouverte,
-                count: nombre,
-            });
+        if f != nom {
+            pousser(&nom, &mut courante);
+            nom = f;
         }
-        if ouverte {
-            lignes.push(crate::MistyLine {
-                text: v.as_str().into(),
-                family: f.as_str().into(),
-                header: false,
-                open: true,
-                count: 0,
-            });
-        }
+        courante.push(v.clone());
     }
-    h(app).set_misty_lines(crate::ui::modele(lignes));
-}
-
-/// Ouvre ou replie une famille de versions Mistly.
-pub(super) fn basculer_famille(app: &App, f: String) {
-    let choisie = h(app).get_misty_mc().to_string();
-    {
-        let mut etat = app.home.borrow_mut();
-        let ouvertes = etat
-            .familles_ouvertes
-            .get_or_insert_with(|| [famille(&choisie)].into_iter().collect());
-        if !ouvertes.remove(&f) {
-            ouvertes.insert(f);
-        }
-    }
-    let versions: Vec<String> = client::versions().into_iter().rev().collect();
-    afficher_familles(app, &versions, &choisie);
+    pousser(&nom, &mut courante);
+    h(app).set_misty_families(crate::ui::modele(familles));
 }
 
 /// La version Misty choisie avant (gardée dans les réglages), sinon la plus récente.

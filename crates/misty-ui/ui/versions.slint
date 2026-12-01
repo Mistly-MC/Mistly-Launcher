@@ -15,7 +15,7 @@
 // confirme). En haut, filtres par type, puis Misty Client et Horizon, et recherche.
 
 import { Theme, Tr, Assets } from "theme.slint";
-import { HomeState, VersionItem, ProfileItem, VersionGroup, HorizonBuild } from "state.slint";
+import { HomeState, VersionItem, ProfileItem, VersionGroup, HorizonBuild, MistyFamily } from "state.slint";
 import { Icon, PixelLabel, BodyText, GlassInput, MButton, OutlinedText, IconButton, BoutonRond, IconeNuit } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -212,48 +212,117 @@ component CarteLoader inherits Rectangle {
 }
 
 
-/// Une version de Misty Client, en puce.
-component PuceMisty inherits Rectangle {
+/// Une version de Mistly Client dans une carte de famille : une petite puce.
+component PuceVersionMisty inherits Rectangle {
     in property <string> version;
     in property <bool> checked;
     callback clicked;
-    height: 56px;
-    border-radius: 20px;
-    background: root.checked ? Theme.active : zone.has-hover ? Theme.surface-2 : Theme.surface;
+    height: 32px;
+    width: t.preferred-width + 26px;
+    border-radius: 16px;
+    background: root.checked ? white : zone.has-hover ? #FFFFFF33 : #FFFFFF1A;
     border-width: 1.5px;
-    border-color: root.checked ? Theme.active : zone.has-hover ? Theme.border-strong : Theme.border;
-    animate background, border-color { duration: Theme.normal; }
-    HorizontalLayout {
-        padding-left: 20px;
-        padding-right: 20px;
-        spacing: 12px;
-        VerticalLayout {
-            alignment: center;
-            Image {
-                width: 18px;
-                height: 18px;
-                source: Assets.logo;
-                colorize: root.checked ? Theme.on-active : Theme.ink-3;
-                image-fit: contain;
-            }
-        }
-        Text {
-            horizontal-stretch: 1;
-            text: "Mistly " + root.version;
-            font-family: Theme.sans-font;
-            font-size: 14.5px;
-            font-weight: 500;
-            color: root.checked ? Theme.on-active : Theme.ink;
-            vertical-alignment: center;
-        }
-        if root.checked: VerticalLayout {
-            alignment: center;
-            IconeNuit { nom: "check"; taille: 14px; couleur: Theme.on-active; }
-        }
+    border-color: root.checked ? white : #FFFFFF40;
+    animate background, border-color { duration: Theme.fast; }
+    t := Text {
+        text: root.version;
+        font-family: Theme.mono-font;
+        font-size: 13px;
+        font-weight: 500;
+        color: root.checked ? #0B0D11 : white;
+        horizontal-alignment: center;
+        vertical-alignment: center;
     }
     zone := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+    }
+}
+
+/// Une famille de versions, comme le choix de version de Lunar : son paysage en fond, son nom en
+/// grand, le loader, et ses versions en puces. Un clic sur la carte prend sa version la plus récente.
+component CarteFamille inherits Rectangle {
+    in property <MistyFamily> f;
+    height: 112px;
+    border-radius: 20px;
+    clip: true;
+    background: #0F1115;
+    border-width: 2px;
+    border-color: root.f.selected ? Theme.active : zone.has-hover ? Theme.ink-3 : transparent;
+    animate border-color { duration: Theme.normal; }
+    transform-scale: zone.pressed ? 0.99 : 1;
+    animate transform-scale { duration: 160ms; easing: ease-out; }
+    Image {
+        width: parent.width;
+        height: max(parent.height, parent.width * 90 / 160);
+        y: min(0px, parent.height - self.height * 70 / 90);
+        source: root.f.art;
+        image-fit: fill;
+        image-rendering: pixelated;
+        opacity: root.f.selected || zone.has-hover ? 0.75 : 0.5;
+        animate opacity { duration: Theme.normal; }
+    }
+    Rectangle {
+        background: @linear-gradient(90deg, #07090CF2 0%, #07090CB0 45%, #07090C40 100%);
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            if (!root.f.selected && root.f.versions.length > 0) {
+                HomeState.misty-select(root.f.versions[0]);
+            }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 18px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            min-width: 150px;
+            HorizontalLayout {
+                alignment: start;
+                OutlinedText {
+                    text: root.f.name;
+                    font-size: 30px;
+                    thickness: 3px;
+                    depth: 3px;
+                    stroke-color: #1A1C21;
+                    shadow: #07090C;
+                }
+            }
+            Text {
+                text: root.f.loader + "  ·  " + root.f.versions.length + " " + (root.f.versions.length > 1 ? Tr.t("Misty_Versions") : Tr.t("Misty_Version"));
+                font-family: Theme.mono-font;
+                font-size: 11.5px;
+                letter-spacing: 0.5px;
+                color: #C9CCD3;
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+        HorizontalLayout {
+            alignment: end;
+            spacing: 6px;
+            for v in root.f.versions: VerticalLayout {
+                alignment: center;
+                PuceVersionMisty {
+                    version: v;
+                    checked: v == HomeState.misty-mc;
+                    clicked => { HomeState.misty-select(v); }
+                }
+            }
+        }
+        if root.f.selected: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                background: white;
+                IconeNuit { nom: "check"; taille: 14px; couleur: #0B0D11; }
+            }
+        }
     }
 }
 
@@ -277,56 +346,8 @@ component PanneauMisty inherits HorizontalLayout {
                 x: 4px;
                 y: 4px;
                 width: grille-misty.visible-width - 8px;
-                spacing: 8px;
-                for l in HomeState.misty-lines: VerticalLayout {
-                    // en-tête d'une famille : un clic l'ouvre ou la replie
-                    if l.header: Rectangle {
-                        height: 44px;
-                        HorizontalLayout {
-                            padding-left: 6px;
-                            spacing: 10px;
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: 16px;
-                                    height: 16px;
-                                    transform-rotation: l.open ? 0deg : -90deg;
-                                    animate transform-rotation { duration: 200ms; easing: ease-out; }
-                                    IconeNuit {
-                                        nom: "chevron";
-                                        taille: 14px;
-                                        couleur: Theme.ink-3;
-                                    }
-                                }
-                            }
-                            Text {
-                                text: l.text;
-                                font-family: Theme.mono-font;
-                                font-size: 14px;
-                                font-weight: 500;
-                                color: Theme.ink;
-                                vertical-alignment: center;
-                            }
-                            Text {
-                                horizontal-stretch: 1;
-                                text: l.count;
-                                font-family: Theme.mono-font;
-                                font-size: 12px;
-                                color: Theme.ink-4;
-                                vertical-alignment: center;
-                            }
-                        }
-                        TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { HomeState.misty-family-toggled(l.family); }
-                        }
-                    }
-                    if !l.header: PuceMisty {
-                        version: l.text;
-                        checked: l.text == HomeState.misty-mc;
-                        clicked => { HomeState.misty-select(l.text); }
-                    }
-                }
+                spacing: 10px;
+                for f in HomeState.misty-families: CarteFamille { f: f; }
             }
         }
     }

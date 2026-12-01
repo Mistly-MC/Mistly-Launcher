@@ -147,12 +147,16 @@ export struct ProfileItem {
 
 /// Build d'Horizon publié sur GitHub.
 /// Une ligne de la liste des versions Mistly : l'en-tête d'une famille (repliable) ou une version.
-export struct MistyLine {
-    text: string,
-    family: string,
-    header: bool,
-    open: bool,
-    count: int,
+/// Une famille de versions de Mistly Client (« 1.21 », « 26.x »), en carte comme chez Lunar.
+export struct MistyFamily {
+    name: string,
+    /// Fabric ou Forge
+    loader: string,
+    /// ses versions, de la plus récente à la plus ancienne
+    versions: [string],
+    art: image,
+    /// la version choisie est dans cette famille
+    selected: bool,
 }
 
 export struct HorizonBuild {
@@ -202,8 +206,7 @@ export global HomeState {
     /// Versions de Minecraft où Misty Client existe, la plus récente d'abord
     in property <[string]> misty-versions;
     /// Les mêmes, regroupées par famille (« 26.x », « 1.21 »…), les familles repliables
-    in property <[MistyLine]> misty-lines;
-    callback misty-family-toggled(string);
+    in property <[MistyFamily]> misty-families;
     /// Version Misty choisie ("26.3")
     in property <string> misty-mc;
     /// Loader du jar de cette version : Fabric, ou Forge (1.7.10, 1.8.9, 1.12.2)
@@ -247,6 +250,18 @@ export global HomeState {
     callback picker-changed();
     callback version-picked(string);
     in property <[ProfileItem]> profile-items;
+    /// Serveur sponsor mis en avant sur l'accueil (sous les news), à la place du 3e profil
+    in property <bool> promo-visible;
+    in property <string> promo-name;
+    /// Joueurs en ligne, sinon la description du serveur
+    in property <string> promo-text;
+    in property <string> promo-address;
+    in property <bool> promo-has-link;
+    in property <bool> promo-soon;
+    in property <image> promo-icon;
+    in property <bool> promo-has-icon;
+    callback promo-join();
+    callback promo-link();
     /// News du carrousel (dernières releases GitHub, ou notes de version intégrées hors ligne)
     in property <bool> news-visible;
     in property <[NewsItem]> news-items;
@@ -340,6 +355,15 @@ export struct PackVersion {
     date: string,
     /// "release", "beta" ou "alpha"
     kind: string,
+    /// Version installée dans le profil (mise à jour d'un modpack)
+    current: bool,
+}
+
+/// Un fichier à télécharger à la main (CurseForge) et où il en est.
+export struct ManualItem {
+    name: string,
+    /// 0 en attente, 1 page ouverte, 2 téléchargement en cours, 3 rangé dans le profil
+    status: int,
 }
 
 export global ProfilesState {
@@ -374,8 +398,20 @@ export global ProfilesState {
     in property <bool> pack-loading;
     in property <bool> pack-installing;
     in property <string> pack-status;
+    /// Mise à jour du modpack d'un profil (sinon une installation)
+    in property <bool> pack-update;
+    /// Avancement de 0 à 1, -1 quand on ne le connaît pas (les blocs défilent)
+    in property <float> pack-progress: -1;
     callback pack-install();
     callback pack-cancel();
+    // ── Téléchargements manuels (fichiers que CurseForge garde pour son site) ──
+    in property <bool> manual-open;
+    in property <string> manual-title;
+    in property <[ManualItem]> manual-items;
+    in property <int> manual-done;
+    callback manual-open-page(int);
+    callback manual-folder();
+    callback manual-close();
 
     callback open(string);
     callback play(string);
@@ -499,13 +535,26 @@ export global BrowserState {
     in property <bool> no-key;
     /// Incrémenté par Rust pour remonter en haut de la liste
     in property <int> scroll-reset;
+    /// Découvrir (sans profil) : filtres de version de Minecraft et de loader
+    in property <bool> filters-visible;
+    in property <[string]> filter-versions;
+    in-out property <int> filter-version-index;
+    in property <[string]> filter-loaders;
+    in-out property <int> filter-loader-index;
+    callback filter-version-changed(int);
+    callback filter-loader-changed(int);
 
     callback type-changed(int);
     callback source-changed(int);
     callback sort-changed(int);
     callback query-changed(string);
     callback install(int);
-    callback near-end();
+    /// Pages de résultats : « Page 2 / 15 », Précédente (-1) / Suivante (+1)
+    in property <string> page-text;
+    in property <bool> can-prev;
+    in property <bool> can-next;
+    in property <bool> pages-visible;
+    callback page-changed(int);
 }
 
 // ───────────────────────── Options ─────────────────────────
@@ -525,6 +574,8 @@ export struct StorageRow {
     expanded: bool,
     locked: bool,
     reste: bool,
+    /// Coché pour une suppression groupée
+    selected: bool,
 }
 
 export struct MsCompte {
@@ -614,9 +665,19 @@ export global SettingsState {
     callback storage-close();
     callback storage-toggle(string);
     callback storage-delete(string);
+    /// Sélection multiple : nombre et taille des lignes cochées
+    in property <int> storage-selected-count;
+    in property <string> storage-selected-text;
+    callback storage-select(string);
+    callback storage-select-clear();
+    callback storage-delete-selected();
     callback rich-toggled(bool);
     in-out property <bool> console-auto: true;
     callback console-auto-toggled(bool);
+    /// Fermer garde Mistly dans la zone de notification (Windows seulement)
+    in property <bool> background-available;
+    in-out property <bool> background: true;
+    callback background-toggled(bool);
     /// Serveurs et barres d'objets partagés entre les versions et les profils
     in-out property <bool> share-game-data: true;
     callback share-game-data-toggled(bool);
@@ -640,6 +701,7 @@ export global SettingsState {
     callback check-update();
     callback close();
     callback theme-selected(int);
+    callback accent-selected(int);
     callback blur-toggled(bool);
     callback seasonal-toggled(bool);
     in-out property <float> bg-visibility: 10;
@@ -775,6 +837,13 @@ export struct ServerItem {
     language: string,
     /// Déjà dans la liste multijoueur du jeu
     added: bool,
+    /// Bannière (sponsors)
+    banner: image,
+    has-banner: bool,
+    /// Site ou Discord (https), vide sinon
+    link: string,
+    /// Pas encore ouvert
+    soon: bool,
 }
 
 export global ServersState {
@@ -795,4 +864,5 @@ export global ServersState {
     callback add(string);
     callback join(string);
     callback become-sponsor();
+    callback open-link(string);
 }

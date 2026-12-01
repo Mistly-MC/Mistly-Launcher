@@ -373,7 +373,7 @@ component CarteBas inherits Rectangle {
     in property <bool> cliquable: true;
     in property <bool> pointille;
     callback clicked;
-    height: 84px;
+    height: 98px;
     // toutes de la même largeur, quelle que soit la longueur du nom
     min-width: 0px;
     preferred-width: 0px;
@@ -414,6 +414,88 @@ component CarteBas inherits Rectangle {
         enabled: root.cliquable;
         mouse-cursor: root.cliquable ? pointer : default;
         clicked => { root.clicked(); }
+    }
+}
+
+/// Le serveur sponsor sur l'accueil, dans le style des cartes Amis et News : son logo, l'étiquette
+/// SPONSOR (et « Bientôt » s'il n'est pas encore ouvert), son nom, ses joueurs, et ses liens.
+component CartePromo inherits CarteNuit {
+    height: 98px;
+    min-width: 0px;
+    preferred-width: 0px;
+    border-color: zone.has-hover ? Theme.ink-3 : Theme.border;
+    animate border-color { duration: Theme.normal; }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AppState.nav-clicked(10); }
+    }
+    HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 20px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 52px;
+                height: 52px;
+                border-radius: 26px;
+                background: Theme.control;
+                if HomeState.promo-has-icon: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: HomeState.promo-icon;
+                    image-fit: fill;
+                }
+                if !HomeState.promo-has-icon: IconeNuit { nom: "globe"; taille: 20px; couleur: Theme.icon; }
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 3px;
+            HorizontalLayout {
+                spacing: 8px;
+                PixelLabel {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    overflow: elide;
+                    text: Tr.t("Serveurs_Sponsor") + (HomeState.promo-soon ? "  ·  " + Tr.t("Serveurs_Bientot") : "");
+                }
+                if HomeState.promo-has-link: Text {
+                    text: "Discord →";
+                    font-size: 12.5px;
+                    color: zone-lien.has-hover ? #5865F2 : Theme.icon;
+                    animate color { duration: Theme.fast; }
+                    zone-lien := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { HomeState.promo-link(); }
+                    }
+                }
+            }
+            Text {
+                text: HomeState.promo-name;
+                font-size: 16px;
+                font-weight: 600;
+                color: Theme.ink-strong;
+                overflow: elide;
+            }
+            Text {
+                min-width: 0px;
+                text: HomeState.promo-text;
+                font-size: 12.5px;
+                color: Theme.ink-2;
+                overflow: elide;
+            }
+        }
+        if HomeState.promo-address != "" && !HomeState.promo-soon: VerticalLayout {
+            alignment: center;
+            MButton {
+                kind: 1;
+                text: Tr.t("Serveurs_Rejoindre");
+                clicked => { HomeState.promo-join(); }
+            }
+        }
     }
 }
 
@@ -738,12 +820,27 @@ export component HomePage inherits Rectangle {
             background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.96) 12%, Theme.bg.with-alpha(0.78) 30%, Theme.bg.with-alpha(0.45) 50%, Theme.bg.with-alpha(0.18) 70%, Theme.bg.with-alpha(0.04) 88%, Theme.bg.with-alpha(0) 100%);
         }
         Etoiles { }
+        // ── Tout en bas, derrière les cartes des profils : « MISTLY » en lettres de pixels très
+        // espacées, à peine plus clair que le fond (maquette « Flipped cartridge ») ──
+        nom := Text {
+            property <length> taille: min(96px, parent.width * 0.08);
+            x: 0;
+            y: parent.height - 26px - 98px / 2 - self.height / 2;
+            width: parent.width;
+            text: "MISTLY";
+            font-family: Theme.pixel-font;
+            font-weight: 700;
+            font-size: self.taille;
+            letter-spacing: self.taille * 0.5;
+            color: Theme.dark ? #FFFFFF0E : #FFFFFF1A;
+            horizontal-alignment: center;
+        }
 
         VerticalLayout {
             padding-left: 40px;
             padding-right: 40px;
-            padding-bottom: 28px;
-            spacing: 20px;
+            padding-bottom: 26px;
+            spacing: 18px;
 
             HorizontalLayout {
                 vertical-stretch: 1;
@@ -882,14 +979,16 @@ export component HomePage inherits Rectangle {
 
             // ── En bas : les parties récentes (Mistly Client, Java), l'essentiel d'Horizon ou de Bedrock ──
             HorizontalLayout {
-                height: 84px;
+                height: 98px;
                 spacing: 16px;
-                if HomeState.edition <= 1: Rectangle {
-                    horizontal-stretch: 1;
+                if HomeState.edition <= 1: bas := Rectangle {
+                    horizontal-stretch: HomeState.promo-visible ? 2 : 1;
+                    // deux profils quand le serveur sponsor prend la dernière place
+                    property <int> places: HomeState.promo-visible ? 2 : 3;
                     HorizontalLayout {
                         spacing: 16px;
                         // seulement les profils du joueur (pas Mistly Client ni le jeu rapide)
-                        for j in min(3, max(0, HomeState.profile-items.length - 1)): CarteBas {
+                        for j in min(bas.places, max(0, HomeState.profile-items.length - 1)): CarteBas {
                             property <int> i: j + 1;
                             property <ProfileItem> p: HomeState.profile-items[self.i];
                             horizontal-stretch: 1;
@@ -916,8 +1015,8 @@ export component HomePage inherits Rectangle {
                                 icone: "instances";
                             }
                         }
-                        // trois cases toujours de la même largeur
-                        for k in max(0, 3 - max(0, HomeState.profile-items.length - 1)): Rectangle {
+                        // des cases toujours de la même largeur
+                        for k in max(0, bas.places - max(0, HomeState.profile-items.length - 1)): Rectangle {
                             horizontal-stretch: 1;
                         }
                     }
@@ -928,24 +1027,14 @@ export component HomePage inherits Rectangle {
                         variante: 2;
                     }
                 }
+                if HomeState.edition <= 1 && HomeState.promo-visible: CartePromo {
+                    // la place du troisième profil, ni plus ni moins
+                    horizontal-stretch: 1;
+                }
                 if HomeState.edition == 3: Rectangle {
                     horizontal-stretch: 1;
                     HorizontalLayout {
                         spacing: 16px;
-                        CarteBas {
-                            horizontal-stretch: 1;
-                            cliquable: false;
-                            titre: "Minecraft 26.3";
-                            detail: Tr.t("Hz_Base");
-                            RondCarte { lettre: "H"; }
-                        }
-                        CarteBas {
-                            horizontal-stretch: 1;
-                            cliquable: false;
-                            titre: Tr.t("Hz_Compte");
-                            detail: Tr.t("Hz_CompteDetail");
-                            RondCarte { lettre: "M"; }
-                        }
                         CarteBas {
                             horizontal-stretch: 1;
                             titre: HomeState.horizon-build != "" ? HomeState.horizon-build : Tr.t("Hz_ChoisisBuild");
@@ -962,6 +1051,8 @@ export component HomePage inherits Rectangle {
                                 blanc: HomeState.horizon-selected;
                             }
                         }
+                        // la carte garde la largeur d'un tiers, comme les profils
+                        Rectangle { horizontal-stretch: 2; }
                     }
                 }
                 if HomeState.edition == 2: CarteBas {

@@ -129,6 +129,16 @@ pub struct Reglages {
     /// nouvelle installation ; un réglage déjà enregistré est gardé.
     #[serde(default = "theme_par_defaut")]
     pub theme: i32,
+    /// Couleur principale : 0 celle du thème, 1 rose, 2 vert, 3 bleu, 4 violet, 5 orange
+    #[serde(default)]
+    pub accent: u8,
+    /// Fermer la fenêtre laisse Mistly tourner dans la zone de notification (Windows), avec les
+    /// journaux du jeu et le statut Discord
+    #[serde(default = "vrai")]
+    pub arriere_plan: bool,
+    /// La notification « Mistly tourne en arrière-plan » a déjà été montrée
+    #[serde(default)]
+    pub arriere_plan_vu: bool,
     /// Fenêtre floutée (flou)
     #[serde(default = "vrai")]
     pub flou: bool,
@@ -521,6 +531,9 @@ tag=arc-en-ciel\r\n";
             rich_presence: false,
             langue: "fr".into(),
             theme: 1,
+            accent: 0,
+            arriere_plan: true,
+            arriere_plan_vu: false,
             flou: true,
             saison: false,
             fond_flou: 4,

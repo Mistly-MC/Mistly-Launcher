@@ -881,6 +881,41 @@ pub async fn installer(
     monde: Option<&str>,
     progression: Option<Progress>,
 ) -> Result<Vec<String>, ContenuErreur> {
+    installer_version(
+        instance,
+        source,
+        project_id,
+        type_,
+        monde,
+        None,
+        progression,
+    )
+    .await
+}
+
+/// Versions d'un projet compatibles avec le profil, les plus récentes d'abord (choix de la
+/// version à l'installation depuis Découvrir).
+pub async fn versions_compatibles(
+    instance: &Instance,
+    source: &str,
+    project_id: &str,
+    type_: &str,
+) -> anyhow::Result<Vec<VersionContenu>> {
+    source::source(source)
+        .versions(project_id, instance, type_)
+        .await
+}
+
+/// Comme `installer`, avec une version choisie par le joueur (None : la meilleure).
+pub async fn installer_version(
+    instance: &Instance,
+    source: &str,
+    project_id: &str,
+    type_: &str,
+    monde: Option<&str>,
+    version_id: Option<String>,
+    progression: Option<Progress>,
+) -> Result<Vec<String>, ContenuErreur> {
     let mut etat = Installation {
         instance,
         metas: lire_meta(instance),
@@ -894,7 +929,10 @@ pub async fn installer(
         project_id.to_string(),
         type_.to_string(),
         monde.map(str::to_string),
-        Choix::Meilleure,
+        match version_id {
+            Some(id) => Choix::ParId(id),
+            None => Choix::Meilleure,
+        },
     )
     .await;
     // On garde ce qui a déjà été installé même en cas d'erreur

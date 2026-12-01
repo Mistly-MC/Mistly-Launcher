@@ -22,6 +22,7 @@ pub mod http;
 pub mod journal;
 pub mod lanceur;
 pub mod loc;
+pub mod notification;
 pub mod paths;
 pub mod reglages;
 pub mod shortcut;

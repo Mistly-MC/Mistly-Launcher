@@ -54,7 +54,20 @@ pub struct Etat {
     occupes: Vec<bool>,
     modele: Option<ModelRc<ResultItem>>,
     anti_rebond: slint::Timer,
+    /// Découvrir : filtres de version et de loader, et les versions proposées
+    filtres: catalogue::Filtres,
+    versions_filtre: Vec<String>,
+    /// Page affichée (0 = la première), de TAILLE_PAGE résultats
+    page: usize,
 }
+
+/// Loaders proposés dans le filtre de Découvrir (après « Tous les loaders »).
+const LOADERS_FILTRE: &[&str] = &[
+    misty_core::minecraft::loaders::FABRIC,
+    misty_core::minecraft::loaders::FORGE,
+    misty_core::minecraft::loaders::NEOFORGE,
+    misty_core::minecraft::loaders::QUILT,
+];
 
 impl Default for Etat {
     fn default() -> Self {
@@ -73,6 +86,9 @@ impl Default for Etat {
             occupes: Vec::new(),
             modele: None,
             anti_rebond: slint::Timer::default(),
+            filtres: catalogue::Filtres::default(),
+            versions_filtre: Vec::new(),
+            page: 0,
         }
     }
 }
@@ -115,6 +131,28 @@ pub fn installer(app: &Rc<App>) {
     let a = app.clone();
     s.on_sort_changed(move |_| rechercher_plus_tard(&a, true));
     let a = app.clone();
+    s.on_filter_version_changed(move |i| {
+        let v = (i > 0)
+            .then(|| {
+                a.browser
+                    .borrow()
+                    .versions_filtre
+                    .get(i as usize - 1)
+                    .cloned()
+            })
+            .flatten();
+        a.browser.borrow_mut().filtres.version = v;
+        rechercher_plus_tard(&a, true);
+    });
+    let a = app.clone();
+    s.on_filter_loader_changed(move |i| {
+        let l = (i > 0)
+            .then(|| LOADERS_FILTRE.get(i as usize - 1).map(|l| l.to_string()))
+            .flatten();
+        a.browser.borrow_mut().filtres.loader = l;
+        rechercher_plus_tard(&a, true);
+    });
+    let a = app.clone();
     s.on_query_changed(move |_| {
         // Anti-rebond : on attend que l'utilisateur ait fini de taper
         let a2 = a.clone();
@@ -124,15 +162,20 @@ pub fn installer(app: &Rc<App>) {
             move || rechercher_plus_tard(&a2, true),
         );
     });
+    // pages : Précédente / Suivante
     let a = app.clone();
-    s.on_near_end(move || {
-        let (chargement, n, total) = {
+    s.on_page_changed(move |sens| {
+        let (page, total) = {
             let e = a.browser.borrow();
-            (e.chargement, e.projets.len() as i64, e.total)
+            (e.page as i64, e.total)
         };
-        if !chargement && n < total {
-            rechercher_plus_tard(&a, false);
+        let pages = (total + TAILLE_PAGE as i64 - 1) / TAILLE_PAGE as i64;
+        let nouvelle = page + sens as i64;
+        if nouvelle < 0 || nouvelle >= pages.max(1) {
+            return;
         }
+        a.browser.borrow_mut().page = nouvelle as usize;
+        rechercher_plus_tard(&a, false);
     });
     let a = app.clone();
     s.on_install(move |i| {
@@ -192,8 +235,44 @@ fn configurer(app: &Rc<App>, contexte: Contexte, cle: String, type_: String) {
     let source = app.browser.borrow().source.clone();
     b(app).set_source(if source == CURSEFORGE { 1 } else { 0 });
     remplir_tris(app);
+    preparer_filtres(app);
     b(app).set_query("".into());
     rechercher_plus_tard(app, true);
+}
+
+/// Filtres de version et de loader : seulement dans Découvrir (un profil impose les siens).
+fn preparer_filtres(app: &Rc<App>) {
+    let visibles = matches!(app.browser.borrow().contexte, Contexte::Modpacks);
+    let st = b(app);
+    st.set_filters_visible(visibles);
+    app.browser.borrow_mut().filtres = catalogue::Filtres::default();
+    st.set_filter_version_index(0);
+    st.set_filter_loader_index(0);
+    if !visibles {
+        return;
+    }
+    let mut loaders = vec![loc::t("Explorateur_TousLoaders")];
+    loaders.extend(LOADERS_FILTRE.iter().map(|l| l.to_string()));
+    st.set_filter_loaders(modele_textes(&loaders));
+    afficher_versions_filtre(app);
+    if app.browser.borrow().versions_filtre.is_empty() {
+        let a = app.clone();
+        lancer(async move {
+            if let Ok(v) = a
+                .bg(misty_core::minecraft::install::versions_proposees())
+                .await
+            {
+                a.browser.borrow_mut().versions_filtre = v;
+                afficher_versions_filtre(&a);
+            }
+        });
+    }
+}
+
+fn afficher_versions_filtre(app: &App) {
+    let mut versions = vec![loc::t("Explorateur_ToutesVersions")];
+    versions.extend(app.browser.borrow().versions_filtre.iter().cloned());
+    b(app).set_filter_versions(modele_textes(&versions));
 }
 
 fn types_du_contexte(contexte: &Contexte) -> Vec<(String, String)> {
@@ -206,7 +285,12 @@ fn types_du_contexte(contexte: &Contexte) -> Vec<(String, String)> {
             t.push((content::MONDE.to_string(), loc::t("Type_Mondes")));
             t
         }
-        _ => content::types(),
+        // un profil : aussi les maps (CurseForge), installées dans ses mondes
+        _ => {
+            let mut t = content::types();
+            t.push((content::MONDE.to_string(), loc::t("Type_Mondes")));
+            t
+        }
     }
 }
 
@@ -251,49 +335,49 @@ pub fn langue_changee(app: &Rc<App>) {
         return;
     }
     construire_types(app);
+    if b(app).get_filters_visible() {
+        let (iv, il) = (
+            b(app).get_filter_version_index(),
+            b(app).get_filter_loader_index(),
+        );
+        let mut loaders = vec![loc::t("Explorateur_TousLoaders")];
+        loaders.extend(LOADERS_FILTRE.iter().map(|l| l.to_string()));
+        b(app).set_filter_loaders(modele_textes(&loaders));
+        afficher_versions_filtre(app);
+        b(app).set_filter_version_index(iv);
+        b(app).set_filter_loader_index(il);
+    }
     let tri = b(app).get_sort_index();
     remplir_tris(app);
     b(app).set_sort_index(tri.max(0));
     rafraichir_etats(app);
     maj_info(app);
-    let (chargement, n, total) = {
-        let e = app.browser.borrow();
-        (e.chargement, e.projets.len() as i64, e.total)
-    };
-    if !chargement && total > 0 {
-        b(app).set_bottom_text(
-            if n >= total {
-                loc::t("Explorateur_Fin")
-            } else {
-                String::new()
-            }
-            .into(),
-        );
-    }
+    maj_pages(app);
 }
 
 // ───────────────────────── Recherche ─────────────────────────
 
 async fn rechercher(app: &Rc<App>, nouvelle: bool) {
+    // une page à la fois : chaque recherche remplace la liste (nouvelle : retour à la page 1)
     let generation = {
         let mut e = app.browser.borrow_mut();
+        e.generation += 1;
         if nouvelle {
-            e.generation += 1;
-            e.projets.clear();
-            e.installes.clear();
-            e.occupes.clear();
+            e.page = 0;
             e.total = 0;
-        } else if e.chargement {
-            return;
         }
+        e.projets.clear();
+        e.installes.clear();
+        e.occupes.clear();
         e.generation
     };
-    if nouvelle {
+    {
         let m = modele(Vec::<ResultItem>::new());
         b(app).set_results(m.clone());
         app.browser.borrow_mut().modele = Some(m);
         b(app).set_scroll_reset(b(app).get_scroll_reset() + 1);
     }
+    maj_pages(app);
 
     // captures d'écran de développement (sans Internet) : quelques résultats d'exemple
     if cfg!(debug_assertions) && std::env::var_os("MISTY_CAPTURE").is_some() {
@@ -381,13 +465,18 @@ async fn rechercher(app: &Rc<App>, nouvelle: bool) {
     b(app).set_bottom_text(loc::t("Commun_ChargementMaj").into());
     maj_info(app);
 
-    let (type_, instance, offset) = {
+    let (type_, instance, offset, filtres) = {
         let e = app.browser.borrow();
         let instance = match &e.contexte {
             Contexte::Instance(i) => Some(i.clone()),
             _ => None,
         };
-        (e.type_.clone(), instance, e.projets.len())
+        (
+            e.type_.clone(),
+            instance,
+            e.projets.len(),
+            e.filtres.clone(),
+        )
     };
     let tris = catalogue::tris(&source);
     let tri = tris
@@ -404,6 +493,7 @@ async fn rechercher(app: &Rc<App>, nouvelle: bool) {
                 &requete,
                 &type_,
                 instance.as_ref(),
+                &filtres,
                 &tri,
                 offset,
                 TAILLE_PAGE,
@@ -439,12 +529,11 @@ async fn rechercher(app: &Rc<App>, nouvelle: bool) {
                 e.projets.extend(projets.iter().cloned());
             }
             rafraichir_etats(app);
+            maj_pages(app);
             let n = app.browser.borrow().projets.len() as i64;
             b(app).set_bottom_text(
                 if n == 0 {
                     loc::t("Explorateur_Aucun")
-                } else if n >= total {
-                    loc::t("Explorateur_Fin")
                 } else {
                     String::new()
                 }
@@ -485,6 +574,26 @@ async fn rechercher(app: &Rc<App>, nouvelle: bool) {
 
     app.browser.borrow_mut().chargement = false;
     maj_info(app);
+}
+
+/// « Page 2 / 15 » et les boutons Précédente / Suivante.
+fn maj_pages(app: &App) {
+    let (page, total) = {
+        let e = app.browser.borrow();
+        (e.page as i64, e.total)
+    };
+    let pages = ((total + TAILLE_PAGE as i64 - 1) / TAILLE_PAGE as i64).max(1);
+    let st = b(app);
+    st.set_page_text(
+        loc::tf(
+            "Explorateur_Page",
+            &[&(page + 1).to_string(), &pages.to_string()],
+        )
+        .into(),
+    );
+    st.set_can_prev(page > 0);
+    st.set_can_next(page + 1 < pages);
+    st.set_pages_visible(total > TAILLE_PAGE as i64);
 }
 
 fn maj_info(app: &Rc<App>) {
@@ -655,7 +764,7 @@ async fn installer_projet(app: &Rc<App>, i: usize) {
 
     match contexte {
         Contexte::Instance(_) => {
-            super::instance::installer_projet(app, projet, type_).await;
+            super::instance::installer_avec_choix(app, projet, type_).await;
         }
         Contexte::Modpacks if type_ == content::MODPACK => {
             super::profiles::installer_modpack(app, projet).await;

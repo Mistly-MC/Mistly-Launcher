@@ -46,9 +46,18 @@ pub struct Serveur {
     /// Langue parlée sur le serveur ("EN", "FR"…)
     #[serde(default)]
     pub language: String,
-    /// Site du serveur (sponsors)
+    /// Site ou Discord du serveur (sponsors)
     #[serde(default)]
     pub website: String,
+    /// Logo carré (URL), en attendant l'icône que le serveur envoie au ping
+    #[serde(default)]
+    pub icon: String,
+    /// Bannière 3:1 (URL) : fond de la carte du sponsor et promotion sur l'accueil
+    #[serde(default)]
+    pub banner: String,
+    /// Pas encore ouvert : affiché « Bientôt », sans ping ni Rejoindre / Ajouter / Copier
+    #[serde(default)]
+    pub coming_soon: bool,
 }
 
 impl Serveur {
@@ -282,6 +291,7 @@ mod tests {
         let l = integree();
         assert!(l.len() >= 5);
         assert!(l.iter().any(Serveur::recommande));
+        assert!(l.iter().any(Serveur::sponsor));
         assert!(l.iter().all(|s| adresse_valide(&s.address)));
     }
 

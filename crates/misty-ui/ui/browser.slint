@@ -304,6 +304,24 @@ export component ContentBrowser inherits Rectangle {
                     }
                 }
             }
+            if BrowserState.filters-visible: VerticalLayout {
+                alignment: center;
+                GlassCombo {
+                    width: 150px;
+                    model: BrowserState.filter-versions;
+                    current-index <=> BrowserState.filter-version-index;
+                    selected(i) => { BrowserState.filter-version-changed(i); }
+                }
+            }
+            if BrowserState.filters-visible: VerticalLayout {
+                alignment: center;
+                GlassCombo {
+                    width: 150px;
+                    model: BrowserState.filter-loaders;
+                    current-index <=> BrowserState.filter-loader-index;
+                    selected(i) => { BrowserState.filter-loader-changed(i); }
+                }
+            }
             VerticalLayout {
                 alignment: center;
                 GlassCombo {
@@ -365,11 +383,6 @@ export component ContentBrowser inherits Rectangle {
                 // Remonte en haut de la liste quand Rust le demande
                 property <int> reset: BrowserState.scroll-reset;
                 changed reset => { self.content-y = 0; }
-                changed content-y => {
-                    if (-self.content-y + self.visible-height >= self.content-height - 300px) {
-                        BrowserState.near-end();
-                    }
-                }
                 content-width: self.visible-width;
                 content-height: ceil(self.nombre / self.colonnes) * (self.haut + 16px) + (BrowserState.bottom-text == "" ? 0px : 40px);
 
@@ -403,6 +416,32 @@ export component ContentBrowser inherits Rectangle {
                 color: Theme.ink-3;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+            }
+        }
+
+        // pages : Précédente, « Page 2 / 15 », Suivante
+        if !BrowserState.no-key && BrowserState.pages-visible: HorizontalLayout {
+            height: 44px;
+            spacing: 12px;
+            alignment: center;
+            MButton {
+                text: "← " + Tr.t("Explorateur_Precedente");
+                enabled: BrowserState.can-prev;
+                clicked => { BrowserState.page-changed(-1); }
+            }
+            Text {
+                text: BrowserState.page-text;
+                font-family: Theme.mono-font;
+                font-size: 13px;
+                color: Theme.ink-3;
+                vertical-alignment: center;
+                min-width: 110px;
+                horizontal-alignment: center;
+            }
+            MButton {
+                text: Tr.t("Explorateur_Suivante") + " →";
+                enabled: BrowserState.can-next;
+                clicked => { BrowserState.page-changed(1); }
             }
         }
 

@@ -20,13 +20,16 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 
 [**Download**](https://mistly.cc/#download) · [**Docs**](https://mistly.cc/docs) · [**Patch notes**](https://mistly.cc/patch-notes) · [**Releases**](https://github.com/Mistly-MC/Mistly-Launcher/releases) · [**Discord**](https://discord.gg/rdQJUgvUh3) · [**Website source**](https://github.com/Mistly-MC/Mistly-Web)
 
-<img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/screens/en/home.png" alt="Mistly home screen" width="800" />
+<img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/home.png" alt="Mistly home screen" width="800" />
+
+<img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/versions.png" alt="Choose a version" width="395" /> <img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/discover.png" alt="Discover, with version and loader filters" width="395" />
+<img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/profile.png" alt="A profile, several mods selected" width="395" /> <img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/servers.png" alt="The Servers tab" width="395" />
 
 </div>
 
 ## 📥 Installation
 
-Download `Misty-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it.
+Download `Mistly-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it.
 
 - No admin rights needed: Mistly installs into `%LOCALAPPDATA%\Programs\Misty`.
 - Nothing else to install: Java is downloaded automatically when the game needs it.

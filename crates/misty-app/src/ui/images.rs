@@ -147,6 +147,57 @@ pub fn rond(image: &Image) -> Image {
     Image::from_rgba8(buf)
 }
 
+/// Image recadrée à `l` × `h` pixels (elle couvre le cadre, centrée) aux coins arrondis de
+/// `rayon` pixels : les bannières des serveurs, que le rendu logiciel n'arrondirait pas.
+pub fn recadree_arrondie(
+    octets: &[u8],
+    l: u32,
+    h: u32,
+    rayon: f32,
+) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
+    let img = image::load_from_memory(octets).ok()?;
+    let mut rgba = img
+        .resize_to_fill(l, h, image::imageops::FilterType::Triangle)
+        .to_rgba8();
+    let (lf, hf) = (l as f32, h as f32);
+    for (x, y, px) in rgba.enumerate_pixels_mut() {
+        let (px_x, px_y) = (x as f32 + 0.5, y as f32 + 0.5);
+        // distance au centre du coin le plus proche, seulement dans les coins
+        let cx = px_x.clamp(rayon, lf - rayon);
+        let cy = px_y.clamp(rayon, hf - rayon);
+        let d = ((px_x - cx).powi(2) + (px_y - cy).powi(2)).sqrt();
+        let couverture = (rayon - d + 0.5).clamp(0.0, 1.0);
+        px.0[3] = (px.0[3] as f32 * couverture) as u8;
+    }
+    Some(tampon(&rgba))
+}
+
+/// Télécharge une image (bannière) puis la recadre et l'arrondit (voir `recadree_arrondie`).
+pub async fn banniere(app: &App, url: &str, l: u32, h: u32, rayon: f32) -> Option<Image> {
+    if url.is_empty() {
+        return None;
+    }
+    let u = url.to_string();
+    let tampon = app
+        .bg(async move {
+            let octets = misty_core::systeme::http::client()
+                .get(&u)
+                .send()
+                .await
+                .ok()?
+                .error_for_status()
+                .ok()?
+                .bytes()
+                .await
+                .ok()?;
+            tokio::task::spawn_blocking(move || recadree_arrondie(&octets, l, h, rayon))
+                .await
+                .ok()?
+        })
+        .await;
+    tampon.map(Image::from_rgba8)
+}
+
 pub fn tampon(rgba: &image::RgbaImage) -> SharedPixelBuffer<Rgba8Pixel> {
     SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(rgba.as_raw(), rgba.width(), rgba.height())
 }
@@ -159,6 +210,11 @@ pub fn depuis_fichier(chemin: &Path, max: u32) -> Option<Image> {
 
 /// Image distante (icône de projet…), téléchargée en arrière-plan et gardée en cache.
 pub async fn depuis_url(app: &App, url: &str) -> Option<Image> {
+    depuis_url_taille(app, url, 96).await
+}
+
+/// Comme `depuis_url`, avec un plus grand côté de `max` pixels (bannières).
+pub async fn depuis_url_taille(app: &App, url: &str, max: u32) -> Option<Image> {
     if url.is_empty() {
         return None;
     }
@@ -176,7 +232,7 @@ pub async fn depuis_url(app: &App, url: &str) -> Option<Image> {
                 .error_for_status()
                 .ok()?;
             let octets = reponse.bytes().await.ok()?;
-            tokio::task::spawn_blocking(move || decoder(&octets, 96))
+            tokio::task::spawn_blocking(move || decoder(&octets, max))
                 .await
                 .ok()?
         })

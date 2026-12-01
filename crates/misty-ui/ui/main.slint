@@ -20,7 +20,7 @@ import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
 import { Bienvenue, BienvenueState, ConnexionCode, ConnexionState } from "accueil.slint";
 import { HomePage } from "home.slint";
-import { ProfilesPage, ProfileCreateOverlay, ProfileWaitOverlay, ModpackInstallOverlay } from "profiles.slint";
+import { ProfilesPage, ProfileCreateOverlay, ProfileWaitOverlay, ModpackInstallOverlay, ManualDownloadsOverlay } from "profiles.slint";
 import { InstancePage } from "instance.slint";
 import { SettingsModal } from "settings.slint";
 import { ChangelogPage } from "changelog.slint";
@@ -395,6 +395,7 @@ export component MainWindow inherits Window {
         if ProfilesState.creating: Apparition { ProfileCreateOverlay { } }
         if ProfilesState.waiting: Apparition { ProfileWaitOverlay { } }
         if ProfilesState.pack-open: Apparition { ModpackInstallOverlay { } }
+        if ProfilesState.manual-open: Apparition { ManualDownloadsOverlay { } }
 
         // ═══ Console du jeu ═══
         // sous la rangée du haut, qui reste utilisable (onglets, tuile Logs, boutons de la fenêtre)

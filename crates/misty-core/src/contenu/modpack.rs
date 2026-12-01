@@ -52,6 +52,26 @@ pub fn ranger_telecharges(dossier: &Path, bloques: &[FichierBloque]) -> Vec<Fich
         .collect()
 }
 
+/// Où en est un fichier bloqué : 0 pas encore là, 1 en cours de téléchargement (fichier partiel du
+/// navigateur : .crdownload, .part, .download), 2 rangé dans le profil.
+pub fn etat_telechargement(dossier: &Path, b: &FichierBloque) -> u8 {
+    if b.destination.is_file() {
+        return 2;
+    }
+    if b.fichier.is_empty() {
+        return 0;
+    }
+    let partiel = ["crdownload", "part", "download"]
+        .iter()
+        .any(|ext| dossier.join(format!("{}.{ext}", b.fichier)).exists());
+    // un fichier complet dont l'empreinte ne correspond pas encore : il est en train d'arriver
+    if partiel || dossier.join(&b.fichier).is_file() {
+        1
+    } else {
+        0
+    }
+}
+
 fn ranger_un(dossier: &Path, b: &FichierBloque) -> bool {
     if b.destination.is_file() {
         return true;
@@ -529,6 +549,21 @@ pub async fn version_installee(instance: &Instance) -> Option<String> {
 /// sont plus dans la nouvelle sont retirés, les nouveaux téléchargés, la configuration du pack
 /// remise. Les mondes, les options et ce que le joueur a ajouté lui-même restent.
 pub async fn mettre_a_jour(
+    instance: &Instance,
+    version_id: String,
+    progression: Progress,
+    annulation: Option<futures::future::AbortRegistration>,
+) -> anyhow::Result<Resultat> {
+    let travail = mettre_a_jour_sans_arret(instance, version_id, progression);
+    match annulation {
+        Some(registre) => futures::future::Abortable::new(travail, registre)
+            .await
+            .unwrap_or_else(|_| Err(anyhow::anyhow!(ANNULEE))),
+        None => travail.await,
+    }
+}
+
+async fn mettre_a_jour_sans_arret(
     instance: &Instance,
     version_id: String,
     progression: Progress,
@@ -1382,7 +1417,9 @@ mod tests_reseau {
             i.version_mc
         );
 
-        let r = mettre_a_jour(&i, recente.id.clone(), rien).await.unwrap();
+        let r = mettre_a_jour(&i, recente.id.clone(), rien, None)
+            .await
+            .unwrap();
         let j = r.instance;
         let nouveaux = lire_fichiers_pack(&j).unwrap();
         assert_eq!(j.modpack_version_id.as_deref(), Some(recente.id.as_str()));

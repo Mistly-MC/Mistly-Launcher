@@ -1,15 +1,151 @@
 {
   "servers": [
-    { "name": "Hypixel", "address": "mc.hypixel.net", "category": "recommended", "tags": ["Minigames", "SkyBlock", "Bed Wars"], "language": "EN", "description": "The biggest minigame network: SkyBlock, Bed Wars, SkyWars, Murder Mystery and more." },
-    { "name": "Wynncraft", "address": "play.wynncraft.com", "category": "recommended", "tags": ["MMORPG", "Quests"], "language": "EN", "description": "A huge MMORPG with quests, dungeons and classes, no mods needed." },
-    { "name": "Hoplite", "address": "hoplite.gg", "category": "recommended", "tags": ["Battle Royale", "PvP"], "language": "EN", "description": "Battle royale on a shrinking map, solo or in teams." },
-    { "name": "CubeCraft Games", "address": "play.cubecraft.net", "category": "", "tags": ["Minigames", "Eggwars", "SkyWars"], "language": "EN", "description": "Eggwars, SkyWars, Lucky Islands, parkour and more minigames." },
-    { "name": "Rinaorc", "address": "play.rinaorc.com", "category": "", "tags": ["Mini-jeux", "PvP"], "language": "FR", "description": "Serveur de mini-jeux français : Rush, SkyWars, Bed Wars et plus." },
-    { "name": "Pika Network", "address": "play.pika-network.net", "category": "", "tags": ["Minigames", "Survival", "Skyblock"], "language": "EN", "description": "Bed Wars, practice, OP factions, survival and skyblock." },
-    { "name": "Jartex Network", "address": "play.jartexnetwork.com", "category": "", "tags": ["Minigames", "Prison", "Skyblock"], "language": "EN", "description": "Bed Wars, SkyWars, prison, factions and skyblock." },
-    { "name": "ManaCube", "address": "play.manacube.com", "category": "", "tags": ["Parkour", "Skyblock", "Survival"], "language": "EN", "description": "Parkour, skyblock, survival and prison modes." },
-    { "name": "Complex Gaming", "address": "hub.mc-complex.com", "category": "", "tags": ["Pixelmon", "Survival", "Factions"], "language": "EN", "description": "Pixelmon, survival, factions, prison and skyblock." },
-    { "name": "BlocksMC", "address": "blocksmc.com", "category": "", "tags": ["Minigames", "Bed Wars"], "language": "EN", "description": "Bed Wars, SkyWars and other minigames." },
-    { "name": "2b2t", "address": "2b2t.org", "category": "", "tags": ["Anarchy", "Survival"], "language": "EN", "description": "The oldest anarchy server: no rules, no resets since 2010." }
+    {
+      "name": "Elyzium",
+      "address": "5.180.34.39:27248",
+      "category": "sponsor",
+      "tags": [],
+      "language": "FR",
+      "description": "Serveur Minecraft français. Rejoins la communauté sur Discord.",
+      "website": "https://discord.gg/KfRdG3qzEG",
+      "icon": "https://mistly.cc/assets/servers/elyzium-logo.png",
+      "banner": "https://mistly.cc/assets/servers/elyzium-banner.jpg",
+      "coming_soon": true
+    },
+    {
+      "name": "BoatLabs",
+      "address": "mc.boatlabs.net",
+      "category": "recommended",
+      "tags": [],
+      "language": "EN",
+      "description": ""
+    },
+    {
+      "name": "CubeCraft Games",
+      "address": "play.cubecraft.net",
+      "category": "recommended",
+      "tags": [
+        "Minigames",
+        "Eggwars",
+        "SkyWars"
+      ],
+      "language": "EN",
+      "description": "Eggwars, SkyWars, Lucky Islands, parkour and more minigames."
+    },
+    {
+      "name": "Hypixel",
+      "address": "mc.hypixel.net",
+      "category": "",
+      "tags": [
+        "Minigames",
+        "SkyBlock",
+        "Bed Wars"
+      ],
+      "language": "EN",
+      "description": "The biggest minigame network: SkyBlock, Bed Wars, SkyWars, Murder Mystery and more."
+    },
+    {
+      "name": "Wynncraft",
+      "address": "play.wynncraft.com",
+      "category": "",
+      "tags": [
+        "MMORPG",
+        "Quests"
+      ],
+      "language": "EN",
+      "description": "A huge MMORPG with quests, dungeons and classes, no mods needed."
+    },
+    {
+      "name": "Hoplite",
+      "address": "hoplite.gg",
+      "category": "",
+      "tags": [
+        "Battle Royale",
+        "PvP"
+      ],
+      "language": "EN",
+      "description": "Battle royale on a shrinking map, solo or in teams."
+    },
+    {
+      "name": "Rinaorc",
+      "address": "play.rinaorc.com",
+      "category": "",
+      "tags": [
+        "Mini-jeux",
+        "PvP"
+      ],
+      "language": "FR",
+      "description": "Serveur de mini-jeux français : Rush, SkyWars, Bed Wars et plus."
+    },
+    {
+      "name": "Pika Network",
+      "address": "play.pika-network.net",
+      "category": "",
+      "tags": [
+        "Minigames",
+        "Survival",
+        "Skyblock"
+      ],
+      "language": "EN",
+      "description": "Bed Wars, practice, OP factions, survival and skyblock."
+    },
+    {
+      "name": "Jartex Network",
+      "address": "play.jartexnetwork.com",
+      "category": "",
+      "tags": [
+        "Minigames",
+        "Prison",
+        "Skyblock"
+      ],
+      "language": "EN",
+      "description": "Bed Wars, SkyWars, prison, factions and skyblock."
+    },
+    {
+      "name": "ManaCube",
+      "address": "play.manacube.com",
+      "category": "",
+      "tags": [
+        "Parkour",
+        "Skyblock",
+        "Survival"
+      ],
+      "language": "EN",
+      "description": "Parkour, skyblock, survival and prison modes."
+    },
+    {
+      "name": "Complex Gaming",
+      "address": "hub.mc-complex.com",
+      "category": "",
+      "tags": [
+        "Pixelmon",
+        "Survival",
+        "Factions"
+      ],
+      "language": "EN",
+      "description": "Pixelmon, survival, factions, prison and skyblock."
+    },
+    {
+      "name": "BlocksMC",
+      "address": "blocksmc.com",
+      "category": "",
+      "tags": [
+        "Minigames",
+        "Bed Wars"
+      ],
+      "language": "EN",
+      "description": "Bed Wars, SkyWars and other minigames."
+    },
+    {
+      "name": "2b2t",
+      "address": "2b2t.org",
+      "category": "",
+      "tags": [
+        "Anarchy",
+        "Survival"
+      ],
+      "language": "EN",
+      "description": "The oldest anarchy server: no rules, no resets since 2010."
+    }
   ]
 }

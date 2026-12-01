@@ -18,6 +18,158 @@ import { Icon, PixelLabel, BodyText, SectionTitle, OutlinedText, GlassCard, Thum
 import { ContentBrowser } from "browser.slint";
 import { ScrollView } from "std-widgets.slint";
 
+/// Téléchargements manuels : la page de chaque fichier s'ouvre tour à tour ; chaque ligne dit où il
+/// en est (en attente, page ouverte, téléchargement, rangé).
+export component ManualDownloadsOverlay inherits Rectangle {
+    background: Theme.scrim;
+    TouchArea { }
+    Rectangle {
+        width: min(620px, parent.width - 80px);
+        height: min(560px, parent.height - 60px);
+        border-radius: 28px;
+        background: Theme.surface;
+        border-width: 1.5px;
+        border-color: Theme.border;
+        drop-shadow-blur: 40px;
+        drop-shadow-color: #00000080;
+        VerticalLayout {
+            padding: 28px;
+            spacing: 16px;
+            HorizontalLayout {
+                spacing: 14px;
+                height: 52px;
+                Rectangle {
+                    width: 52px;
+                    height: 52px;
+                    border-radius: 26px;
+                    background: Theme.control;
+                    border-width: 1.5px;
+                    border-color: Theme.border-strong;
+                    IconeNuit { nom: "telecharger"; taille: 20px; couleur: Theme.icon; }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 3px;
+                    Text {
+                        text: ProfilesState.manual-title;
+                        font-family: Theme.sans-font;
+                        font-size: 20px;
+                        font-weight: 600;
+                        color: Theme.ink-strong;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: ProfilesState.manual-done + " / " + ProfilesState.manual-items.length;
+                        font-family: Theme.mono-font;
+                        font-size: 12px;
+                        color: Theme.ink-3;
+                    }
+                }
+            }
+            // l'avancement : un bloc par fichier
+            barre := Rectangle {
+                height: 10px;
+                property <int> n: max(1, ProfilesState.manual-items.length);
+                property <length> l: (self.width - (self.n - 1) * 4px) / self.n;
+                for it[i] in ProfilesState.manual-items: Rectangle {
+                    x: i * (barre.l + 4px);
+                    width: barre.l;
+                    height: parent.height;
+                    border-radius: 2px;
+                    background: it.status == 3 ? Theme.online : it.status == 2 ? Theme.active : Theme.control;
+                    animate background { duration: 200ms; }
+                }
+            }
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: 20px;
+                background: Theme.surface-2;
+                border-width: 1.5px;
+                border-color: Theme.border;
+                clip: true;
+                liste := ScrollView {
+                    x: 6px;
+                    y: 6px;
+                    width: parent.width - 12px;
+                    height: parent.height - 12px;
+                    content-width: self.visible-width;
+                    content-height: ProfilesState.manual-items.length * 52px;
+                    for it[i] in ProfilesState.manual-items: Rectangle {
+                        x: 0;
+                        y: i * 52px;
+                        width: liste.visible-width;
+                        height: 52px;
+                        HorizontalLayout {
+                            padding-left: 14px;
+                            padding-right: 8px;
+                            spacing: 10px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 10px;
+                                    height: 10px;
+                                    border-radius: 5px;
+                                    background: it.status == 3 ? Theme.online : it.status == 2 ? Theme.active : it.status == 1 ? Theme.ink-3 : Theme.border-strong;
+                                }
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 1px;
+                                Text {
+                                    text: it.name;
+                                    font-family: Theme.sans-font;
+                                    font-size: 13.5px;
+                                    font-weight: 500;
+                                    color: Theme.ink;
+                                    overflow: elide;
+                                }
+                                Text {
+                                    text: it.status == 3 ? Tr.t("Manuel_Etat_Range") : it.status == 2 ? Tr.t("Manuel_Etat_Telechargement") : it.status == 1 ? Tr.t("Manuel_Etat_Page") : Tr.t("Manuel_Etat_Attente");
+                                    font-family: Theme.sans-font;
+                                    font-size: 12px;
+                                    color: it.status == 3 ? Theme.online-text : Theme.ink-3;
+                                    overflow: elide;
+                                }
+                            }
+                            if it.status < 3: VerticalLayout {
+                                alignment: center;
+                                BoutonRond {
+                                    taille: 34px;
+                                    icone: "lien-externe";
+                                    tooltip: Tr.t("Manuel_OuvrirPage");
+                                    clicked => { ProfilesState.manual-open-page(i); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Text {
+                text: Tr.t("Manuel_Auto");
+                font-family: Theme.sans-font;
+                font-size: 12px;
+                color: Theme.ink-3;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                height: 44px;
+                MButton {
+                    text: Tr.t("Commun_OuvrirDossier");
+                    clicked => { ProfilesState.manual-folder(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                MButton {
+                    text: Tr.t("Commun_Fermer");
+                    clicked => { ProfilesState.manual-close(); }
+                }
+            }
+        }
+    }
+}
+
 /// Fenêtre modale : couvre toute la fenêtre de l'application (posée par main.slint).
 /// Carte d'un mod loader (Vanilla, Fabric…) de la fenêtre « New instance ».
 component CarteLoader inherits Rectangle {
@@ -295,6 +447,23 @@ component LigneVersionPack inherits Rectangle {
                 overflow: elide;
             }
         }
+        if root.v.current: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 22px;
+                width: actuelle.preferred-width + 16px;
+                border-radius: 11px;
+                background: Theme.online-bg;
+                actuelle := Text {
+                    text: Tr.t("Pack_Actuelle").to-uppercase();
+                    font-family: Theme.mono-font;
+                    font-size: 10.5px;
+                    color: Theme.online-text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
         if root.v.kind != "release": VerticalLayout {
             alignment: center;
             Rectangle {
@@ -491,7 +660,7 @@ export component ModpackInstallOverlay inherits Rectangle {
                             LigneRecap { titre: Tr.t("Pack_Recap_Date"); valeur: root.v.date; }
                             Rectangle { height: 10px; }
                             Text {
-                                text: Tr.t("Pack_Recap_Note");
+                                text: ProfilesState.pack-update ? Tr.t("Pack_Recap_NoteMaj") : Tr.t("Pack_Recap_Note");
                                 font-family: Theme.sans-font;
                                 font-size: 12px;
                                 color: Theme.ink-3;
@@ -515,6 +684,13 @@ export component ModpackInstallOverlay inherits Rectangle {
                         overflow: elide;
                         vertical-alignment: center;
                     }
+                    if ProfilesState.pack-progress >= 0: Text {
+                        text: round(ProfilesState.pack-progress * 100) + " %";
+                        font-family: Theme.mono-font;
+                        font-size: 13px;
+                        color: Theme.ink;
+                        vertical-alignment: center;
+                    }
                     MButton {
                         text: Tr.t("Commun_Annuler");
                         clicked => { ProfilesState.pack-cancel(); }
@@ -527,7 +703,11 @@ export component ModpackInstallOverlay inherits Rectangle {
                         x: b * (blocs.l + 4px);
                         width: blocs.l;
                         height: parent.height;
-                        background: Math.mod(b - root.pas + 40, 40) < 10 ? Theme.active : Theme.control;
+                        // avancement connu : les blocs se remplissent ; sinon ils défilent
+                        background: ProfilesState.pack-progress >= 0
+                            ? (b < ProfilesState.pack-progress * 40 ? Theme.active : Theme.control)
+                            : (Math.mod(b - root.pas + 40, 40) < 10 ? Theme.active : Theme.control);
+                        animate background { duration: 160ms; }
                     }
                 }
             }
@@ -541,8 +721,8 @@ export component ModpackInstallOverlay inherits Rectangle {
                 }
                 MButton {
                     kind: 1;
-                    text: Tr.t("Pack_Installer");
-                    enabled: !ProfilesState.pack-loading && ProfilesState.pack-versions.length > 0;
+                    text: ProfilesState.pack-update ? Tr.t("Pack_MettreAJour") : Tr.t("Pack_Installer");
+                    enabled: !ProfilesState.pack-loading && ProfilesState.pack-versions.length > 0 && !(ProfilesState.pack-update && root.v.current);
                     clicked => { ProfilesState.pack-install(); }
                 }
             }
@@ -824,8 +1004,6 @@ export component ProfilesPage inherits Rectangle {
     if ProfilesState.view == 1: TuilePage {
         ContentBrowser {
             titre: Tr.t("Nav_Decouvrir");
-            retour: true;
-            back => { ProfilesState.back(); }
         }
     }
 }

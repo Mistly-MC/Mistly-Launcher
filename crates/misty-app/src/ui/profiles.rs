@@ -18,7 +18,7 @@ use misty_core::contenu::catalogue::ProjetDistant;
 use misty_core::minecraft::instances::{self, Instance};
 use misty_core::minecraft::{install, loaders};
 use misty_core::{contenu::modpack, systeme::loc, systeme::system_info};
-use slint::{ComponentHandle, ModelRc};
+use slint::{ComponentHandle, ModelRc, SharedString};
 use std::rc::Rc;
 
 #[derive(Default)]
@@ -375,6 +375,8 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
     s.set_pack_description(projet.description.clone().into());
     s.set_pack_versions(modele(Vec::<PackVersion>::new()));
     s.set_pack_installing(false);
+    s.set_pack_update(false);
+    s.set_pack_progress(-1.0);
     s.set_pack_loading(true);
     s.set_pack_open(true);
 
@@ -410,6 +412,7 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
             size: taille_lisible(v.taille).into(),
             date: v.date.clone().into(),
             kind: v.type_.clone().into(),
+            current: false,
         })
         .collect();
     s.set_pack_versions(modele(items));
@@ -439,8 +442,7 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
     // 3. L'installation, dans la même fenêtre
     s.set_pack_status(loc::t("Commun_Preparation").into());
     s.set_pack_installing(true);
-    let progression =
-        app.progression(|ui, texte| ui.global::<ProfilesState>().set_pack_status(texte.into()));
+    let progression = progression_pack(app);
     let version_id = Some(version.id);
     let (arret, registre) = futures::future::AbortHandle::new_pair();
     app.profiles.borrow_mut().arret_pack = Some(arret);
@@ -465,6 +467,161 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
         Err(e) => {
             dialogs::erreur(app, &loc::t("Profil_ModpackImpossible"), &format!("{e:#}")).await;
             false
+        }
+    }
+}
+
+/// Avancement « 12/150 » à la fin d'une étape (téléchargement des fichiers), -1 sans compteur.
+fn fraction(texte: &str) -> f32 {
+    let Some(dernier) = texte.split_whitespace().last() else {
+        return -1.0;
+    };
+    let dernier = dernier.trim_matches(|c: char| !c.is_ascii_digit() && c != '/');
+    match dernier.split_once('/') {
+        Some((a, b)) => match (a.parse::<f32>(), b.parse::<f32>()) {
+            (Ok(a), Ok(b)) if b > 0.0 => (a / b).clamp(0.0, 1.0),
+            _ => -1.0,
+        },
+        None => -1.0,
+    }
+}
+
+/// Avancement de l'installation ou de la mise à jour, dans sa fenêtre : l'étape et sa barre.
+fn progression_pack(app: &App) -> misty_core::Progress {
+    app.progression(|ui, texte| {
+        let s = ui.global::<ProfilesState>();
+        s.set_pack_progress(fraction(&texte));
+        s.set_pack_status(texte.into());
+    })
+}
+
+/// Mise à jour du modpack d'un profil, dans la fenêtre d'installation : ses versions (l'actuelle
+/// marquée), le récapitulatif, puis l'avancement avec sa barre et Annuler. Les mondes, les options
+/// et ce que le joueur a ajouté restent.
+pub async fn mettre_a_jour_modpack(app: &Rc<App>, inst: Instance) {
+    let s = p(app);
+    s.set_pack_title(inst.nom.clone().into());
+    s.set_pack_author(
+        inst.modpack_version
+            .as_ref()
+            .map(|v| loc::tf("Pack_VersionActuelle", &[v]))
+            .unwrap_or_default()
+            .into(),
+    );
+    s.set_pack_description(SharedString::new());
+    s.set_pack_versions(modele(Vec::<PackVersion>::new()));
+    s.set_pack_installing(false);
+    s.set_pack_update(true);
+    s.set_pack_progress(-1.0);
+    s.set_pack_loading(true);
+    s.set_pack_open(true);
+
+    let i = inst.clone();
+    let resultat = app
+        .bg(async move {
+            let versions = modpack::versions_du_profil(&i).await?;
+            let actuelle = modpack::version_installee(&i).await;
+            anyhow::Ok((versions, actuelle))
+        })
+        .await;
+    let (versions, actuelle) = match resultat {
+        Ok((v, a)) if !v.is_empty() => (v, a),
+        Ok(_) => {
+            s.set_pack_open(false);
+            dialogs::erreur(
+                app,
+                &loc::t("Pack_MajImpossible"),
+                &loc::t("Erreur_ModpackSansVersion"),
+            )
+            .await;
+            return;
+        }
+        Err(e) => {
+            s.set_pack_open(false);
+            dialogs::erreur(app, &loc::t("Pack_MajImpossible"), &format!("{e:#}")).await;
+            return;
+        }
+    };
+    let items: Vec<PackVersion> = versions
+        .iter()
+        .map(|v| PackVersion {
+            name: v.nom.clone().into(),
+            mc: v.mc.clone().into(),
+            loader: v.loader.clone().into(),
+            size: taille_lisible(v.taille).into(),
+            date: v.date.clone().into(),
+            kind: v.type_.clone().into(),
+            current: actuelle.as_deref() == Some(v.id.as_str()),
+        })
+        .collect();
+    s.set_pack_versions(modele(items));
+    // la plus récente version stable
+    let defaut = versions
+        .iter()
+        .position(|v| v.type_ == "release")
+        .unwrap_or(0);
+    s.set_pack_version_index(defaut as i32);
+    s.set_pack_loading(false);
+
+    let (tx, rx) = futures::channel::oneshot::channel();
+    app.profiles.borrow_mut().choix_pack = Some(tx);
+    if !rx.await.unwrap_or(false) {
+        s.set_pack_open(false);
+        return;
+    }
+    let Some(version) = versions
+        .get(s.get_pack_version_index().max(0) as usize)
+        .cloned()
+    else {
+        s.set_pack_open(false);
+        return;
+    };
+
+    s.set_pack_status(loc::t("Commun_Preparation").into());
+    s.set_pack_installing(true);
+    let progression = progression_pack(app);
+    let (arret, registre) = futures::future::AbortHandle::new_pair();
+    app.profiles.borrow_mut().arret_pack = Some(arret);
+    misty_core::systeme::journal::info(&format!(
+        "Mise à jour du modpack {} vers {}",
+        inst.nom, version.libelle
+    ));
+    let (i, id) = (inst.clone(), version.id.clone());
+    let resultat = app
+        .bg(async move { modpack::mettre_a_jour(&i, id, progression, Some(registre)).await })
+        .await;
+    app.profiles.borrow_mut().arret_pack = None;
+    s.set_pack_installing(false);
+    s.set_pack_open(false);
+    match resultat {
+        Ok(r) => {
+            super::instance::ouvrir(app, r.instance.clone());
+            if !r.bloques.is_empty() {
+                proposer_telechargements_manuels(app, &r).await;
+            } else {
+                dialogs::info(
+                    app,
+                    &loc::t("Pack_MajFaite"),
+                    &loc::tf("Pack_MajFaite_Texte", &[&inst.nom, &version.libelle]),
+                )
+                .await;
+            }
+        }
+        Err(e) => {
+            // le profil a pu changer à moitié : on le relit tel qu'il est sur le disque
+            if let Some(i) = instances::trouver(&inst.id) {
+                super::instance::ouvrir(app, i);
+            }
+            if e.to_string() == modpack::ANNULEE {
+                dialogs::info(
+                    app,
+                    &loc::t("Pack_MajAnnulee"),
+                    &loc::t("Pack_MajAnnulee_Texte"),
+                )
+                .await;
+            } else {
+                dialogs::erreur(app, &loc::t("Pack_MajImpossible"), &format!("{e:#}")).await;
+            }
         }
     }
 }
@@ -546,46 +703,126 @@ pub async fn proposer_telechargements_manuels(app: &Rc<App>, r: &modpack::Result
         system_info::ouvrir_dossier(&r.instance.dossier());
         return;
     };
-    // une page à la fois : la suivante s'ouvre quand le fichier précédent est arrivé (ou au bout
-    // de 45 s), pour que le navigateur ne bloque pas une rafale d'onglets ; puis on attend les
-    // derniers fichiers (20 minutes au plus en tout)
-    let mut restants = r.bloques.clone();
-    let mut a_ouvrir: std::collections::VecDeque<modpack::FichierBloque> =
-        r.bloques.iter().cloned().collect();
-    let mut attente_page = 0u32;
-    if let Some(b) = a_ouvrir.pop_front() {
-        system_info::ouvrir(&b.page);
-    }
-    for _ in 0..400 {
-        let (d, b) = (telechargements.clone(), restants.clone());
-        let nouveaux = app
-            .bg(async move {
-                tokio::time::sleep(std::time::Duration::from_secs(3)).await;
-                modpack::ranger_telecharges(&d, &b)
+    suivre_telechargements_manuels(app, r, telechargements).await;
+}
+
+/// La fenêtre des téléchargements manuels : une page à la fois (la suivante s'ouvre quand le
+/// fichier précédent est arrivé, ou au bout de 45 s, pour que le navigateur ne bloque pas une
+/// rafale d'onglets), l'état de chaque fichier, et le rangement dans le profil dès qu'il arrive
+/// (20 minutes au plus en tout).
+async fn suivre_telechargements_manuels(
+    app: &Rc<App>,
+    r: &modpack::Resultat,
+    telechargements: std::path::PathBuf,
+) {
+    let s = p(app);
+    let bloques = r.bloques.clone();
+    // 0 en attente, 1 page ouverte, 2 téléchargement, 3 rangé
+    let mut etats = vec![0i32; bloques.len()];
+    let afficher = |etats: &[i32]| {
+        let items: Vec<crate::ManualItem> = bloques
+            .iter()
+            .zip(etats)
+            .map(|(b, e)| crate::ManualItem {
+                name: b.nom.clone().into(),
+                status: *e,
             })
-            .await;
-        let arrive = nouveaux.len() < restants.len();
-        restants = nouveaux;
-        if restants.is_empty() {
-            dialogs::info(
-                app,
-                &loc::t("Manuel_Ranges"),
-                &loc::tf("Manuel_Ranges_Texte", &[&r.instance.nom]),
-            )
-            .await;
-            return;
+            .collect();
+        s.set_manual_items(modele(items));
+        s.set_manual_done(etats.iter().filter(|e| **e == 3).count() as i32);
+        // le titre nomme le fichier attendu (le premier dont la page est ouverte)
+        let attendu = etats
+            .iter()
+            .position(|e| *e == 1 || *e == 2)
+            .or_else(|| etats.iter().position(|e| *e < 3));
+        s.set_manual_title(
+            match attendu {
+                Some(i) => loc::tf("Manuel_EnAttente", &[&bloques[i].nom]),
+                None => loc::t("Manuel_Ranges"),
+            }
+            .into(),
+        );
+    };
+    let fermee = Rc::new(std::cell::Cell::new(false));
+    let f = fermee.clone();
+    s.on_manual_close(move || f.set(true));
+    let pages: Vec<String> = bloques.iter().map(|b| b.page.clone()).collect();
+    s.on_manual_open_page(move |i| {
+        if let Some(page) = pages.get(i as usize) {
+            system_info::ouvrir(page);
         }
-        attente_page += 3;
-        if arrive || attente_page >= 45 {
-            attente_page = 0;
-            // la prochaine page dont le fichier manque encore
-            while let Some(b) = a_ouvrir.pop_front() {
-                if restants.iter().any(|x| x.fichier == b.fichier) {
-                    system_info::ouvrir(&b.page);
-                    break;
-                }
+    });
+    let d = telechargements.clone();
+    s.on_manual_folder(move || system_info::ouvrir_dossier(&d));
+
+    let mut a_ouvrir: std::collections::VecDeque<usize> = (0..bloques.len()).collect();
+    let ouvrir_suivante = |etats: &mut [i32], a_ouvrir: &mut std::collections::VecDeque<usize>| {
+        while let Some(i) = a_ouvrir.pop_front() {
+            if etats[i] == 0 {
+                system_info::ouvrir(&bloques[i].page);
+                etats[i] = 1;
+                break;
             }
         }
+    };
+    ouvrir_suivante(&mut etats, &mut a_ouvrir);
+    afficher(&etats);
+    s.set_manual_open(true);
+    let mut attente_page = 0u32;
+    let mut fini = false;
+    for _ in 0..400 {
+        if fermee.get() {
+            break;
+        }
+        let (d, b) = (telechargements.clone(), bloques.clone());
+        let nouveaux: Vec<u8> = app
+            .bg(async move {
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+                let restants = modpack::ranger_telecharges(&d, &b);
+                b.iter()
+                    .map(|x| {
+                        if restants.iter().any(|r| r.fichier == x.fichier) {
+                            modpack::etat_telechargement(&d, x)
+                        } else {
+                            2
+                        }
+                    })
+                    .collect()
+            })
+            .await;
+        let mut arrive = false;
+        for (e, n) in etats.iter_mut().zip(nouveaux) {
+            let nouvel = match n {
+                2 => 3,
+                1 => 2,
+                _ => *e,
+            };
+            if nouvel == 3 && *e != 3 {
+                arrive = true;
+            }
+            *e = nouvel;
+        }
+        if etats.iter().all(|e| *e == 3) {
+            fini = true;
+            afficher(&etats);
+            break;
+        }
+        attente_page += 2;
+        if arrive || attente_page >= 45 {
+            attente_page = 0;
+            ouvrir_suivante(&mut etats, &mut a_ouvrir);
+        }
+        afficher(&etats);
     }
-    system_info::ouvrir_dossier(&r.instance.dossier());
+    s.set_manual_open(false);
+    if fini {
+        dialogs::info(
+            app,
+            &loc::t("Manuel_Ranges"),
+            &loc::tf("Manuel_Ranges_Texte", &[&r.instance.nom]),
+        )
+        .await;
+    } else if !fermee.get() {
+        system_info::ouvrir_dossier(&r.instance.dossier());
+    }
 }
