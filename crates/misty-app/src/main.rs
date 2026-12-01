@@ -433,28 +433,6 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         accueil.set_picker_horizon(true);
         accueil.invoke_horizon_refresh();
         attendre(4000).await;
-        // sans Internet (captures), des builds d'exemple plutôt que le message d'erreur
-        if slint::Model::row_count(&accueil.get_horizon_builds()) == 0 {
-            let b = |tag: &str, date: &str, nightly: bool, installed: bool| crate::HorizonBuild {
-                tag: tag.into(),
-                date: date.into(),
-                size: "48 MB".into(),
-                nightly,
-                installed,
-            };
-            accueil.set_horizon_builds(ui::modele(vec![
-                b("2026-11-30", "Nov 30", true, true),
-                b("2026-11-28", "Nov 28", true, false),
-                b("v0.9.4", "Nov 26", false, false),
-                b("2026-11-24", "Nov 24", true, false),
-                b("v0.9.3", "Nov 18", false, false),
-                b("v0.9.2", "Nov 10", false, false),
-            ]));
-            accueil.set_horizon_ranks(ui::modele(vec![0, 1, 2, 3, 4, 5]));
-            accueil.set_horizon_visibles(6);
-            accueil.set_horizon_message("".into());
-            attendre(600).await;
-        }
         photo(&app, "0i-horizon", &dossier);
         accueil.set_picker_horizon(false);
         accueil.set_picker_open(false);

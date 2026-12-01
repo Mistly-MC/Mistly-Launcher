@@ -1,4 +1,12 @@
 # Changelog
+## 0.5.1
+### Launcher
+- Discover: Previous and Next now show the other pages of results (they showed page 1 again)
+- Bedrock Edition is found and starts wherever it is installed, on another drive (D:\XboxGames…) too, with the Xbox app version
+- With a custom main colour, the PLAY button keeps its text readable when the mouse is over it
+- Wardrobe: hats and ears from the website (Cloudly, bunny ears) show their top faces instead of being see-through
+- Signing in: the code window explains that Microsoft may say “Minecraft for Nintendo Switch”, and that it's normal
+
 ## 0.5.0
 ### Launcher
 - Discover has Minecraft version and mod loader filters, next to the sort; it no longer has a back button (the Profiles tab brings you back)

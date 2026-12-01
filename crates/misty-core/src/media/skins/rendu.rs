@@ -187,7 +187,9 @@ pub(super) fn entrer(o: [f32; 3], d: [f32; 3], b: &Boite) -> Option<(f32, usize,
         }
         tmax = tmax.min(loin);
     }
-    if tmin > tmax || tmax < 0.0 || (axe == 1 && b.dessus.is_none()) {
+    // une boîte sans dessus ni dessous (cape) n'est vue que de face et de côté ; un modèle
+    // Blockbench (UV libres) a ses six faces
+    if tmin > tmax || tmax < 0.0 || (axe == 1 && b.dessus.is_none() && b.uv.is_none()) {
         return None;
     }
     Some((tmin, axe, positif))
