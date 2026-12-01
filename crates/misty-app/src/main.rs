@@ -520,6 +520,16 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             pr.set_pack_open(true);
             attendre(900).await;
             photo(&app, "1c-maj-modpack", &dossier);
+            // états successifs pour les vidéos de présentation
+            if std::env::var_os("MISTY_CAPTURE_ETATS").is_some() {
+                for (k, f) in [0.08f32, 0.3, 0.55, 0.8, 1.0].iter().enumerate() {
+                    let n = (118.0 * f).round() as i32;
+                    pr.set_pack_status(format!("Downloading files… {n}/118").into());
+                    pr.set_pack_progress(*f);
+                    attendre(400).await;
+                    photo(&app, &format!("1c-maj-modpack-{k}"), &dossier);
+                }
+            }
             pr.set_pack_open(false);
             pr.set_pack_installing(false);
             pr.set_manual_title("Waiting for Better Combat".into());
@@ -545,6 +555,37 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             pr.set_manual_open(true);
             attendre(900).await;
             photo(&app, "1d-manuels", &dossier);
+            if std::env::var_os("MISTY_CAPTURE_ETATS").is_some() {
+                let etats = [[2, 1, 0, 0], [3, 2, 1, 0], [3, 3, 2, 1], [3, 3, 3, 3]];
+                let noms = [
+                    "Sodium Extra",
+                    "Better Combat",
+                    "Waystones",
+                    "Xaero's Minimap",
+                ];
+                for (k, e) in etats.iter().enumerate() {
+                    pr.set_manual_items(ui::modele(
+                        noms.iter()
+                            .zip(e)
+                            .map(|(n, s)| crate::ManualItem {
+                                name: (*n).into(),
+                                status: *s,
+                            })
+                            .collect(),
+                    ));
+                    let fait = e.iter().filter(|s| **s == 3).count();
+                    pr.set_manual_done(fait as i32);
+                    let attendu = e.iter().position(|s| *s < 3);
+                    pr.set_manual_title(
+                        attendu
+                            .map(|i| format!("Waiting for {}", noms[i]))
+                            .unwrap_or_else(|| "All files are in place".into())
+                            .into(),
+                    );
+                    attendre(400).await;
+                    photo(&app, &format!("1d-manuels-{k}"), &dossier);
+                }
+            }
             pr.set_manual_open(false);
             ui::settings::ouvrir(&app);
             app.ui.global::<SettingsState>().set_section(6);
