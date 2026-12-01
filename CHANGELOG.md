@@ -8,7 +8,7 @@
 - Manage storage: tick several items to delete them together
 - Home shows the sponsored server (Elyzium, coming soon) next to two profiles, in the style of the Friends and News cards, with its Discord
 - Servers: Elyzium as sponsor (coming soon), BoatLabs and CubeCraft as Mistly's picks; sponsors show their banner and link
-- Home ends with a big MISTLY in ASCII letters, like the bottom of the website, with a light sweeping across it
+- Home ends with MISTLY in ASCII letters, like the bottom of the website, discreetly blended into the landscape with a soft light sweeping across it
 - The Servers page's Refresh button waits 20 seconds between two refreshes
 - Settings → Downloads no longer repeats the storage size at the bottom
 ## 0.4.9-beta.1

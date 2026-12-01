@@ -131,20 +131,60 @@ pub fn logo_chargement() -> Image {
 /// masque blanc (colorisé par l'interface). Dessiné ici, cellule par cellule, parce que les
 /// polices du launcher n'ont pas les caractères de cadre.
 pub fn nom_ascii() -> Image {
-    const LIGNES: [&str; 6] = [
-        "███╗   ███╗ ██╗ ███████╗ ████████╗ ██╗      ██╗   ██╗",
-        "████╗ ████║ ██║ ██╔════╝ ╚══██╔══╝ ██║      ╚██╗ ██╔╝",
-        "██╔████╔██║ ██║ ███████╗    ██║    ██║       ╚████╔╝ ",
-        "██║╚██╔╝██║ ██║ ╚════██║    ██║    ██║        ╚██╔╝  ",
-        "██║ ╚═╝ ██║ ██║ ███████║    ██║    ███████╗    ██║   ",
-        "╚═╝     ╚═╝ ╚═╝ ╚══════╝    ╚═╝    ╚══════╝    ╚═╝   ",
+    // les lettres collées (sans l'espace du site entre elles) : un mot compact
+    const LETTRES: [[&str; 6]; 6] = [
+        [
+            "███╗   ███╗",
+            "████╗ ████║",
+            "██╔████╔██║",
+            "██║╚██╔╝██║",
+            "██║ ╚═╝ ██║",
+            "╚═╝     ╚═╝",
+        ],
+        ["██╗", "██║", "██║", "██║", "██║", "╚═╝"],
+        [
+            "███████╗",
+            "██╔════╝",
+            "███████╗",
+            "╚════██║",
+            "███████║",
+            "╚══════╝",
+        ],
+        [
+            "████████╗",
+            "╚══██╔══╝",
+            "   ██║   ",
+            "   ██║   ",
+            "   ██║   ",
+            "   ╚═╝   ",
+        ],
+        [
+            "██╗     ",
+            "██║     ",
+            "██║     ",
+            "██║     ",
+            "███████╗",
+            "╚══════╝",
+        ],
+        [
+            "██╗   ██╗",
+            "╚██╗ ██╔╝",
+            " ╚████╔╝ ",
+            "  ╚██╔╝  ",
+            "   ██║   ",
+            "   ╚═╝   ",
+        ],
     ];
+    let lignes: Vec<String> = (0..6)
+        .map(|i| LETTRES.iter().map(|l| l[i]).collect())
+        .collect();
+    const LIGNES_NB: usize = 6;
     // cellule de 12 × 24 pixels, traits doubles de 3 pixels
     const L: u32 = 12;
     const H: u32 = 24;
     const T: u32 = 3;
-    let colonnes = LIGNES.iter().map(|l| l.chars().count()).max().unwrap_or(1) as u32;
-    let (largeur, hauteur) = (colonnes * L, LIGNES.len() as u32 * H);
+    let colonnes = lignes.iter().map(|l| l.chars().count()).max().unwrap_or(1) as u32;
+    let (largeur, hauteur) = (colonnes * L, LIGNES_NB as u32 * H);
     let mut img = image::RgbaImage::new(largeur, hauteur);
     let mut rect = |x0: u32, y0: u32, x1: u32, y1: u32| {
         for y in y0..y1.min(hauteur) {
@@ -156,7 +196,7 @@ pub fn nom_ascii() -> Image {
     // positions des traits doubles dans une cellule
     let (h1, h2) = (H * 9 / 24, H * 14 / 24);
     let (v1, v2) = (L * 3 / 12, L * 8 / 12);
-    for (ligne, texte) in LIGNES.iter().enumerate() {
+    for (ligne, texte) in lignes.iter().enumerate() {
         for (col, c) in texte.chars().enumerate() {
             let (x, y) = (col as u32 * L, ligne as u32 * H);
             // traits doubles : (horizontal à la hauteur y, de x0 à x1) et (vertical à x, de y0 à y1)
@@ -191,6 +231,11 @@ pub fn nom_ascii() -> Image {
                 rect(x0, y0, x1, y1);
             }
         }
+    }
+    // il se fond vers le bas, dans le paysage
+    for (_, y, px) in img.enumerate_pixels_mut() {
+        let f = 1.0 - 0.75 * (y as f32 / hauteur as f32);
+        px.0[3] = (px.0[3] as f32 * f) as u8;
     }
     Image::from_rgba8(tampon(&img))
 }

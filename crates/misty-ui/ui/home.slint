@@ -1064,12 +1064,13 @@ export component HomePage inherits Rectangle {
             // ── Tout en bas : « MISTLY » en grand, comme le pied de page du site, traversé par
             // une bande de lumière ──
             nom := Rectangle {
-                height: 104px;
-                property <length> l: self.height * 636 / 144;
-                property <color> base: Theme.dark ? #3A4157 : #B4BED6;
-                property <color> lumiere: Theme.dark ? #F2F6FF : #1C2A55;
-                // la bande traverse le nom en 7 s, comme sur le site
-                property <float> t: Math.mod(AppState.temps / 7000ms, 1);
+                height: 84px;
+                property <length> l: self.height * 576 / 144;
+                // discret : la couleur du paysage, à peine plus claire
+                property <color> base: Theme.dark ? #222B45 : #4F6191;
+                property <color> lumiere: Theme.dark ? #6F80B0 : #9FB2E0;
+                // la bande traverse le nom en 9 s
+                property <float> t: Math.mod(AppState.temps / 9000ms, 1);
                 property <length> bande: self.l * 0.16;
                 Image {
                     x: (parent.width - parent.l) / 2;
@@ -1086,7 +1087,7 @@ export component HomePage inherits Rectangle {
                     x: k == 0 ? self.centre - nom.bande * 0.75 : k == 1 ? self.centre - nom.bande * 0.5 : self.centre + nom.bande * 0.25;
                     width: self.largeur;
                     clip: true;
-                    opacity: k == 1 ? 0.9 : 0.35;
+                    opacity: k == 1 ? 0.55 : 0.2;
                     Image {
                         x: (nom.width - nom.l) / 2 - parent.x;
                         width: nom.l;
