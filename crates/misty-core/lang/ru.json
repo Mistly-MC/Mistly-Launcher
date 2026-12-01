@@ -1007,5 +1007,18 @@
   "Misty_Versions": "версий",
   "Pack_Recap_NoteMaj": "Файлы сборки заменяются файлами этой версии. Ваши миры, настройки и добавленные вами файлы остаются.",
   "Serveurs_Bientot": "Скоро",
-  "Serveurs_BientotTexte": "Скоро откроется. Заходите в Discord, чтобы быть с первого дня."
+  "Serveurs_BientotTexte": "Скоро откроется. Заходите в Discord, чтобы быть с первого дня.",
+  "Decouvrir_ChoisirVersion": "Выберите версию",
+  "Decouvrir_ChoisirVersion_Texte": "Версии {0} для {2} {1}, сначала новые.",
+  "Decouvrir_Beta": "бета",
+  "Explorateur_Page": "Страница {0} / {1}",
+  "Explorateur_Precedente": "Назад",
+  "Explorateur_Suivante": "Далее",
+  "Param_Couleur": "Основной цвет",
+  "ArrierePlan_Titre": "Mistly продолжает работать",
+  "ArrierePlan_Texte": "Mistly остаётся в области уведомлений панели задач вместе с логами игры и статусом Discord. Нажмите на значок, чтобы открыть его снова.",
+  "ArrierePlan_Ouvrir": "Открыть Mistly",
+  "ArrierePlan_Quitter": "Выйти из Mistly",
+  "Param_ArrierePlan": "Работать в фоне после закрытия",
+  "Param_ArrierePlan_Texte": "Закрытие окна оставляет Mistly в области уведомлений: консоль игры и статус Discord продолжают работать."
 }

@@ -26,6 +26,9 @@ export global Theme {
     // ── Réglages d'apparence (pilotés par Rust, enregistrés dans data.txt) ──
     /// 0 brume (clair) · 1 nuit (sombre) · 2 comme Windows
     in-out property <int> mode: 0;
+    /// Couleur principale : 0 celle du thème, puis rose, vert, bleu, violet, orange (Apparence)
+    in-out property <int> accent-choice: 0;
+    out property <[color]> accents: [#00000000, #E5489C, #1FA971, #3B82F6, #8B5CF6, #F2711C];
     /// Carrés flottants animés sur le fond
     /// Visibilité du paysage en bas de l'accueil (0 = caché, 10 = entier)
     in-out property <int> bg-visibility: 10;
@@ -60,8 +63,8 @@ export global Theme {
     out property <color> ink-2: halloween ? #A893BD : noel ? #93A0B4 : dark ? #8A8E98 : #55667D;
     out property <color> ink-3: halloween ? #9C88B1 : noel ? #8592A6 : dark ? #7C808A : #5F6F85;
     out property <color> ink-4: halloween ? #B9A6CD : noel ? #A9B5C6 : dark ? #A5A9B3 : #4E5E75;
-    out property <color> active: halloween ? #F07A2A : noel ? #E5484D : dark ? #F1F2F4 : #1C2335;
-    out property <color> on-active: halloween ? #1A0E05 : noel ? #FFFFFF : dark ? #0A0B0E : #FFFFFF;
+    out property <color> active: accent-choice > 0 && accent-choice < accents.length ? accents[accent-choice] : halloween ? #F07A2A : noel ? #E5484D : dark ? #F1F2F4 : #1C2335;
+    out property <color> on-active: accent-choice > 0 ? #FFFFFF : halloween ? #1A0E05 : noel ? #FFFFFF : dark ? #0A0B0E : #FFFFFF;
     out property <color> online: dark ? #4ADE80 : #16A34A;
     out property <color> online-text: dark ? #7FE3A6 : #15803D;
     out property <color> online-bg: dark ? #12241A : #DCFCE7;

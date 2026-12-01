@@ -10,6 +10,14 @@
 - Servers: Elyzium as sponsor (coming soon), BoatLabs and CubeCraft as Mistly's picks; sponsors show their banner and link
 - Home ends with MISTLY in wide pixel letters, barely lighter than the background
 - The Servers page's Refresh button waits 20 seconds between two refreshes
+- Installing a mod, resource pack, shader, datapack or map lets you pick its version (the newest first, betas marked)
+- Discover shows results page by page, with Previous and Next
+- A profile's Discover tab also lists maps
+- Appearance: pick a main colour (pink, green, blue, purple, orange) under the light and dark themes
+- Language shows each language's flag
+- Horizon Home drops its two decorative cards
+- The sponsor card on Home is as wide as a profile card and a bit taller; the profile cards now sit over the MISTLY footer
+- Windows: closing the window keeps Mistly in the notification area (the game's console and the Discord status keep going); click its icon to open it again, a notification says so the first time, and Settings → Game can turn it off
 - Settings → Downloads no longer repeats the storage size at the bottom
 ## 0.4.9-beta.1
 ### Launcher

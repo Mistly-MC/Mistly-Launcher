@@ -383,6 +383,7 @@ pub fn installer(app: &Rc<App>) {
         discord::reappliquer();
     });
     st.on_console_auto_toggled(|actif| reglages::modifier(|r| r.console = actif));
+    st.on_background_toggled(|actif| reglages::modifier(|r| r.arriere_plan = actif));
     st.on_share_game_data_toggled(|actif| reglages::modifier(|r| r.partage = actif));
     st.on_misty_client_toggled(|actif| reglages::modifier(|r| r.misty_client = actif));
     st.on_prerelease_toggled(|actif| {
@@ -452,6 +453,12 @@ pub fn installer(app: &Rc<App>) {
     st.on_theme_selected(move |mode| {
         reglages::modifier(|r| r.theme = mode);
         a.ui.global::<crate::Theme>().set_mode(mode);
+    });
+    let a = app.clone();
+    st.on_accent_selected(move |i| {
+        let i = i.clamp(0, 5);
+        reglages::modifier(|r| r.accent = i as u8);
+        a.ui.global::<crate::Theme>().set_accent_choice(i);
     });
     let a = app.clone();
     st.on_blur_toggled(move |actif| {
@@ -659,6 +666,8 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_seasonal(reglages::lire().saison);
     st.set_gpu(reglages::lire().acceleration_gpu);
     st.set_console_auto(reglages::lire().console);
+    st.set_background_available(cfg!(windows));
+    st.set_background(reglages::lire().arriere_plan);
     st.set_share_game_data(misty_core::contenu::partage::active());
     st.set_misty_client_available(client::disponible());
     st.set_misty_client_mc(client::versions_texte().into());

@@ -111,7 +111,8 @@ fn main() {
         capture(&app, std::path::PathBuf::from(dossier));
     }
 
-    slint::run_event_loop().expect("boucle de l'interface");
+    // la fenêtre peut être cachée (zone de notification) sans que Mistly s'arrête
+    slint::run_event_loop_until_quit().expect("boucle de l'interface");
     misty_core::systeme::journal::info("Fermeture de Misty");
     misty_core::social::presence::quitter(&contexte);
 

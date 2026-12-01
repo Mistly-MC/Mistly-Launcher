@@ -549,7 +549,12 @@ export global BrowserState {
     callback sort-changed(int);
     callback query-changed(string);
     callback install(int);
-    callback near-end();
+    /// Pages de résultats : « Page 2 / 15 », Précédente (-1) / Suivante (+1)
+    in property <string> page-text;
+    in property <bool> can-prev;
+    in property <bool> can-next;
+    in property <bool> pages-visible;
+    callback page-changed(int);
 }
 
 // ───────────────────────── Options ─────────────────────────
@@ -669,6 +674,10 @@ export global SettingsState {
     callback rich-toggled(bool);
     in-out property <bool> console-auto: true;
     callback console-auto-toggled(bool);
+    /// Fermer garde Mistly dans la zone de notification (Windows seulement)
+    in property <bool> background-available;
+    in-out property <bool> background: true;
+    callback background-toggled(bool);
     /// Serveurs et barres d'objets partagés entre les versions et les profils
     in-out property <bool> share-game-data: true;
     callback share-game-data-toggled(bool);
@@ -692,6 +701,7 @@ export global SettingsState {
     callback check-update();
     callback close();
     callback theme-selected(int);
+    callback accent-selected(int);
     callback blur-toggled(bool);
     callback seasonal-toggled(bool);
     in-out property <float> bg-visibility: 10;

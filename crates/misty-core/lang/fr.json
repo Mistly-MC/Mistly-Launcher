@@ -1007,5 +1007,18 @@
   "Misty_Versions": "versions",
   "Pack_Recap_NoteMaj": "Les fichiers du modpack sont remplacés par ceux de cette version. Tes mondes, tes options et les fichiers que tu as ajoutés restent.",
   "Serveurs_Bientot": "Bientôt",
-  "Serveurs_BientotTexte": "Ouverture prochaine. Rejoins le Discord pour être là dès le premier jour."
+  "Serveurs_BientotTexte": "Ouverture prochaine. Rejoins le Discord pour être là dès le premier jour.",
+  "Decouvrir_ChoisirVersion": "Choisir une version",
+  "Decouvrir_ChoisirVersion_Texte": "Versions de {0} pour {2} {1}, les plus récentes d'abord.",
+  "Decouvrir_Beta": "bêta",
+  "Explorateur_Page": "Page {0} / {1}",
+  "Explorateur_Precedente": "Précédente",
+  "Explorateur_Suivante": "Suivante",
+  "Param_Couleur": "Couleur principale",
+  "ArrierePlan_Titre": "Mistly tourne toujours",
+  "ArrierePlan_Texte": "Mistly reste dans la zone de notification de la barre des tâches, avec les journaux du jeu et le statut Discord. Clique sur son icône pour le rouvrir.",
+  "ArrierePlan_Ouvrir": "Ouvrir Mistly",
+  "ArrierePlan_Quitter": "Quitter Mistly",
+  "Param_ArrierePlan": "Continuer en arrière-plan à la fermeture",
+  "Param_ArrierePlan_Texte": "Fermer la fenêtre laisse Mistly dans la zone de notification : la console du jeu et le statut Discord continuent."
 }

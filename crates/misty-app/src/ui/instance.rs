@@ -41,6 +41,8 @@ pub struct Etat {
     majs_en_cours: HashSet<String>,
     /// Contenus cochés pour une action groupée (chemins relatifs sans « .disabled »)
     selection: HashSet<String>,
+    /// Version choisie pour la prochaine installation depuis Découvrir (None : la meilleure)
+    version_choisie: Option<String>,
 }
 
 /// Clé d'un contenu dans la sélection : son chemin relatif, le même qu'il soit activé ou non.
@@ -820,6 +822,46 @@ pub fn est_installe(app: &App, projet: &ProjetDistant) -> bool {
 
 /// Depuis Découvrir : un mod, un pack, un datapack ou un shader s'installe dans un profil que le
 /// joueur choisit (seulement ceux qui peuvent le recevoir : pas de mods sur un profil Vanilla).
+/// La version à installer : les versions compatibles avec ce profil (40 au plus), la plus récente
+/// d'abord. None : le joueur a annulé ; Some(None) : une seule version, ou la meilleure.
+async fn choisir_version(
+    app: &Rc<App>,
+    inst: &Instance,
+    projet: &ProjetDistant,
+    type_: &str,
+) -> Option<Option<String>> {
+    let (i2, p2, t2) = (inst.clone(), projet.clone(), type_.to_string());
+    let versions = app
+        .bg(async move { content::versions_compatibles(&i2, &p2.source, &p2.id, &t2).await })
+        .await
+        .unwrap_or_default();
+    let versions: Vec<_> = versions.into_iter().take(40).collect();
+    if versions.len() <= 1 {
+        return Some(None);
+    }
+    let libelles: Vec<String> = versions
+        .iter()
+        .map(|v| {
+            if v.stable {
+                v.nom.clone()
+            } else {
+                format!("{}  ·  {}", v.nom, loc::t("Decouvrir_Beta"))
+            }
+        })
+        .collect();
+    let i = dialogs::choisir(
+        app,
+        &loc::t("Decouvrir_ChoisirVersion"),
+        &loc::tf(
+            "Decouvrir_ChoisirVersion_Texte",
+            &[&projet.titre, &inst.version_mc, &inst.loader],
+        ),
+        &libelles,
+    )
+    .await?;
+    Some(versions.get(i).map(|v| v.id.clone()))
+}
+
 pub async fn installer_dans_un_profil(app: &Rc<App>, projet: ProjetDistant, type_: String) -> bool {
     let profils: Vec<Instance> = misty_core::minecraft::instances::lister()
         .into_iter()
@@ -856,6 +898,10 @@ pub async fn installer_dans_un_profil(app: &Rc<App>, projet: ProjetDistant, type
         e.majs_en_cours.clear();
     }
     charger_contenu(app).await;
+    let Some(version_id) = choisir_version(app, &inst, &projet, &type_).await else {
+        return false;
+    };
+    app.instance.borrow_mut().version_choisie = version_id;
     let fait = installer_projet(app, projet.clone(), type_).await;
     if fait {
         dialogs::info(
@@ -869,6 +915,18 @@ pub async fn installer_dans_un_profil(app: &Rc<App>, projet: ProjetDistant, type
 }
 
 /// Installation (avec les cas particuliers datapacks / shaders). Renvoie true si elle a réussi.
+/// Onglet Découvrir d'un profil : le choix de la version, puis l'installation.
+pub async fn installer_avec_choix(app: &Rc<App>, projet: ProjetDistant, type_: String) -> bool {
+    let Some(inst) = instance(app) else {
+        return false;
+    };
+    let Some(version_id) = choisir_version(app, &inst, &projet, &type_).await else {
+        return false;
+    };
+    app.instance.borrow_mut().version_choisie = version_id;
+    installer_projet(app, projet, type_).await
+}
+
 pub async fn installer_projet(app: &Rc<App>, projet: ProjetDistant, type_: String) -> bool {
     let Some(inst) = instance(app) else {
         return false;
@@ -923,14 +981,16 @@ pub async fn installer_projet(app: &Rc<App>, projet: ProjetDistant, type_: Strin
     }
 
     let (i2, p2, t2) = (inst.clone(), projet.clone(), type_.clone());
+    let version_id = app.instance.borrow_mut().version_choisie.take();
     let resultat = app
         .bg(async move {
-            content::installer(
+            content::installer_version(
                 &i2,
                 &p2.source,
                 &p2.id,
                 &t2,
                 monde.as_deref(),
+                version_id,
                 Some(progression),
             )
             .await

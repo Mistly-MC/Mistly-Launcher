@@ -20,6 +20,7 @@
 
 pub mod accueil;
 pub mod amis;
+pub mod arriere_plan;
 pub mod browser;
 pub mod changelog;
 pub mod console;
@@ -263,10 +264,17 @@ pub fn installer(app: &Rc<App>) {
     let theme = ui.global::<crate::Theme>();
     theme.set_system_dark(system_info::windows_sombre());
     theme.set_mode(reglages::lire().theme);
+    theme.set_accent_choice(reglages::lire().accent.min(5) as i32);
     theme.set_blur(reglages::lire().flou);
     appliquer_saison(app);
-    ui.global::<AppState>().on_close(|| {
-        let _ = slint::quit_event_loop();
+    // fermer : dans la zone de notification si le réglage le permet (Windows), sinon quitter
+    let a = app.clone();
+    ui.global::<AppState>()
+        .on_close(move || arriere_plan::fermer(&a));
+    let a = app.clone();
+    ui.window().on_close_requested(move || {
+        arriere_plan::fermer(&a);
+        slint::CloseRequestResponse::KeepWindowShown
     });
     // le dossier du jeu que lance JOUER : celui du profil choisi, sinon le dossier principal
     let a = app.clone();
