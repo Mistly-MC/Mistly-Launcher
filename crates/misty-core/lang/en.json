@@ -1005,5 +1005,7 @@
   "Manuel_OuvrirPage": "Open its page",
   "Misty_Version": "version",
   "Misty_Versions": "versions",
-  "Pack_Recap_NoteMaj": "The modpack's files are replaced by this version's. Your worlds, options and the files you added yourself stay."
+  "Pack_Recap_NoteMaj": "The modpack's files are replaced by this version's. Your worlds, options and the files you added yourself stay.",
+  "Serveurs_Bientot": "Coming soon",
+  "Serveurs_BientotTexte": "Opening soon. Join the Discord to be there on day one."
 }

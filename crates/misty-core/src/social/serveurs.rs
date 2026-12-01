@@ -55,6 +55,9 @@ pub struct Serveur {
     /// Bannière 3:1 (URL) : fond de la carte du sponsor et promotion sur l'accueil
     #[serde(default)]
     pub banner: String,
+    /// Pas encore ouvert : affiché « Bientôt », sans ping ni Rejoindre / Ajouter / Copier
+    #[serde(default)]
+    pub coming_soon: bool,
 }
 
 impl Serveur {

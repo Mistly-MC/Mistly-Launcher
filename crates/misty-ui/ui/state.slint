@@ -255,10 +255,11 @@ export global HomeState {
     in property <string> promo-name;
     /// Joueurs en ligne, sinon la description du serveur
     in property <string> promo-text;
-    in property <image> promo-banner;
-    in property <bool> promo-has-banner;
     in property <string> promo-address;
     in property <bool> promo-has-link;
+    in property <bool> promo-soon;
+    in property <image> promo-icon;
+    in property <bool> promo-has-icon;
     callback promo-join();
     callback promo-link();
     /// News du carrousel (dernières releases GitHub, ou notes de version intégrées hors ligne)
@@ -831,6 +832,8 @@ export struct ServerItem {
     has-banner: bool,
     /// Site ou Discord (https), vide sinon
     link: string,
+    /// Pas encore ouvert
+    soon: bool,
 }
 
 export global ServersState {

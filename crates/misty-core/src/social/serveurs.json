@@ -9,7 +9,8 @@
       "description": "Serveur Minecraft français. Rejoins la communauté sur Discord.",
       "website": "https://discord.gg/KfRdG3qzEG",
       "icon": "https://mistly.cc/assets/servers/elyzium-logo.png",
-      "banner": "https://mistly.cc/assets/servers/elyzium-banner.jpg"
+      "banner": "https://mistly.cc/assets/servers/elyzium-banner.jpg",
+      "coming_soon": true
     },
     {
       "name": "BoatLabs",

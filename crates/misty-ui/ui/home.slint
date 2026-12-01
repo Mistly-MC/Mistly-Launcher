@@ -417,64 +417,79 @@ component CarteBas inherits Rectangle {
     }
 }
 
-/// Le serveur sponsor sur l'accueil : sa bannière, son nom, ses joueurs, Rejoindre et son Discord.
-component CartePromo inherits Rectangle {
+/// Le serveur sponsor sur l'accueil, dans le style des cartes Amis et News : son logo, l'étiquette
+/// SPONSOR (et « Bientôt » s'il n'est pas encore ouvert), son nom, ses joueurs, et ses liens.
+component CartePromo inherits CarteNuit {
     height: 84px;
-    border-radius: 22px;
-    background: Theme.surface;
-    border-width: 1.5px;
-    border-color: zone.has-hover ? #E7B53C : Theme.border;
+    min-width: 0px;
+    preferred-width: 0px;
+    border-color: zone.has-hover ? Theme.ink-3 : Theme.border;
     animate border-color { duration: Theme.normal; }
-    clip: true;
-    if HomeState.promo-has-banner: Image {
-        width: parent.width;
-        height: parent.height;
-        source: HomeState.promo-banner;
-        image-fit: fill;
-    }
-    // le texte reste lisible sur la bannière
-    Rectangle {
-        border-radius: 22px;
-        background: HomeState.promo-has-banner ? @linear-gradient(90deg, #000000C0 0%, #00000070 50%, #00000010 100%) : transparent;
-    }
     zone := TouchArea {
         mouse-cursor: pointer;
         clicked => { AppState.nav-clicked(10); }
     }
     HorizontalLayout {
-        padding-left: 20px;
-        padding-right: 14px;
-        spacing: 10px;
+        padding-left: 18px;
+        padding-right: 22px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 48px;
+                height: 48px;
+                border-radius: 24px;
+                background: Theme.control;
+                if HomeState.promo-has-icon: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: HomeState.promo-icon;
+                    image-fit: fill;
+                }
+                if !HomeState.promo-has-icon: IconeNuit { nom: "globe"; taille: 20px; couleur: Theme.icon; }
+            }
+        }
         VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
-            spacing: 3px;
-            Text {
-                text: Tr.t("Serveurs_Sponsor").to-uppercase() + "  ·  " + HomeState.promo-name;
-                font-family: Theme.mono-font;
-                font-size: 11px;
-                letter-spacing: 1px;
-                color: HomeState.promo-has-banner ? #F2C14E : #C98A0B;
-                overflow: elide;
+            spacing: 4px;
+            PixelLabel {
+                text: Tr.t("Serveurs_Sponsor") + (HomeState.promo-soon ? "  ·  " + Tr.t("Serveurs_Bientot") : "");
             }
-            Text {
-                text: HomeState.promo-text;
-                font-size: 13px;
-                font-weight: 500;
-                color: HomeState.promo-has-banner ? white : Theme.ink;
-                overflow: elide;
+            HorizontalLayout {
+                spacing: 10px;
+                Text {
+                    horizontal-stretch: 0;
+                    text: HomeState.promo-name;
+                    font-size: 17px;
+                    font-weight: 600;
+                    color: Theme.ink-strong;
+                    overflow: elide;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: HomeState.promo-text;
+                    font-size: 13px;
+                    color: Theme.ink-2;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
             }
         }
         if HomeState.promo-has-link: VerticalLayout {
             alignment: center;
-            BoutonRond {
-                taille: 36px;
-                icone: "lien-externe";
-                tooltip: "Discord";
-                clicked => { HomeState.promo-link(); }
+            Text {
+                text: "Discord →";
+                font-size: 13.5px;
+                color: zone-lien.has-hover ? #5865F2 : Theme.icon;
+                animate color { duration: Theme.fast; }
+                zone-lien := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { HomeState.promo-link(); }
+                }
             }
         }
-        if HomeState.promo-address != "": VerticalLayout {
+        if HomeState.promo-address != "" && !HomeState.promo-soon: VerticalLayout {
             alignment: center;
             MButton {
                 kind: 1;
@@ -810,8 +825,8 @@ export component HomePage inherits Rectangle {
         VerticalLayout {
             padding-left: 40px;
             padding-right: 40px;
-            padding-bottom: 28px;
-            spacing: 20px;
+            padding-bottom: 14px;
+            spacing: 18px;
 
             HorizontalLayout {
                 vertical-stretch: 1;
@@ -951,9 +966,9 @@ export component HomePage inherits Rectangle {
             // ── En bas : les parties récentes (Mistly Client, Java), l'essentiel d'Horizon ou de Bedrock ──
             HorizontalLayout {
                 height: 84px;
-                spacing: 24px;
+                spacing: 16px;
                 if HomeState.edition <= 1: bas := Rectangle {
-                    horizontal-stretch: 1;
+                    horizontal-stretch: HomeState.promo-visible ? 2 : 1;
                     // deux profils quand le serveur sponsor prend la dernière place
                     property <int> places: HomeState.promo-visible ? 2 : 3;
                     HorizontalLayout {
@@ -999,7 +1014,8 @@ export component HomePage inherits Rectangle {
                     }
                 }
                 if HomeState.edition <= 1 && HomeState.promo-visible: CartePromo {
-                    width: 340px;
+                    // un peu plus large qu'un profil : il prend la place du troisième
+                    horizontal-stretch: 1.45;
                 }
                 if HomeState.edition == 3: Rectangle {
                     horizontal-stretch: 1;
@@ -1043,6 +1059,42 @@ export component HomePage inherits Rectangle {
                     titre: Tr.t("Home_Bedrock_Info_Titre");
                     detail: Tr.t("Home_Bedrock_Info");
                     RondCarte { lettre: "B"; }
+                }
+            }
+            // ── Tout en bas : « MISTLY » en grand, comme le pied de page du site, traversé par
+            // une bande de lumière ──
+            nom := Rectangle {
+                height: 104px;
+                property <length> l: self.height * 636 / 144;
+                property <color> base: Theme.dark ? #3A4157 : #B4BED6;
+                property <color> lumiere: Theme.dark ? #F2F6FF : #1C2A55;
+                // la bande traverse le nom en 7 s, comme sur le site
+                property <float> t: Math.mod(AppState.temps / 7000ms, 1);
+                property <length> bande: self.l * 0.16;
+                Image {
+                    x: (parent.width - parent.l) / 2;
+                    width: parent.l;
+                    height: parent.height;
+                    source: Assets.nom-ascii;
+                    image-fit: fill;
+                    colorize: nom.base;
+                }
+                for k in 3: Rectangle {
+                    // trois fenêtres côte à côte (bords doux) qui laissent voir le nom en clair
+                    property <length> largeur: k == 1 ? nom.bande : nom.bande * 0.5;
+                    property <length> centre: (parent.width - nom.l) / 2 - nom.bande + nom.t * (nom.l + 2 * nom.bande);
+                    x: k == 0 ? self.centre - nom.bande * 0.75 : k == 1 ? self.centre - nom.bande * 0.5 : self.centre + nom.bande * 0.25;
+                    width: self.largeur;
+                    clip: true;
+                    opacity: k == 1 ? 0.9 : 0.35;
+                    Image {
+                        x: (nom.width - nom.l) / 2 - parent.x;
+                        width: nom.l;
+                        height: nom.height;
+                        source: Assets.nom-ascii;
+                        image-fit: fill;
+                        colorize: nom.lumiere;
+                    }
                 }
             }
         }

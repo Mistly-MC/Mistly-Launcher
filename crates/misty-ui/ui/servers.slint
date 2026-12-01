@@ -81,6 +81,10 @@ component LigneServeur inherits Rectangle {
                     alignment: center;
                     Etiquette { text: Tr.t("Serveurs_Sponsor"); couleur: #C98A0B; }
                 }
+                if root.s.soon: VerticalLayout {
+                    alignment: center;
+                    Etiquette { text: Tr.t("Serveurs_Bientot"); couleur: #C98A0B; }
+                }
                 if root.s.category == 1: VerticalLayout {
                     alignment: center;
                     Etiquette { text: Tr.t("Serveurs_Recommande"); couleur: Theme.accent; }
@@ -104,7 +108,7 @@ component LigneServeur inherits Rectangle {
             }
             HorizontalLayout {
                 spacing: 12px;
-                Text {
+                if !root.s.soon: Text {
                     horizontal-stretch: 0;
                     text: root.s.address;
                     font-family: Theme.mono-font;
@@ -122,11 +126,11 @@ component LigneServeur inherits Rectangle {
                             width: 8px;
                             height: 8px;
                             border-radius: 4px;
-                            background: root.s.status == 1 ? Theme.online : root.s.status == 2 ? Theme.ink-4 : Theme.border-strong;
+                            background: root.s.soon ? #E7B53C : root.s.status == 1 ? Theme.online : root.s.status == 2 ? Theme.ink-4 : Theme.border-strong;
                         }
                     }
                     Text {
-                        text: root.s.status == 1 ? root.s.players : root.s.status == 2 ? Tr.t("Serveurs_SansReponse") : "…";
+                        text: root.s.soon ? Tr.t("Serveurs_BientotTexte") : root.s.status == 1 ? root.s.players : root.s.status == 2 ? Tr.t("Serveurs_SansReponse") : "…";
                         font-family: Theme.sans-font;
                         font-size: 12px;
                         color: root.s.status == 1 ? Theme.online-text : Theme.ink-4;
@@ -161,7 +165,7 @@ component LigneServeur inherits Rectangle {
                 clicked => { ServersState.open-link(root.s.link); }
             }
         }
-        VerticalLayout {
+        if !root.s.soon: VerticalLayout {
             alignment: center;
             BoutonRond {
                 taille: 40px;
@@ -170,7 +174,7 @@ component LigneServeur inherits Rectangle {
                 clicked => { ServersState.copy(root.s.address); }
             }
         }
-        VerticalLayout {
+        if !root.s.soon: VerticalLayout {
             alignment: center;
             BoutonRond {
                 taille: 40px;
@@ -180,7 +184,7 @@ component LigneServeur inherits Rectangle {
                 clicked => { ServersState.add(root.s.address); }
             }
         }
-        VerticalLayout {
+        if !root.s.soon: VerticalLayout {
             alignment: center;
             MButton {
                 kind: 1;

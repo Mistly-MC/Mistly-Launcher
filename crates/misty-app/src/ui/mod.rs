@@ -178,6 +178,7 @@ pub fn installer(app: &Rc<App>) {
     // Traductions
     ui.global::<Tr>().on_lookup(|cle| loc::t(&cle).into());
     ui.global::<Assets>().set_logo(images::logo_nuage());
+    ui.global::<Assets>().set_nom_ascii(images::nom_ascii());
     ui.global::<AppState>().set_coins_carres(cfg!(not(windows)));
     // version sous la barre latérale : « v0.3.8 » puis « beta.3 » sur sa propre ligne (la barre est étroite)
     ui.global::<AppState>().set_version_text(

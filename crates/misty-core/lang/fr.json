@@ -1005,5 +1005,7 @@
   "Manuel_OuvrirPage": "Ouvrir sa page",
   "Misty_Version": "version",
   "Misty_Versions": "versions",
-  "Pack_Recap_NoteMaj": "Les fichiers du modpack sont remplacés par ceux de cette version. Tes mondes, tes options et les fichiers que tu as ajoutés restent."
+  "Pack_Recap_NoteMaj": "Les fichiers du modpack sont remplacés par ceux de cette version. Tes mondes, tes options et les fichiers que tu as ajoutés restent.",
+  "Serveurs_Bientot": "Bientôt",
+  "Serveurs_BientotTexte": "Ouverture prochaine. Rejoins le Discord pour être là dès le premier jour."
 }

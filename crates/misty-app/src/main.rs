@@ -409,12 +409,13 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         accueil.set_promo_address("5.180.34.39:27248".into());
         accueil.set_promo_has_link(true);
         accueil.set_promo_visible(true);
-        if let Some(b) = std::env::var_os("MISTY_CAPTURE_BANNIERE")
-            .and_then(|c| std::fs::read(c).ok())
-            .and_then(|o| ui::images::recadree_arrondie(&o, 680, 168, 44.0))
+        accueil.set_promo_soon(true);
+        accueil.set_promo_text(misty_core::systeme::loc::t("Serveurs_BientotTexte").into());
+        if let Some(logo) = std::env::var_os("MISTY_CAPTURE_LOGO")
+            .and_then(|c| ui::images::depuis_fichier(std::path::Path::new(&c), 96))
         {
-            accueil.set_promo_banner(slint::Image::from_rgba8(b));
-            accueil.set_promo_has_banner(true);
+            accueil.set_promo_icon(ui::images::rond(&logo));
+            accueil.set_promo_has_icon(true);
         }
         // filtre Fabric : seules les versions compatibles restent
         accueil.set_picker_loader(1);

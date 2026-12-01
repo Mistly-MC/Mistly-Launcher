@@ -6,8 +6,10 @@
 - Updating a modpack happens in the modpack window: its versions (the installed one is marked), a summary, then a progress bar and Cancel
 - Manual downloads show a window with every file and where it is: waiting, page opened, downloading, moved into the profile
 - Manage storage: tick several items to delete them together
-- Home shows the sponsored server (Elyzium) under the latest news, with Join and its Discord, next to two profiles
-- Servers: Elyzium as sponsor, BoatLabs and CubeCraft as Mistly's picks; sponsors show their banner and link
+- Home shows the sponsored server (Elyzium, coming soon) next to two profiles, in the style of the Friends and News cards, with its Discord
+- Servers: Elyzium as sponsor (coming soon), BoatLabs and CubeCraft as Mistly's picks; sponsors show their banner and link
+- Home ends with a big MISTLY in ASCII letters, like the bottom of the website, with a light sweeping across it
+- The Servers page's Refresh button waits 20 seconds between two refreshes
 - Settings → Downloads no longer repeats the storage size at the bottom
 ## 0.4.9-beta.1
 ### Launcher
