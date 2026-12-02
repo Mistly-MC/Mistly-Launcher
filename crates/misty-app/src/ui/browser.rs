@@ -474,7 +474,8 @@ async fn rechercher(app: &Rc<App>, nouvelle: bool) {
         (
             e.type_.clone(),
             instance,
-            e.projets.len(),
+            // la liste est vidée à chaque page : le décalage vient du numéro de page
+            e.page * TAILLE_PAGE,
             e.filtres.clone(),
         )
     };

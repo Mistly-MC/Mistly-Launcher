@@ -38,8 +38,12 @@ const SITE: &str = "https://mistly.cc";
 
 pub struct ReleaseInfo {
     pub version: String,
+    /// Tag de la release GitHub : la version, ou « dev-latest » pour un build de développement
+    pub tag: String,
     /// Pré-release (bêta) de GitHub
     pub prerelease: bool,
+    /// Build de développement (release « dev-latest », canal Dev build)
+    pub dev: bool,
     /// Adresses du zip, essayées dans l'ordre (GitHub puis le site)
     pub sources: Vec<String>,
     /// Taille du zip annoncée par GitHub ou le site (0 si inconnue)
@@ -100,45 +104,71 @@ async fn verifier_site() -> Result<Option<ReleaseInfo>, MajErreur> {
         return Err(MajErreur::SiteSansVersion(SITE));
     }
     let taille = doc["portableSize"].as_u64().unwrap_or(0);
+    let canal = reglages::lire().canal_maj();
     Ok(
-        est_plus_recente(&version, app_info::VERSION).then(|| ReleaseInfo {
+        proposer(&version, app_info::VERSION, canal).then(|| ReleaseInfo {
+            tag: version.clone(),
             version,
             prerelease: false,
+            dev: false,
             sources: vec![url_site()],
             taille,
         }),
     )
 }
 
+/// Tag de la release des builds de développement (`.github/workflows/dev-build.yml`).
+pub const TAG_DEV: &str = "dev-latest";
+
+/// Version d'un build de développement, lue dans le nom de son archive pour ce système
+/// (« Misty-0.5.1-dev.42.zip » -> « 0.5.1-dev.42 »).
+fn version_de_l_archive(nom: &str) -> Option<String> {
+    let fin = if cfg!(windows) {
+        ".zip"
+    } else {
+        "-linux-x86_64.tar.gz"
+    };
+    let v = nom.strip_prefix("Misty-")?.strip_suffix(fin)?;
+    (v.contains("-dev.") && v.starts_with(|c: char| c.is_ascii_digit())).then(|| v.to_string())
+}
+
+/// Version d'une release GitHub : son tag, ou pour « dev-latest » la version de son archive.
+fn version_de_la_release(r: &serde_json::Value) -> Option<String> {
+    let tag = r["tag_name"].as_str()?.trim_start_matches('v');
+    if tag == TAG_DEV {
+        return r["assets"]
+            .as_array()?
+            .iter()
+            .find_map(|a| version_de_l_archive(a["name"].as_str()?));
+    }
+    // seulement les tags de version ("0.5.1", "0.5.2-beta.1")
+    tag.starts_with(|c: char| c.is_ascii_digit())
+        .then(|| tag.to_string())
+}
+
 async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
+    use reglages::CanalMaj;
+    let canal = reglages::lire().canal_maj();
     // GitHub refuse les requêtes sans User-Agent (le client partagé en a un)
-    let doc: serde_json::Value = if reglages::lire().maj_prerelease {
-        // canal pré-release : la plus haute version parmi les releases publiées, bêtas comprises
+    let doc: serde_json::Value = if canal != CanalMaj::Principal {
+        // canal bêta : la plus haute version parmi les releases publiées, bêtas comprises ;
+        // canal dev : avec aussi le build de développement (« dev-latest »)
         let liste: serde_json::Value = http::get_json(&format!(
             "https://api.github.com/repos/{}/releases?per_page=30",
             app_info::GITHUB_REPO
         ))
         .await?;
-        let mut candidates: Vec<serde_json::Value> = liste
+        let mut candidates: Vec<(String, serde_json::Value)> = liste
             .as_array()
             .into_iter()
             .flatten()
-            .filter(|r| {
-                !r["draft"].as_bool().unwrap_or(false)
-                    && r["tag_name"].as_str().is_some_and(|t| !t.is_empty())
-            })
-            .cloned()
+            .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+            .filter(|r| canal == CanalMaj::Dev || r["tag_name"].as_str() != Some(TAG_DEV))
+            .filter_map(|r| Some((version_de_la_release(r)?, r.clone())))
             .collect();
-        let tag = |r: &serde_json::Value| {
-            r["tag_name"]
-                .as_str()
-                .unwrap_or("")
-                .trim_start_matches('v')
-                .to_string()
-        };
-        candidates.sort_by(|a, b| comparer_versions(&tag(a), &tag(b)));
+        candidates.sort_by(|a, b| comparer_selon_canal(&a.0, &b.0, canal));
         match candidates.pop() {
-            Some(r) => r,
+            Some((_, r)) => r,
             None => return Ok(None),
         }
     } else {
@@ -149,12 +179,12 @@ async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
         .await?
     };
     let prerelease = doc["prerelease"].as_bool().unwrap_or(false);
+    let tag = doc["tag_name"].as_str().unwrap_or("").to_string();
+    let dev = tag == TAG_DEV;
 
-    let version = doc["tag_name"]
-        .as_str()
-        .unwrap_or("")
-        .trim_start_matches('v')
-        .to_string();
+    let Some(version) = version_de_la_release(&doc) else {
+        return Err(MajErreur::GitHubSansVersion);
+    };
     // L'archive de ce système (la release contient aussi l'installateur, l'archive de l'autre
     // système et les preuves .sha256 / .minisig)
     let attendu = nom_archive(&version);
@@ -168,26 +198,81 @@ async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
         .map(str::to_string);
     let taille = zip.and_then(|a| a["size"].as_u64()).unwrap_or(0);
 
-    if version.is_empty() {
-        return Err(MajErreur::GitHubSansVersion);
-    }
-    if !est_plus_recente(&version, app_info::VERSION) {
+    if !proposer(&version, app_info::VERSION, canal) {
         return Ok(None);
     }
     // sans zip sur GitHub (pas encore envoyé), le site peut quand même l'avoir
     // (le site ne garde que la dernière version stable pour Windows : pas de secours pour une
     // pré-release ni hors Windows)
-    let sources = if prerelease || !cfg!(windows) {
+    let sources = if prerelease || dev || !cfg!(windows) {
         url.into_iter().collect()
     } else {
         url.into_iter().chain([url_site()]).collect()
     };
     Ok(Some(ReleaseInfo {
         version,
+        tag: if dev {
+            tag
+        } else {
+            tag.trim_start_matches('v').to_string()
+        },
         prerelease,
+        dev,
         sources,
         taille,
     }))
+}
+
+/// Numéro d'un build de développement ("0.5.1-dev.42" -> ("0.5.1", Some(42))).
+fn decouper_dev(v: &str) -> (&str, Option<u64>) {
+    match v.split_once("-dev.") {
+        Some((base, n)) => (base, n.parse().ok()),
+        None => (v, None),
+    }
+}
+
+/// Numéros seuls d'une version ("0.5.2-beta.1" -> "0.5.2").
+fn numeros(v: &str) -> &str {
+    let v = v.trim_start_matches('v');
+    let fin = v
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .unwrap_or(v.len());
+    &v[..fin]
+}
+
+/// Ordre des versions pour un canal. Pour le canal dev, un build de développement passe après
+/// la release de même numéro : "0.5.1-dev.42" contient le `main` d'après la 0.5.1
+/// ("0.5.1-beta.2" < "0.5.1" < "0.5.1-dev.42" < "0.5.1-dev.43" < "0.5.2-beta.1").
+fn comparer_selon_canal(a: &str, b: &str, canal: reglages::CanalMaj) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    if canal != reglages::CanalMaj::Dev {
+        return comparer_versions(a, b);
+    }
+    let ((base_a, dev_a), (base_b, dev_b)) = (decouper_dev(a), decouper_dev(b));
+    match comparer_versions(numeros(base_a), numeros(base_b)) {
+        Ordering::Equal => {}
+        ordre => return ordre,
+    }
+    match (dev_a, dev_b) {
+        (Some(x), Some(y)) => x.cmp(&y),
+        (Some(_), None) => Ordering::Greater,
+        (None, Some(_)) => Ordering::Less,
+        (None, None) => comparer_versions(a, b),
+    }
+}
+
+/// Vrai si la version `distante` doit être proposée au launcher `locale`, sur ce canal.
+/// Un build de développement ("0.5.1-dev.42", release « dev-latest ») contient déjà le code de
+/// `main` après sa version : hors du canal dev, il ne reçoit que les versions de numéro plus élevé
+/// ("0.5.2", "0.5.2-beta.1"), jamais "0.5.1", qui serait plus ancienne que lui.
+fn proposer(distante: &str, locale: &str, canal: reglages::CanalMaj) -> bool {
+    if canal == reglages::CanalMaj::Dev {
+        return comparer_selon_canal(distante, locale, canal) == std::cmp::Ordering::Greater;
+    }
+    if let (base, Some(_)) = decouper_dev(locale) {
+        return est_plus_recente(numeros(distante), numeros(base));
+    }
+    est_plus_recente(distante, locale)
 }
 
 /// Vrai si `distante` est plus récente que `locale` ("0.2.3.9.5.1" > "0.2.3.9.5",
@@ -380,9 +465,9 @@ pub fn verifier_archive(
 
 /// `Misty-x.y.z.zip.sha256` et `.minisig`, toujours pris sur la release GitHub (même quand le zip
 /// vient du site) : une copie du zip ne peut pas fournir ses propres preuves.
-async fn telecharger_preuves(version: &str) -> Result<(String, String), MajErreur> {
+async fn telecharger_preuves(tag: &str, version: &str) -> Result<(String, String), MajErreur> {
     let base = format!(
-        "https://github.com/{}/releases/download/{version}/{}",
+        "https://github.com/{}/releases/download/{tag}/{}",
         app_info::GITHUB_REPO,
         nom_archive(version)
     );
@@ -398,9 +483,9 @@ async fn telecharger_preuves(version: &str) -> Result<(String, String), MajErreu
 }
 
 /// Vérifie le zip téléchargé ; s'il est refusé, il est supprimé.
-async fn verifier_zip(zip: &Path, version: &str) -> Result<(), MajErreur> {
+async fn verifier_zip(zip: &Path, tag: &str, version: &str) -> Result<(), MajErreur> {
     let resultat = async {
-        let (sha256, signature) = telecharger_preuves(version).await?;
+        let (sha256, signature) = telecharger_preuves(tag, version).await?;
         let zip = zip.to_path_buf();
         tokio::task::spawn_blocking(move || {
             verifier_archive(
@@ -433,7 +518,7 @@ pub async fn installer(
     let mut erreur = None;
     for url in &release.sources {
         match telecharger(url, &release.version, release.taille, &zip, &avancement).await {
-            Ok(()) => match verifier_zip(&zip, &release.version).await {
+            Ok(()) => match verifier_zip(&zip, &release.tag, &release.version).await {
                 Ok(()) => {
                     erreur = None;
                     break;
@@ -574,6 +659,53 @@ mod tests {
         assert!(est_plus_recente("0.3.7", "0.3.6"));
         assert!(est_plus_recente("0.2.3.9.5.1", "0.2.3.9.5"));
         assert!(!est_plus_recente("0.3.6", "0.3.6"));
+        use reglages::CanalMaj::{Beta, Dev, Principal};
+        // build de dev sur les canaux principal et bêta : seulement un numéro plus élevé
+        assert!(proposer("0.5.2", "0.5.1-dev.42", Principal));
+        assert!(proposer("0.5.2-beta.1", "0.5.1-dev.42", Beta));
+        assert!(!proposer("0.5.1", "0.5.1-dev.42", Beta));
+        assert!(!proposer("0.5.0", "0.5.1-dev.42", Principal));
+        assert!(proposer("0.5.1", "0.5.1-beta.2", Beta));
+        // canal dev
+        assert!(proposer("0.5.1-dev.42", "0.5.1", Dev));
+        assert!(proposer("0.5.1-dev.43", "0.5.1-dev.42", Dev));
+        assert!(!proposer("0.5.1-dev.42", "0.5.1-dev.42", Dev));
+        assert!(!proposer("0.5.1", "0.5.1-dev.42", Dev));
+        assert!(proposer("0.5.2-beta.1", "0.5.1-dev.42", Dev));
+        assert!(!proposer("0.5.0-dev.10", "0.5.1", Dev));
+        assert!(proposer("0.5.1", "0.5.1-beta.2", Dev));
+        let mut v = vec![
+            "0.5.1-dev.43",
+            "0.5.2-beta.1",
+            "0.5.1",
+            "0.5.1-beta.2",
+            "0.5.1-dev.42",
+        ];
+        v.sort_by(|a, b| comparer_selon_canal(a, b, Dev));
+        assert_eq!(
+            v,
+            [
+                "0.5.1-beta.2",
+                "0.5.1",
+                "0.5.1-dev.42",
+                "0.5.1-dev.43",
+                "0.5.2-beta.1"
+            ]
+        );
+        let ext = if cfg!(windows) {
+            ".zip"
+        } else {
+            "-linux-x86_64.tar.gz"
+        };
+        assert_eq!(
+            version_de_l_archive(&format!("Misty-0.5.1-dev.42{ext}")).as_deref(),
+            Some("0.5.1-dev.42")
+        );
+        assert_eq!(version_de_l_archive(&format!("Misty-0.5.1{ext}")), None);
+        assert_eq!(
+            version_de_l_archive(&format!("Misty-0.5.1-dev.42{ext}.sha256")),
+            None
+        );
         assert!(est_plus_recente("0.3.7-beta.1", "0.3.6"));
         assert!(est_plus_recente("0.3.7", "0.3.7-beta.2"));
         assert!(est_plus_recente("0.3.7-beta.2", "0.3.7-beta.1"));

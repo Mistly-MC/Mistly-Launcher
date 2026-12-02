@@ -629,7 +629,16 @@ async fn verifier_mise_a_jour(app: &Rc<App>, manuel: bool) {
     let installer = dialogs::confirmer(
         app,
         &loc::t("Maj_Disponible"),
-        &if release.prerelease {
+        &if release.dev {
+            format!(
+                "{}\n\n{}",
+                loc::tf(
+                    "Maj_Disponible_Texte",
+                    &[&release.version, &misty_core::systeme::app_info::VERSION]
+                ),
+                loc::t("Maj_Dev_Texte")
+            )
+        } else if release.prerelease {
             format!(
                 "{}\n\n{}",
                 loc::tf(

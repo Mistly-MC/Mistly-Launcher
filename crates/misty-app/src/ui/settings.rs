@@ -65,7 +65,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 24] = [
+const REGLAGES: [(&str, i32); 26] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -88,7 +88,9 @@ const REGLAGES: [(&str, i32); 24] = [
     ("Param_Journaux", 7),
     ("Param_Debug", 7),
     ("Param_MiseAJour", 7),
-    ("Param_PreRelease", 7),
+    ("Param_Canal", 7),
+    ("Param_Canal_Beta", 7),
+    ("Param_Canal_Dev", 7),
     ("Param_MistyClient", 7),
 ];
 
@@ -386,12 +388,12 @@ pub fn installer(app: &Rc<App>) {
     st.on_background_toggled(|actif| reglages::modifier(|r| r.arriere_plan = actif));
     st.on_share_game_data_toggled(|actif| reglages::modifier(|r| r.partage = actif));
     st.on_misty_client_toggled(|actif| reglages::modifier(|r| r.misty_client = actif));
-    st.on_prerelease_toggled(|actif| {
-        reglages::modifier(|r| r.maj_prerelease = actif);
-        misty_core::systeme::journal::info(&format!(
-            "Mises à jour pré-release : {}",
-            if actif { "oui" } else { "non" }
-        ));
+    let a = app.clone();
+    st.on_update_channel_changed(move |i| {
+        let canal = reglages::CanalMaj::depuis_index(i);
+        reglages::modifier(|r| r.choisir_canal_maj(canal));
+        misty_core::systeme::journal::info(&format!("Canal des mises à jour : {canal:?}"));
+        s(&a).set_update_channel(canal.index());
     });
     st.on_telemetry_toggled(misty_core::systeme::telemetry::activer);
     st.on_open_launcher_log(|| {
@@ -604,12 +606,8 @@ fn infos_debug() -> String {
             }
         ),
         format!(
-            "Pre-releases : {}",
-            if reglages::lire().maj_prerelease {
-                "oui"
-            } else {
-                "non"
-            }
+            "Canal des mises à jour : {:?}",
+            reglages::lire().canal_maj()
         ),
     ]
     .join(
@@ -675,7 +673,7 @@ pub fn rafraichir(app: &Rc<App>) {
     if !st.get_misty_client_updating() {
         st.set_misty_client_status(texte_client().into());
     }
-    st.set_prerelease(reglages::lire().maj_prerelease);
+    st.set_update_channel(reglages::lire().canal_maj().index());
     st.set_telemetry(misty_core::systeme::telemetry::active());
     st.set_bg_visibility(reglages::lire().fond_visible as f32);
 

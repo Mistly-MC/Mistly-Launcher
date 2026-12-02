@@ -97,7 +97,8 @@ export global Theme {
     out property <color> accent: active;
     out property <color> accent-soft: active.with-alpha(0.10);
     out property <color> fill: active;
-    out property <color> fill-hover: halloween ? #FF8F45 : noel ? #EE5E63 : dark ? #FFFFFF : #2A3347;
+    // survol de JOUER : la couleur d'accent choisie un peu plus claire (le texte reste lisible)
+    out property <color> fill-hover: accent-choice > 0 && accent-choice < accents.length ? accents[accent-choice].brighter(0.15) : halloween ? #FF8F45 : noel ? #EE5E63 : dark ? #FFFFFF : #2A3347;
     out property <color> on-fill: on-active;
     out property <color> lip: bg;
     out property <color> fill-lip: border-strong;
