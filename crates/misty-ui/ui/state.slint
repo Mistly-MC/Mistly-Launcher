@@ -694,8 +694,9 @@ export global SettingsState {
     callback misty-client-update();
     in-out property <bool> telemetry;
     callback telemetry-toggled(bool);
-    in-out property <bool> prerelease;
-    callback prerelease-toggled(bool);
+    /// Canal des mises à jour du launcher : 0 principal, 1 bêta, 2 build de dev
+    in-out property <int> update-channel;
+    callback update-channel-changed(int);
     callback open-launcher-log();
     callback github();
     callback check-update();

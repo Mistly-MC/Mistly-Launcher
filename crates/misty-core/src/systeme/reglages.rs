@@ -173,6 +173,10 @@ pub struct Reglages {
     /// Mises à jour : proposer aussi les pré-releases (bêtas) de GitHub (majprerelease)
     #[serde(default)]
     pub maj_prerelease: bool,
+    /// Mises à jour : suivre les builds de développement (release « dev-latest », dernier `main`).
+    /// Toujours avec `maj_prerelease` (voir `canal_maj`).
+    #[serde(default)]
+    pub maj_dev: bool,
     /// Mistly Client en jeu sur les profils compatibles (mistyclient)
     #[serde(default = "vrai")]
     pub misty_client: bool,
@@ -231,6 +235,52 @@ pub struct Reglages {
     /// Pas de téléchargement en arrière-plan pendant une partie (repris à la fin de la partie)
     #[serde(default = "vrai")]
     pub pause_telechargements: bool,
+}
+
+/// Canal des mises à jour du launcher, choisi dans les paramètres.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CanalMaj {
+    /// Seulement les releases principales
+    Principal,
+    /// Releases principales et bêtas (pré-releases)
+    Beta,
+    /// Tout, jusqu'au build de développement (`dev-latest`)
+    Dev,
+}
+
+impl CanalMaj {
+    pub fn index(self) -> i32 {
+        match self {
+            CanalMaj::Principal => 0,
+            CanalMaj::Beta => 1,
+            CanalMaj::Dev => 2,
+        }
+    }
+
+    pub fn depuis_index(i: i32) -> Self {
+        match i {
+            1 => CanalMaj::Beta,
+            2 => CanalMaj::Dev,
+            _ => CanalMaj::Principal,
+        }
+    }
+}
+
+impl Reglages {
+    /// Canal des mises à jour (`maj_prerelease` et `maj_dev`).
+    pub fn canal_maj(&self) -> CanalMaj {
+        match (self.maj_prerelease, self.maj_dev) {
+            (_, true) => CanalMaj::Dev,
+            (true, false) => CanalMaj::Beta,
+            (false, false) => CanalMaj::Principal,
+        }
+    }
+
+    /// Change le canal : le canal dev suit aussi les bêtas (et les pré-releases de Mistly Client).
+    pub fn choisir_canal_maj(&mut self, canal: CanalMaj) {
+        self.maj_prerelease = canal != CanalMaj::Principal;
+        self.maj_dev = canal == CanalMaj::Dev;
+    }
 }
 
 impl Default for Reglages {

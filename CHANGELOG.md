@@ -6,6 +6,7 @@
 - With a custom main colour, the PLAY button keeps its text readable when the mouse is over it
 - Wardrobe: hats and ears from the website (Cloudly, bunny ears) show their top faces instead of being see-through
 - Signing in: the code window explains that Microsoft may say “Minecraft for Nintendo Switch”, and that it's normal
+- Settings: new “Launcher updates” choice between Main release, Beta and Dev build (the latest changes, built automatically)
 
 ## 0.5.0
 ### Launcher

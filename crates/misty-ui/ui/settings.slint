@@ -285,6 +285,27 @@ component Radio inherits Rectangle {
     }
 }
 
+/// Choix d'un canal de mise à jour : titre, explication et bouton radio à droite.
+component LigneCanal inherits Rectangle {
+    in property <string> titre;
+    in property <string> texte;
+    in property <bool> checked;
+    callback clicked();
+    min-height: ligne.min-height;
+    preferred-height: ligne.min-height;
+    ligne := Ligne {
+        width: 100%;
+        height: 100%;
+        titre: root.titre;
+        texte: root.texte;
+        Radio { checked: root.checked; }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
 /// Tuile de thème : un aperçu (fond et deux pastilles), puis le bouton radio et le nom.
 component CarteTheme inherits Rectangle {
     in property <string> text;
@@ -1891,16 +1912,35 @@ export component SettingsModal inherits Rectangle {
                                 clicked => { SettingsState.github(); }
                             }
                         }
-                        // dépannage
+                        // canal des mises à jour, puis dépannage
                         Groupe {
-                            LigneInterrupteur {
-                                trait: false;
-                                titre: Tr.t("Param_PreRelease");
-                                texte: Tr.t("Param_PreRelease_Texte");
-                                checked <=> SettingsState.prerelease;
-                                toggled(v) => { SettingsState.prerelease-toggled(v); }
-                            }
                             Ligne {
+                                trait: false;
+                                titre: Tr.t("Param_Canal");
+                                texte: Tr.t("Param_Canal_Texte");
+                            }
+                            LigneCanal {
+                                titre: Tr.t("Param_Canal_Principal");
+                                texte: Tr.t("Param_Canal_Principal_Texte");
+                                checked: SettingsState.update-channel == 0;
+                                clicked => { SettingsState.update-channel-changed(0); }
+                            }
+                            LigneCanal {
+                                titre: Tr.t("Param_Canal_Beta");
+                                texte: Tr.t("Param_Canal_Beta_Texte");
+                                checked: SettingsState.update-channel == 1;
+                                clicked => { SettingsState.update-channel-changed(1); }
+                            }
+                            LigneCanal {
+                                titre: Tr.t("Param_Canal_Dev");
+                                texte: Tr.t("Param_Canal_Dev_Texte");
+                                checked: SettingsState.update-channel == 2;
+                                clicked => { SettingsState.update-channel-changed(2); }
+                            }
+                        }
+                        Groupe {
+                            Ligne {
+                                trait: false;
                                 titre: Tr.t("Param_Journaux");
                                 texte: Tr.t("Param_Journaux_Texte") + (SettingsState.logs-size != "" ? "  (" + SettingsState.logs-size + ")" : "");
                                 MButton {
