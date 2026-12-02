@@ -100,14 +100,12 @@ async fn verifier_site() -> Result<Option<ReleaseInfo>, MajErreur> {
         return Err(MajErreur::SiteSansVersion(SITE));
     }
     let taille = doc["portableSize"].as_u64().unwrap_or(0);
-    Ok(
-        est_plus_recente(&version, app_info::VERSION).then(|| ReleaseInfo {
-            version,
-            prerelease: false,
-            sources: vec![url_site()],
-            taille,
-        }),
-    )
+    Ok(proposer(&version, app_info::VERSION).then(|| ReleaseInfo {
+        version,
+        prerelease: false,
+        sources: vec![url_site()],
+        taille,
+    }))
 }
 
 async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
@@ -124,8 +122,13 @@ async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
             .into_iter()
             .flatten()
             .filter(|r| {
+                // seulement les tags de version ("0.5.1", "0.5.2-beta.1") : jamais la release
+                // « dev-latest » des builds de développement (.github/workflows/dev-build.yml)
                 !r["draft"].as_bool().unwrap_or(false)
-                    && r["tag_name"].as_str().is_some_and(|t| !t.is_empty())
+                    && r["tag_name"].as_str().is_some_and(|t| {
+                        t.trim_start_matches('v')
+                            .starts_with(|c: char| c.is_ascii_digit())
+                    })
             })
             .cloned()
             .collect();
@@ -171,7 +174,7 @@ async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
     if version.is_empty() {
         return Err(MajErreur::GitHubSansVersion);
     }
-    if !est_plus_recente(&version, app_info::VERSION) {
+    if !proposer(&version, app_info::VERSION) {
         return Ok(None);
     }
     // sans zip sur GitHub (pas encore envoyé), le site peut quand même l'avoir
@@ -188,6 +191,24 @@ async fn verifier_github() -> Result<Option<ReleaseInfo>, MajErreur> {
         sources,
         taille,
     }))
+}
+
+/// Vrai si la version `distante` doit être proposée au launcher `locale`. Un build de
+/// développement ("0.5.1-dev.42", release « dev-latest ») contient déjà le code de `main` après
+/// sa version : il ne reçoit que les versions de numéro plus élevé ("0.5.2", "0.5.2-beta.1"),
+/// jamais "0.5.1", qui serait plus ancienne que lui.
+fn proposer(distante: &str, locale: &str) -> bool {
+    if let Some((base, _)) = locale.split_once("-dev") {
+        let numeros = |v: &str| -> String {
+            v.trim_start_matches('v')
+                .split(|c: char| !(c.is_ascii_digit() || c == '.'))
+                .next()
+                .unwrap_or("")
+                .to_string()
+        };
+        return est_plus_recente(&numeros(distante), &numeros(base));
+    }
+    est_plus_recente(distante, locale)
 }
 
 /// Vrai si `distante` est plus récente que `locale` ("0.2.3.9.5.1" > "0.2.3.9.5",
@@ -574,6 +595,11 @@ mod tests {
         assert!(est_plus_recente("0.3.7", "0.3.6"));
         assert!(est_plus_recente("0.2.3.9.5.1", "0.2.3.9.5"));
         assert!(!est_plus_recente("0.3.6", "0.3.6"));
+        assert!(proposer("0.5.2", "0.5.1-dev.42"));
+        assert!(proposer("0.5.2-beta.1", "0.5.1-dev.42"));
+        assert!(!proposer("0.5.1", "0.5.1-dev.42"));
+        assert!(!proposer("0.5.0", "0.5.1-dev.42"));
+        assert!(proposer("0.5.1", "0.5.1-beta.2"));
         assert!(est_plus_recente("0.3.7-beta.1", "0.3.6"));
         assert!(est_plus_recente("0.3.7", "0.3.7-beta.2"));
         assert!(est_plus_recente("0.3.7-beta.2", "0.3.7-beta.1"));
