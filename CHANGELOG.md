@@ -1,4 +1,8 @@
 # Changelog
+## 0.5.2
+### Launcher
+- Bedrock Edition: Play starts the game again instead of opening the Documents folder (the Xbox app version uses another app name)
+
 ## 0.5.1
 ### Launcher
 - Discover: Previous and Next now show the other pages of results (they showed page 1 again)
