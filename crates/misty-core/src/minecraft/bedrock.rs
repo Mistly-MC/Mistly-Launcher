@@ -16,7 +16,7 @@
 //! Mistly ne l'installe pas et ne la modifie pas. Le jeu est une application empaquetée (AppX ou,
 //! depuis 2023, GDK), installée sur n'importe quel disque (`D:\XboxGames`…) : on la reconnaît à
 //! son paquet enregistré pour l'utilisateur, ou au protocole `minecraft:`, et on la lance par son
-//! identifiant d'application (`shell:AppsFolder\…!App`), comme le menu Démarrer, quel que soit le
+//! identifiant d'application (`shell:AppsFolder\…!App`, ou `!Game` pour la version GDK), comme le menu Démarrer, quel que soit le
 //! disque.
 
 /// Bedrock peut exister sur ce système (Windows).
@@ -29,37 +29,100 @@ const FAMILLES: [&str; 2] = [
     "Microsoft.MinecraftWindowsBeta_8wekyb3d8bbwe",
 ];
 
-/// La famille de paquet de Bedrock installée pour cet utilisateur, s'il y en a une.
+/// Bedrock trouvé sur ce PC : comment le lancer.
 #[cfg(windows)]
-fn famille_installee() -> Option<&'static str> {
+enum Installation {
+    /// Identifiant d'application (AUMID), « famille!App » (AppX) ou « famille!Game » (GDK)
+    Application(String),
+    /// Seulement le protocole `minecraft:` (paquet introuvable dans le registre)
+    Protocole,
+}
+
+#[cfg(windows)]
+const DEPOT_PAQUETS: &str = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
+
+/// Bedrock installé pour cet utilisateur, s'il l'est.
+#[cfg(windows)]
+fn installation() -> Option<Installation> {
     use winreg::enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER};
     // paquets de l'utilisateur (« Microsoft.MinecraftUWP_1.21.x_x64__8wekyb3d8bbwe »)
-    let depot = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(
-        r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages",
-    );
+    let depot = winreg::RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(DEPOT_PAQUETS)
+        .ok();
     let paquets: Vec<String> = depot
+        .as_ref()
         .map(|d| d.enum_keys().filter_map(Result::ok).collect())
         .unwrap_or_default();
     for famille in FAMILLES {
         let (nom, editeur) = famille.split_once('_').unwrap_or((famille, ""));
-        if paquets
+        let Some(paquet) = paquets
             .iter()
-            .any(|p| p.starts_with(&format!("{nom}_")) && p.ends_with(editeur))
-        {
-            return Some(famille);
-        }
+            .find(|p| p.starts_with(&format!("{nom}_")) && p.ends_with(editeur))
+        else {
+            continue;
+        };
+        // les sous-clés du paquet sont ses applications : « App » pour l'ancienne version (AppX),
+        // « Game » pour la version GDK (Xbox app). Un mauvais identifiant ouvrirait l'explorateur
+        // sur Documents.
+        let applications: Vec<String> = depot
+            .as_ref()
+            .and_then(|d| d.open_subkey(paquet).ok())
+            .map(|k| k.enum_keys().filter_map(Result::ok).collect())
+            .unwrap_or_default();
+        let app = choisir_application(&applications)
+            .map(str::to_string)
+            .or_else(|| application_du_menu_demarrer(famille));
+        return Some(match app {
+            Some(app) => Installation::Application(format!("{famille}!{app}")),
+            None => Installation::Protocole,
+        });
     }
     // sinon, le protocole `minecraft:` (enregistré par le jeu, quelle que soit sa forme)
     winreg::RegKey::predef(HKEY_CLASSES_ROOT)
         .open_subkey("minecraft")
         .is_ok()
-        .then_some(FAMILLES[0])
+        .then_some(Installation::Protocole)
+}
+
+/// L'identifiant d'application du jeu parmi les sous-clés de son paquet.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn choisir_application(applications: &[String]) -> Option<&str> {
+    ["Game", "App"]
+        .into_iter()
+        .find(|a| applications.iter().any(|x| x == a))
+        .or_else(|| {
+            applications
+                .iter()
+                .map(String::as_str)
+                .find(|a| a.chars().all(|c| c.is_ascii_alphanumeric() || c == '.'))
+        })
+}
+
+/// En secours : l'identifiant donné par le menu Démarrer (`Get-StartApps`), « famille!Xxx ».
+#[cfg(windows)]
+fn application_du_menu_demarrer(famille: &str) -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let sortie = std::process::Command::new("powershell.exe")
+        .args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            "Get-StartApps | ForEach-Object { $_.AppID }",
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&sortie.stdout)
+        .lines()
+        .map(str::trim)
+        .find_map(|l| l.strip_prefix(&format!("{famille}!")).map(str::to_string))
 }
 
 /// Bedrock est installé (pour cet utilisateur).
 #[cfg(windows)]
 pub fn installe() -> bool {
-    famille_installee().is_some()
+    installation().is_some()
 }
 
 /// Hors Windows, Bedrock n'existe pas en version PC.
@@ -71,18 +134,26 @@ pub fn installe() -> bool {
 /// Lance Bedrock (s'il est installé). Renvoie false s'il ne l'est pas.
 #[cfg(windows)]
 pub fn lancer() -> bool {
-    let Some(famille) = famille_installee() else {
+    let Some(installation) = installation() else {
         return false;
     };
     crate::systeme::system_info::avant_processus();
-    // l'identifiant d'application marche quel que soit le disque d'installation ; le protocole
-    // `minecraft:` en secours
-    let lance = std::process::Command::new("explorer.exe")
-        .arg(format!("shell:AppsFolder\\{famille}!App"))
-        .spawn()
-        .is_ok();
-    if !lance {
-        crate::systeme::system_info::ouvrir("minecraft:");
+    match installation {
+        // l'identifiant d'application marche quel que soit le disque d'installation
+        Installation::Application(aumid) => {
+            crate::systeme::journal::info(&format!("Bedrock : lancement de {aumid}"));
+            let lance = std::process::Command::new("explorer.exe")
+                .arg(format!("shell:AppsFolder\\{aumid}"))
+                .spawn()
+                .is_ok();
+            if !lance {
+                crate::systeme::system_info::ouvrir("minecraft:");
+            }
+        }
+        Installation::Protocole => {
+            crate::systeme::journal::info("Bedrock : lancement par le protocole minecraft:");
+            crate::systeme::system_info::ouvrir("minecraft:");
+        }
     }
     true
 }
@@ -95,6 +166,18 @@ pub fn lancer() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn identifiant_de_l_application() {
+        let v = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(super::choisir_application(&v(&["Game"])), Some("Game"));
+        assert_eq!(super::choisir_application(&v(&["App"])), Some("App"));
+        assert_eq!(
+            super::choisir_application(&v(&["Minecraft"])),
+            Some("Minecraft")
+        );
+        assert_eq!(super::choisir_application(&[]), None);
+    }
+
     #[test]
     fn hors_windows_rien() {
         if !super::PRISE_EN_CHARGE {
