@@ -373,6 +373,88 @@ component Scene3D inherits Rectangle {
         root.vise-pitch = true;
     }
 
+    // ── Sol en verre : une dalle de 3 × 3 carreaux sous les pieds, qui tourne et s'incline avec la
+    // caméra. Même projection orthographique que le rendu (studio.rs) : les pieds sont à la
+    // hauteur 0 du modèle, le centre de l'image à 16 ; `unite` pixels par unité.
+    property <float> cos-yaw: Math.cos(root.yaw * 1deg);
+    property <float> sin-yaw: Math.sin(root.yaw * 1deg);
+    property <float> cos-pitch: Math.cos(root.pitch * 1deg);
+    property <float> sin-pitch: Math.sin(root.pitch * 1deg);
+    property <float> u: root.unite / 1px;
+    /// demi-côté de la dalle, épaisseur (unités du modèle)
+    property <float> sol-l: 12;
+    property <float> sol-e: 1.6;
+    property <bool> sol-visible: SkinState.live-ready || SkinState.has-figure;
+    pure function sol-x(x: float, z: float) -> float {
+        return root.centre-x / 1px + root.u * (x * root.cos-yaw - z * root.sin-yaw);
+    }
+    // h : hauteur au-dessus du dessus de la dalle (négative : dessous)
+    pure function sol-y(x: float, z: float, h: float) -> float {
+        return root.centre-y / 1px + root.u * ((16 - h) * root.cos-pitch + root.sin-pitch * (x * root.sin-yaw + z * root.cos-yaw));
+    }
+    pure function sol-point(x: float, z: float, h: float) -> string {
+        return root.sol-x(x, z) + " " + root.sol-y(x, z, h);
+    }
+    pure function sol-face(h: float) -> string {
+        let l = root.sol-l;
+        return "M " + root.sol-point(-l, -l, h) + " L " + root.sol-point(l, -l, h) + " L " + root.sol-point(l, l, h) + " L " + root.sol-point(-l, l, h) + " Z";
+    }
+    pure function sol-segment(x1: float, z1: float, x2: float, z2: float, h: float) -> string {
+        return "M " + root.sol-point(x1, z1, h) + " L " + root.sol-point(x2, z2, h) + " ";
+    }
+    property <color> verre: Theme.accent;
+    property <color> arete: Theme.dark ? #FFFFFF : Theme.accent.darker(0.1);
+    sol := Rectangle {
+        visible: root.sol-visible && self.opacity > 0.01;
+        opacity: clamp(1 - (root.zoom - 1) * 1.2, 0, 1);
+        // dessous de la dalle : avec le dessus, il dessine l'épaisseur du verre
+        Path {
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            commands: root.sol-face(-root.sol-e);
+            fill: root.verre.with-alpha(Theme.dark ? 0.10 : 0.12);
+            stroke: root.arete.with-alpha(Theme.dark ? 0.22 : 0.30);
+            stroke-width: 1px;
+        }
+        // arêtes verticales aux quatre coins
+        Path {
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            commands: root.sol-segment(-root.sol-l, -root.sol-l, -root.sol-l, -root.sol-l, 0) + "L " + root.sol-point(-root.sol-l, -root.sol-l, -root.sol-e) + " "
+                + root.sol-segment(root.sol-l, -root.sol-l, root.sol-l, -root.sol-l, 0) + "L " + root.sol-point(root.sol-l, -root.sol-l, -root.sol-e) + " "
+                + root.sol-segment(root.sol-l, root.sol-l, root.sol-l, root.sol-l, 0) + "L " + root.sol-point(root.sol-l, root.sol-l, -root.sol-e) + " "
+                + root.sol-segment(-root.sol-l, root.sol-l, -root.sol-l, root.sol-l, 0) + "L " + root.sol-point(-root.sol-l, root.sol-l, -root.sol-e);
+            stroke: root.arete.with-alpha(Theme.dark ? 0.30 : 0.38);
+            stroke-width: 1px;
+        }
+        // dessus : verre teinté de la couleur principale, un reflet vers le haut
+        Path {
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            commands: root.sol-face(0);
+            fill: @linear-gradient(180deg, root.verre.with-alpha(Theme.dark ? 0.16 : 0.18) 0%, root.verre.with-alpha(Theme.dark ? 0.05 : 0.07) 100%);
+            stroke: root.arete.with-alpha(Theme.dark ? 0.55 : 0.6);
+            stroke-width: 1.5px;
+        }
+        // joints entre les carreaux
+        Path {
+            width: root.width;
+            height: root.height;
+            viewbox-width: root.width / 1px;
+            viewbox-height: root.height / 1px;
+            commands: root.sol-segment(-4, -root.sol-l, -4, root.sol-l, 0) + root.sol-segment(4, -root.sol-l, 4, root.sol-l, 0)
+                + root.sol-segment(-root.sol-l, -4, root.sol-l, -4, 0) + root.sol-segment(-root.sol-l, 4, root.sol-l, 4, 0);
+            stroke: root.arete.with-alpha(Theme.dark ? 0.16 : 0.22);
+            stroke-width: 1px;
+        }
+    }
+
     // ombre au sol
     Rectangle {
         opacity: clamp(1 - (root.zoom - 1) * 3, 0, 1);

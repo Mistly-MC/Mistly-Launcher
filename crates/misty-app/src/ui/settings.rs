@@ -456,12 +456,8 @@ pub fn installer(app: &Rc<App>) {
         reglages::modifier(|r| r.theme = mode);
         a.ui.global::<crate::Theme>().set_mode(mode);
     });
-    let a = app.clone();
-    st.on_accent_selected(move |i| {
-        let i = i.clamp(0, 5);
-        reglages::modifier(|r| r.accent = i as u8);
-        a.ui.global::<crate::Theme>().set_accent_choice(i);
-    });
+    // couleurs prédéfinies et roue
+    super::couleur::installer(app);
     let a = app.clone();
     st.on_blur_toggled(move |actif| {
         reglages::modifier(|r| r.flou = actif);

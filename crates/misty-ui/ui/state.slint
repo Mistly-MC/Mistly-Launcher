@@ -17,20 +17,6 @@ import { LangItem } from "widgets.slint";
 
 // ───────────────────────── Fenêtre ─────────────────────────
 
-/// Petit carré blanc qui flotte en fond.
-/// Nappe de brume du paysage (coordonnées en pixels de la scène 1600 × 440).
-export struct ScenePuff {
-    image: image,
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    layer: int,
-    period: duration,
-    phase: float,
-    opacity: float,
-}
-
 export global AppState {
     /// Le décor bouge-t-il ? Non quand la fenêtre n'a pas le focus, est réduite, ou qu'une partie
     /// tourne (posé par Rust) : sans animation continue, la fenêtre n'est plus redessinée à chaque
@@ -65,26 +51,12 @@ export global AppState {
     in property <bool> coins-carres;
     /// Premier affichage prêt (cache l'écran de chargement)
     in property <bool> ready;
-    /// Paysage du site (masques fournis par Rust)
-    in property <[image]> scene-ridges;
-    in property <image> scene-stars;
-    in property <image> scene-twinkle;
-    /// Écran de chargement (comme celui de Misty Client) : la scène nette, jamais floutée, et le
-    /// logo pixel (nuage + MISTY)
-    in property <[image]> loading-ridges;
-    in property <image> loading-stars;
-    in property <image> loading-twinkle;
+    /// Écran de chargement (comme celui de Misty Client) : le logo pixel (nuage + MISTY)
     in property <image> loading-logo;
     /// sous la barre de l'écran de chargement : « Launcher 0.4.6 · Windows x64 »
     in property <string> loading-detail;
     /// l'astuce de l'écran de chargement (0 à 3, tirée au lancement)
     in property <int> loading-tip;
-    in property <image> scene-moon;
-    in property <float> moon-x;
-    in property <float> moon-y;
-    in property <float> moon-size;
-    /// Nappes de brume, une liste par crête (même ordre que scene-ridges)
-    in property <[[ScenePuff]]> scene-puffs;
     /// Mise à jour en cours : fenêtre d'avancement
     in property <bool> updating;
     in property <string> update-title;
@@ -703,6 +675,23 @@ export global SettingsState {
     callback close();
     callback theme-selected(int);
     callback accent-selected(int);
+    /// Roue de couleur (couleur principale perso) : ouverte, son image, le point choisi
+    /// (-1..1 depuis le centre), la luminosité (0..1), la couleur sans luminosité, le code
+    in-out property <bool> wheel-open;
+    in property <image> wheel;
+    /// la même, en petit (pastille de la roue)
+    in property <image> wheel-icon;
+    in property <float> wheel-x;
+    in property <float> wheel-y;
+    in property <float> wheel-value: 1;
+    in property <color> wheel-pure;
+    in-out property <string> custom-hex;
+    /// clic ou glisser sur la roue (-1..1), sur la barre de luminosité (0..1)
+    callback wheel-picked(float, float);
+    callback wheel-value-picked(float);
+    /// fin du glisser : la couleur est enregistrée
+    callback wheel-done();
+    callback custom-hex-entered(string);
     callback blur-toggled(bool);
     callback seasonal-toggled(bool);
     in-out property <float> bg-visibility: 10;
@@ -780,6 +769,19 @@ export struct FriendCard {
     head: image,
     has-head: bool,
     online: bool,
+    /// messages pas encore lus de cet ami
+    unread: int,
+}
+
+/// Un message de la conversation avec un ami.
+export struct ChatMessage {
+    text: string,
+    /// écrit par le joueur de ce PC (à droite)
+    mine: bool,
+    /// heure (« 14:05 ») ou date et heure s'il n'est pas d'aujourd'hui
+    time: string,
+    /// premier d'une suite du même auteur (on n'y répète pas l'heure)
+    first: bool,
 }
 
 /// Une demande d'ami en attente : reçue (accepter, refuser) ou envoyée (annuler).
@@ -811,6 +813,24 @@ export global FriendsState {
     callback add();
     callback remove(string);
     callback refresh();
+
+    /// Colonne de gauche : 0 les amis, 1 les demandes
+    in-out property <int> tab;
+    /// Total des messages non lus (pastille de l'onglet Amis)
+    in property <int> unread-total;
+
+    /// Conversation avec l'ami choisi
+    in property <[ChatMessage]> messages;
+    /// false : pas de jeton Mistly (Mistly Client jamais lancé avec ce compte) : pas de messages
+    in property <bool> chat-ready;
+    in property <bool> chat-loading;
+    in property <bool> chat-sending;
+    /// Erreur du dernier envoi (vide : rien)
+    in-out property <string> chat-error;
+    in-out property <string> draft;
+    /// L'ami choisi change : sa conversation s'ouvre
+    callback open-chat(string);
+    callback send();
 }
 
 // ───────────────────────── Serveurs ─────────────────────────

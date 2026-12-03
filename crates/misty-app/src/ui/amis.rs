@@ -10,13 +10,16 @@
 //  Discord : https://discord.gg/rdQJUgvUh3
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
-//! Page Amis : la liste (ajout par pseudo, retrait), les têtes, et qui joue avec Misty Client.
+//! Page Amis : la liste (ajout par pseudo, retrait, synchronisée avec le site), les demandes, les
+//! têtes, qui joue avec Misty Client, et les messages privés.
 
 use super::{lancer, modele, page, App};
-use crate::{AppState, FriendCard, FriendRequest, FriendsState};
-use misty_core::social::amis::{self, Ajout, Ami, Demandes, Etat as EtatReseau};
+use crate::{AppState, ChatMessage, FriendCard, FriendRequest, FriendsState};
+use misty_core::social::amis::{
+    self, Ajout, Ami, Demandes, EnvoiChat, Etat as EtatReseau, MessageChat,
+};
 use misty_core::systeme::loc;
-use slint::{ComponentHandle, Image, SharedString};
+use slint::{ComponentHandle, Image, Model, SharedString};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
@@ -24,6 +27,10 @@ use std::time::Duration;
 /// Le site oublie un joueur après 3 minutes sans signe de vie : on redemande chaque minute tant que
 /// la page est ouverte.
 const RAFRAICHIR: Duration = Duration::from_secs(60);
+/// Conversation ouverte : les nouveaux messages sont demandés toutes les 4 secondes.
+const RAFRAICHIR_CHAT: Duration = Duration::from_secs(4);
+/// Deux messages du même auteur à moins de 5 minutes d'écart restent groupés (sans heure).
+const GROUPE: u64 = 5 * 60;
 
 #[derive(Default)]
 pub struct Etat {
@@ -37,6 +44,15 @@ pub struct Etat {
     minuterie: Option<slint::Timer>,
     /// efface le message du dernier ajout après quelques secondes
     effacer: slint::Timer,
+    /// UUID de l'ami dont la conversation est ouverte
+    chat: Option<String>,
+    /// messages de cette conversation (du plus ancien au plus récent)
+    fil: Vec<MessageChat>,
+    /// une demande de messages est en cours (pas deux à la fois)
+    chat_en_cours: bool,
+    /// UUID du compte de ce PC sur le réseau Mistly
+    moi: Option<String>,
+    minuterie_chat: Option<slint::Timer>,
 }
 
 fn s(app: &App) -> FriendsState<'_> {
@@ -72,6 +88,24 @@ pub fn installer(app: &Rc<App>) {
         lancer(async move { maj_en_ligne(&a).await });
     });
 
+    let a = app.clone();
+    st.on_open_chat(move |uuid| ouvrir_chat(&a, uuid.to_string()));
+    let a = app.clone();
+    st.on_send(move || {
+        let a = a.clone();
+        lancer(async move { envoyer_message(&a).await });
+    });
+
+    let faible = Rc::downgrade(app);
+    let chat = slint::Timer::default();
+    chat.start(slint::TimerMode::Repeated, RAFRAICHIR_CHAT, move || {
+        let Some(a) = faible.upgrade() else { return };
+        if a.ui.global::<AppState>().get_page() == page::AMIS && a.amis.borrow().chat.is_some() {
+            lancer(async move { charger_chat(&a).await });
+        }
+    });
+    app.amis.borrow_mut().minuterie_chat = Some(chat);
+
     let faible = Rc::downgrade(app);
     let minuterie = slint::Timer::default();
     minuterie.start(slint::TimerMode::Repeated, RAFRAICHIR, move || {
@@ -86,14 +120,26 @@ pub fn installer(app: &Rc<App>) {
 /// La page s'ouvre : la liste du disque, puis qui est en ligne.
 pub fn ouvrir(app: &Rc<App>) {
     message(app, "", false);
-    {
+    let precedent = {
         let mut etat = app.amis.borrow_mut();
         etat.amis = amis::lire();
         // les têtes qui n'ont pas pu venir sont redemandées
         let tetes: HashSet<String> = etat.tetes.keys().cloned().collect();
         etat.demandees.retain(|u| tetes.contains(u));
-    }
+        etat.moi = amis::moi();
+        // la conversation se recharge en entier (messages arrivés pendant l'absence)
+        etat.chat.take()
+    };
     afficher(app);
+    // la même conversation qu'avant, sinon le premier ami (si la liste a changé, la page
+    // rouvre elle-même celle de l'ami affiché)
+    let liste = s(app).get_list();
+    let uuid = precedent
+        .filter(|u| liste.iter().any(|c| c.uuid.as_str() == u))
+        .or_else(|| liste.row_data(0).map(|c| c.uuid.to_string()));
+    if let Some(uuid) = uuid {
+        ouvrir_chat(app, uuid);
+    }
     let a = app.clone();
     lancer(async move { maj_en_ligne(&a).await });
 }
@@ -112,9 +158,11 @@ fn afficher(app: &Rc<App>) {
                 head: tete.cloned().unwrap_or_default(),
                 has_head: tete.is_some(),
                 online: etat.en_ligne.contains(&a.uuid),
+                unread: non_lus(&etat, &a.uuid) as i32,
             }
         })
         .collect();
+    let non_lus_total: u32 = etat.amis.iter().map(|a| non_lus(&etat, &a.uuid)).sum();
     let a_charger: Vec<String> = etat
         .amis
         .iter()
@@ -162,9 +210,18 @@ fn afficher(app: &Rc<App>) {
     s(app).set_requests(modele(demandes));
     s(app).set_list(modele(cartes));
     s(app).set_online_count(nombre as i32);
+    s(app).set_unread_total(non_lus_total as i32);
     if !a_charger.is_empty() {
         charger_tetes(app, a_charger);
     }
+}
+
+/// Messages non lus de cet ami (0 pour la conversation ouverte : on les lit).
+fn non_lus(etat: &Etat, uuid: &str) -> u32 {
+    if etat.chat.as_deref() == Some(uuid) {
+        return 0;
+    }
+    etat.demandes.non_lus.get(uuid).copied().unwrap_or(0)
 }
 
 /// Les têtes manquantes, une par une : le service de sessions de Mojang répond 429 si on lui en
@@ -188,32 +245,17 @@ fn charger_tetes(app: &Rc<App>, uuids: Vec<String>) {
     });
 }
 
-/// Les demandes d'ami du site ; les amis confirmés qui manquent rejoignent la liste locale.
+/// Les demandes d'ami du site. Avec un jeton Mistly, la liste locale devient celle du site : un ami
+/// retiré ailleurs, ou une demande jamais acceptée, n'y reste pas.
 async fn maj_demandes(app: &Rc<App>) {
     match app.bg(async { amis::demandes().await }).await {
         Ok(Some(d)) => {
-            let locaux: HashSet<String> = app
-                .amis
-                .borrow()
-                .amis
-                .iter()
-                .map(|a| a.uuid.clone())
-                .collect();
-            let mut nouveaux = false;
-            for ami in d
-                .amis
-                .iter()
-                .filter(|a| !locaux.contains(&a.uuid) && !a.nom.is_empty())
-            {
-                amis::ajouter_ami(ami.clone());
-                nouveaux = true;
-            }
+            let liste = amis::synchroniser(&d.amis);
             let mut etat = app.amis.borrow_mut();
+            etat.amis = liste;
             etat.demandes = d;
-            if nouveaux {
-                etat.amis = amis::lire();
-            }
         }
+        // sans jeton : la liste locale reste telle quelle
         Ok(None) => app.amis.borrow_mut().demandes = Demandes::default(),
         // site injoignable : on garde ce qu'on savait
         Err(e) => eprintln!("Amis : demandes indisponibles ({e})"),
@@ -309,9 +351,19 @@ async fn ajouter(app: &Rc<App>) {
         Ok(Ajout::Ajoute(ami)) => {
             // une demande d'ami part aussi sur le site (sans jeton Mistly : liste locale seulement)
             let u = ami.uuid.clone();
-            let _ = app.bg(async move { amis::demander(&u).await }).await;
+            let demande = app.bg(async move { amis::demander(&u).await }).await;
             st.set_name(SharedString::new());
-            message(app, &loc::t("Amis_Ajoute").replace("{0}", &ami.nom), false);
+            if matches!(demande, Ok(true)) {
+                // il devient ami quand il accepte : en attendant, il est dans les demandes
+                message(
+                    app,
+                    &loc::t("Amis_DemandeEnvoyee").replace("{0}", &ami.nom),
+                    false,
+                );
+                st.set_tab(1);
+            } else {
+                message(app, &loc::t("Amis_Ajoute").replace("{0}", &ami.nom), false);
+            }
             app.amis.borrow_mut().amis = amis::lire();
             afficher(app);
             maj_en_ligne(app).await;
@@ -344,4 +396,154 @@ fn message(app: &Rc<App>, texte: &str, erreur: bool) {
                 s(&a).set_message(SharedString::new());
             }
         });
+}
+
+// ───────────────────────── Messages privés ─────────────────────────
+
+/// L'ami choisi change : sa conversation remplace l'autre.
+fn ouvrir_chat(app: &Rc<App>, uuid: String) {
+    if uuid.is_empty() {
+        return;
+    }
+    {
+        let mut etat = app.amis.borrow_mut();
+        if etat.chat.as_deref() == Some(uuid.as_str()) {
+            return;
+        }
+        etat.chat = Some(uuid);
+        etat.fil.clear();
+    }
+    let st = s(app);
+    st.set_messages(modele(Vec::new()));
+    st.set_draft(SharedString::new());
+    st.set_chat_error(SharedString::new());
+    st.set_chat_loading(true);
+    // sans jeton, pas de messages (le site dira la même chose)
+    st.set_chat_ready(st.get_status_known());
+    afficher(app);
+    let a = app.clone();
+    lancer(async move { charger_chat(&a).await });
+}
+
+/// Les nouveaux messages de la conversation ouverte.
+async fn charger_chat(app: &Rc<App>) {
+    let (uuid, apres) = {
+        let mut etat = app.amis.borrow_mut();
+        let Some(uuid) = etat.chat.clone() else {
+            return;
+        };
+        if etat.chat_en_cours {
+            return;
+        }
+        etat.chat_en_cours = true;
+        (uuid, etat.fil.last().map_or(0, |m| m.id))
+    };
+    let u = uuid.clone();
+    let resultat = app.bg(async move { amis::messages(&u, apres).await }).await;
+    let st = s(app);
+    let mut etat = app.amis.borrow_mut();
+    etat.chat_en_cours = false;
+    // une autre conversation a été ouverte entre-temps
+    if etat.chat.as_deref() != Some(uuid.as_str()) {
+        return;
+    }
+    st.set_chat_loading(false);
+    match resultat {
+        Ok(Some(nouveaux)) => {
+            st.set_chat_ready(true);
+            let dernier = etat.fil.last().map_or(0, |m| m.id);
+            let avant = etat.fil.len();
+            etat.fil
+                .extend(nouveaux.into_iter().filter(|m| m.id > dernier));
+            let lus = etat.demandes.non_lus.remove(&uuid).is_some();
+            let change = etat.fil.len() != avant || st.get_messages().row_count() != etat.fil.len();
+            drop(etat);
+            if change {
+                afficher_chat(app);
+            }
+            if lus {
+                afficher(app);
+            }
+        }
+        Ok(None) => st.set_chat_ready(false),
+        // site injoignable : on réessaie au prochain tour
+        Err(e) => eprintln!("Amis : messages indisponibles ({e})"),
+    }
+}
+
+fn afficher_chat(app: &Rc<App>) {
+    let etat = app.amis.borrow();
+    let aujourd_hui = chrono::Local::now().date_naive();
+    let bulles: Vec<ChatMessage> = etat
+        .fil
+        .iter()
+        .enumerate()
+        .map(|(i, m)| {
+            let precedent = i.checked_sub(1).and_then(|p| etat.fil.get(p));
+            let premier =
+                precedent.is_none_or(|p| p.de != m.de || m.date.saturating_sub(p.date) > GROUPE);
+            ChatMessage {
+                text: m.texte.as_str().into(),
+                mine: etat.moi.as_deref() == Some(m.de.as_str()),
+                time: heure(m.date, aujourd_hui).into(),
+                first: premier,
+            }
+        })
+        .collect();
+    drop(etat);
+    s(app).set_messages(modele(bulles));
+}
+
+/// « 14:05 » aujourd'hui, « 02/12 14:05 » avant.
+fn heure(date: u64, aujourd_hui: chrono::NaiveDate) -> String {
+    let Some(d) = chrono::DateTime::from_timestamp(date as i64, 0) else {
+        return String::new();
+    };
+    let d = d.with_timezone(&chrono::Local);
+    if d.date_naive() == aujourd_hui {
+        d.format("%H:%M").to_string()
+    } else {
+        d.format("%d/%m %H:%M").to_string()
+    }
+}
+
+async fn envoyer_message(app: &Rc<App>) {
+    let st = s(app);
+    let texte = st.get_draft().trim().to_string();
+    let Some(uuid) = app.amis.borrow().chat.clone() else {
+        return;
+    };
+    if texte.is_empty() || st.get_chat_sending() {
+        return;
+    }
+    if texte.chars().count() > amis::MAX_MESSAGE {
+        st.set_chat_error(
+            loc::t("Chat_TropLong")
+                .replace("{0}", &amis::MAX_MESSAGE.to_string())
+                .into(),
+        );
+        return;
+    }
+    st.set_chat_sending(true);
+    st.set_chat_error(SharedString::new());
+    let t = texte.clone();
+    let resultat = app
+        .bg(async move { amis::ecrire_message(&uuid, &t).await })
+        .await;
+    st.set_chat_sending(false);
+    match resultat {
+        Ok(EnvoiChat::Envoye) => {
+            // le joueur a pu écrire la suite pendant l'envoi : on n'efface que ce qui est parti
+            if st.get_draft().trim() == texte {
+                st.set_draft(SharedString::new());
+            }
+            charger_chat(app).await;
+        }
+        Ok(EnvoiChat::TropVite) => st.set_chat_error(loc::t("Chat_TropVite").into()),
+        Ok(EnvoiChat::Refuse) => {
+            st.set_chat_error(loc::t("Chat_Refuse").into());
+            maj_demandes(app).await;
+        }
+        Err(e) => st.set_chat_error(format!("{} ({e})", loc::t("Chat_Erreur")).into()),
+    }
 }

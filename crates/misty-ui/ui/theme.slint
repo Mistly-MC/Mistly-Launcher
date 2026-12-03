@@ -26,9 +26,17 @@ export global Theme {
     // ── Réglages d'apparence (pilotés par Rust, enregistrés dans data.txt) ──
     /// 0 brume (clair) · 1 nuit (sombre) · 2 comme Windows
     in-out property <int> mode: 0;
-    /// Couleur principale : 0 celle du thème, puis rose, vert, bleu, violet, orange (Apparence)
+    /// Couleur principale : 0 celle du thème, puis rose, vert, bleu, violet, orange, rouge, jaune,
+    /// cyan ; 255 celle de la roue (`accent-perso`) (Apparence)
     in-out property <int> accent-choice: 0;
-    out property <[color]> accents: [#00000000, #E5489C, #1FA971, #3B82F6, #8B5CF6, #F2711C];
+    out property <[color]> accents: [#00000000, #E5489C, #1FA971, #3B82F6, #8B5CF6, #F2711C, #E5484D, #E8B21E, #14B8C9];
+    /// Couleur choisie sur la roue
+    in-out property <color> accent-perso: #E5489C;
+    /// Une couleur principale remplace celle du thème
+    out property <bool> accent-choisi: accent-choice == 255 || (accent-choice > 0 && accent-choice < accents.length);
+    out property <color> accent-couleur: accent-choice == 255 ? accent-perso : accents[accent-choice];
+    /// Texte sur la couleur principale : noir sur une couleur claire (jaune…), blanc sinon
+    out property <color> on-accent: (accent-couleur.red * 0.299 + accent-couleur.green * 0.587 + accent-couleur.blue * 0.114) > 170 ? #14161B : #FFFFFF;
     /// Carrés flottants animés sur le fond
     /// Visibilité du paysage en bas de l'accueil (0 = caché, 10 = entier)
     in-out property <int> bg-visibility: 10;
@@ -63,8 +71,8 @@ export global Theme {
     out property <color> ink-2: halloween ? #A893BD : noel ? #93A0B4 : dark ? #8A8E98 : #55667D;
     out property <color> ink-3: halloween ? #9C88B1 : noel ? #8592A6 : dark ? #7C808A : #5F6F85;
     out property <color> ink-4: halloween ? #B9A6CD : noel ? #A9B5C6 : dark ? #A5A9B3 : #4E5E75;
-    out property <color> active: accent-choice > 0 && accent-choice < accents.length ? accents[accent-choice] : halloween ? #F07A2A : noel ? #E5484D : dark ? #F1F2F4 : #1C2335;
-    out property <color> on-active: accent-choice > 0 ? #FFFFFF : halloween ? #1A0E05 : noel ? #FFFFFF : dark ? #0A0B0E : #FFFFFF;
+    out property <color> active: accent-choisi ? accent-couleur : halloween ? #F07A2A : noel ? #E5484D : dark ? #F1F2F4 : #1C2335;
+    out property <color> on-active: accent-choisi ? on-accent : halloween ? #1A0E05 : noel ? #FFFFFF : dark ? #0A0B0E : #FFFFFF;
     out property <color> online: dark ? #4ADE80 : #16A34A;
     out property <color> online-text: dark ? #7FE3A6 : #15803D;
     out property <color> online-bg: dark ? #12241A : #DCFCE7;
@@ -98,7 +106,7 @@ export global Theme {
     out property <color> accent-soft: active.with-alpha(0.10);
     out property <color> fill: active;
     // survol de JOUER : la couleur d'accent choisie un peu plus claire (le texte reste lisible)
-    out property <color> fill-hover: accent-choice > 0 && accent-choice < accents.length ? accents[accent-choice].brighter(0.15) : halloween ? #FF8F45 : noel ? #EE5E63 : dark ? #FFFFFF : #2A3347;
+    out property <color> fill-hover: accent-choisi ? accent-couleur.brighter(0.15) : halloween ? #FF8F45 : noel ? #EE5E63 : dark ? #FFFFFF : #2A3347;
     out property <color> on-fill: on-active;
     out property <color> lip: bg;
     out property <color> fill-lip: border-strong;

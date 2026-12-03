@@ -86,6 +86,9 @@ minisign = "0.10"
 # (Slint, le rendu et les images sont compilés optimisés une fois pour toutes).
 [profile.dev]
 opt-level = 1
+# Numéros de ligne seulement (les traces d'erreur restent lisibles) : moins de données de
+# débogage à écrire et à lier, la compilation incrémentale du launcher est plus rapide
+debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 3
