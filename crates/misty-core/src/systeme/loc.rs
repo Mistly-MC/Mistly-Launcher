@@ -29,6 +29,15 @@ const LANGUES: &[(&str, &str)] = &[
     ("ru", include_str!("../../lang/ru.json")),
     ("it", include_str!("../../lang/it.json")),
     ("pt", include_str!("../../lang/pt.json")),
+    ("de", include_str!("../../lang/de.json")),
+    ("nl", include_str!("../../lang/nl.json")),
+    ("pl", include_str!("../../lang/pl.json")),
+    ("tr", include_str!("../../lang/tr.json")),
+    ("uk", include_str!("../../lang/uk.json")),
+    ("ko", include_str!("../../lang/ko.json")),
+    ("id", include_str!("../../lang/id.json")),
+    ("zh", include_str!("../../lang/zh.json")),
+    ("ja", include_str!("../../lang/ja.json")),
 ];
 
 #[derive(Clone)]

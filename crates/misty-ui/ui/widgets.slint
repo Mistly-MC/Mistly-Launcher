@@ -1200,3 +1200,118 @@ export component Lune inherits Rectangle {
         background: self.cratere ? #C3C8D2 : self.d > 5.4 && self.px + self.py > 14 ? #D4D8E0 : #ECEFF4;
     }
 }
+
+/// Une bande d'`ImageArrondie` : l'image et ses voiles, vus à travers un rectangle découpé.
+component BandeImage inherits Rectangle {
+    in property <image> source;
+    in property <ImageFit> ajustement;
+    in property <ImageRendering> rendu;
+    in property <length> img-x;
+    in property <length> img-y;
+    in property <length> img-w;
+    in property <length> img-h;
+    in property <length> plein-w;
+    in property <length> plein-h;
+    in property <brush> voile;
+    in property <brush> degrade;
+    clip: true;
+    Image {
+        x: root.img-x - root.x;
+        y: root.img-y - root.y;
+        width: root.img-w;
+        height: root.img-h;
+        source: root.source;
+        image-fit: root.ajustement;
+        image-rendering: root.rendu;
+    }
+    Rectangle {
+        x: -root.x;
+        y: -root.y;
+        width: root.plein-w;
+        height: root.plein-h;
+        background: root.voile;
+    }
+    Rectangle {
+        x: -root.x;
+        y: -root.y;
+        width: root.plein-w;
+        height: root.plein-h;
+        background: root.degrade;
+    }
+}
+
+/// Image aux coins arrondis. Le rendu logiciel découpe `clip: true` en rectangle, sans les coins
+/// (l'image et les dégradés en dépassaient) : l'image est donc dessinée par bandes d'un pixel dont
+/// la largeur suit l'arrondi, plus une grande bande au milieu. `voile` (une couleur, pour assombrir)
+/// et `degrade` sont dessinés par-dessus, arrondis de la même façon. `img-*` place l'image dans le
+/// cadre (par défaut : tout le cadre).
+export component ImageArrondie inherits Rectangle {
+    in property <image> source;
+    in property <length> rayon: 14px;
+    in property <ImageFit> ajustement: fill;
+    in property <ImageRendering> rendu: pixelated;
+    in property <length> img-x: 0px;
+    in property <length> img-y: 0px;
+    in property <length> img-w: self.width;
+    in property <length> img-h: self.height;
+    in property <brush> voile: transparent;
+    in property <brush> degrade: transparent;
+    property <float> r: min(root.rayon, root.width / 2, root.height / 2) / 1phx;
+    property <int> n: Math.ceil(root.r);
+    // retrait du bord pour la bande i (en pixels physiques) : le cercle pris au milieu de la bande
+    pure function retrait(i: int) -> length {
+        let d = root.r - i - 0.5;
+        return Math.round(root.r - Math.sqrt(Math.max(0, root.r * root.r - d * d))) * 1phx;
+    }
+    for i in root.n: BandeImage {
+        x: root.retrait(i);
+        y: i * 1phx;
+        width: root.width - 2 * self.x;
+        height: 1phx;
+        source: root.source;
+        ajustement: root.ajustement;
+        rendu: root.rendu;
+        img-x: root.img-x;
+        img-y: root.img-y;
+        img-w: root.img-w;
+        img-h: root.img-h;
+        plein-w: root.width;
+        plein-h: root.height;
+        voile: root.voile;
+        degrade: root.degrade;
+    }
+    BandeImage {
+        x: 0;
+        y: root.n * 1phx;
+        width: root.width;
+        height: root.height - 2 * root.n * 1phx;
+        source: root.source;
+        ajustement: root.ajustement;
+        rendu: root.rendu;
+        img-x: root.img-x;
+        img-y: root.img-y;
+        img-w: root.img-w;
+        img-h: root.img-h;
+        plein-w: root.width;
+        plein-h: root.height;
+        voile: root.voile;
+        degrade: root.degrade;
+    }
+    for i in root.n: BandeImage {
+        x: root.retrait(i);
+        y: root.height - (i + 1) * 1phx;
+        width: root.width - 2 * self.x;
+        height: 1phx;
+        source: root.source;
+        ajustement: root.ajustement;
+        rendu: root.rendu;
+        img-x: root.img-x;
+        img-y: root.img-y;
+        img-w: root.img-w;
+        img-h: root.img-h;
+        plein-w: root.width;
+        plein-h: root.height;
+        voile: root.voile;
+        degrade: root.degrade;
+    }
+}

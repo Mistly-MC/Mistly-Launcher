@@ -6,10 +6,11 @@
 - Friends: a Friends / Requests switch at the top of the list; requests you receive and send have their own tab
 - Friends: your list follows the Mistly server, so someone who removed you or never accepted no longer shows up as a friend
 - Friends: private messages with your friends, in a chat next to their profile, with unread counts in the list
-- Wardrobe: the character stands on a glass floor in Mistly's colour, which turns and tilts with the camera
 - Appearance: more main colours (red, yellow, cyan), and a colour wheel to pick any colour (or type its hex code)
 - Mods and modpacks: the Client, Server and Client & server labels are coloured (blue, orange, green)
 - Lighter on the processor: the home decor stops animating on the other pages, and the unused background landscape is no longer generated at start-up
+- New languages: German, Dutch, Polish, Turkish, Ukrainian, Korean, Indonesian, Chinese (Simplified) and Japanese, with their flags
+- Choose a version: the Mistly Client pictures have rounded corners and no longer spill out of their card
 
 ## 0.5.1
 ### Launcher
