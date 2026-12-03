@@ -16,7 +16,7 @@
 
 import { Theme, Tr, Assets } from "theme.slint";
 import { HomeState, VersionItem, ProfileItem, VersionGroup, HorizonBuild, MistyFamily } from "state.slint";
-import { Icon, PixelLabel, BodyText, GlassInput, MButton, OutlinedText, IconButton, BoutonRond, IconeNuit } from "widgets.slint";
+import { Icon, PixelLabel, BodyText, GlassInput, MButton, OutlinedText, IconButton, BoutonRond, IconeNuit, ImageArrondie } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
 /// Pastille de filtre (type, loader, onglet).
@@ -92,12 +92,10 @@ component LigneGroupe inherits Rectangle {
             border-radius: 13px;
             clip: true;
             background: Theme.control;
-            Image {
-                width: parent.width;
-                height: parent.height;
+            ImageArrondie {
+                rayon: 13px;
                 source: root.g.art;
-                image-fit: cover;
-                image-rendering: pixelated;
+                ajustement: cover;
             }
         }
         Text {
@@ -252,18 +250,15 @@ component CarteFamille inherits Rectangle {
     animate border-color { duration: Theme.normal; }
     transform-scale: zone.pressed ? 0.99 : 1;
     animate transform-scale { duration: 160ms; easing: ease-out; }
-    Image {
-        width: parent.width;
-        height: max(parent.height, parent.width * 90 / 160);
-        y: min(0px, parent.height - self.height * 70 / 90);
+    // l'image à moitié transparente sur le fond #0F1115 : le voile de ce fond fait pareil
+    ImageArrondie {
+        rayon: 20px;
+        img-h: max(self.height, self.width * 90 / 160);
+        img-y: min(0px, self.height - self.img-h * 70 / 90);
         source: root.f.art;
-        image-fit: fill;
-        image-rendering: pixelated;
-        opacity: root.f.selected || zone.has-hover ? 0.75 : 0.5;
-        animate opacity { duration: Theme.normal; }
-    }
-    Rectangle {
-        background: @linear-gradient(90deg, #07090CF2 0%, #07090CB0 45%, #07090C40 100%);
+        voile: #0F1115.with-alpha(root.f.selected || zone.has-hover ? 0.25 : 0.5);
+        animate voile { duration: Theme.normal; }
+        degrade: @linear-gradient(90deg, #07090CF2 0%, #07090CB0 45%, #07090C40 100%);
     }
     zone := TouchArea {
         mouse-cursor: pointer;
@@ -366,19 +361,13 @@ component PanneauMisty inherits HorizontalLayout {
                 height: 200px;
                 border-radius: 14px;
                 clip: true;
-                background: @linear-gradient(135deg, #111317 0%, #24262B 55%, #3A3D44 100%);
-                Image {
-                    x: 0;
-                    width: parent.width;
-                    height: max(parent.height, parent.width * 90 / 160);
-                    y: min(0px, parent.height - self.height * 82 / 90);
+                ImageArrondie {
+                    img-h: max(self.height, self.width * 90 / 160);
+                    img-y: min(0px, self.height - self.img-h * 82 / 90);
                     source: HomeState.misty-art;
-                    image-fit: fill;
-                    image-rendering: pixelated;
-                    opacity: 0.5;
-                }
-                Rectangle {
-                    background: @linear-gradient(0deg, #07090CE6 0%, #07090C80 55%, #07090C00 100%);
+                    // l'image à moitié transparente sur ce dégradé
+                    voile: @linear-gradient(135deg, #11131780 0%, #24262B80 55%, #3A3D4480 100%);
+                    degrade: @linear-gradient(0deg, #07090CE6 0%, #07090C80 55%, #07090C00 100%);
                 }
                 Image {
                     width: 64px;
@@ -556,18 +545,12 @@ component PanneauHorizon inherits HorizontalLayout {
                 height: 200px;
                 border-radius: 14px;
                 clip: true;
-                Image {
-                    // comme les mises à jour : le bas visible s'arrête juste sous le sol
-                    x: 0;
-                    width: parent.width;
-                    height: max(parent.height, parent.width * 90 / 160);
-                    y: min(0px, parent.height - self.height * 82 / 90);
+                // comme les mises à jour : le bas visible s'arrête juste sous le sol
+                ImageArrondie {
+                    img-h: max(self.height, self.width * 90 / 160);
+                    img-y: min(0px, self.height - self.img-h * 82 / 90);
                     source: HomeState.horizon-art;
-                    image-fit: fill;
-                    image-rendering: pixelated;
-                }
-                Rectangle {
-                    background: @linear-gradient(0deg, #120A1CE6 0%, #120A1C80 55%, #120A1C00 100%);
+                    degrade: @linear-gradient(0deg, #120A1CE6 0%, #120A1C80 55%, #120A1C00 100%);
                 }
                 VerticalLayout {
                     padding: 14px;
@@ -785,17 +768,11 @@ export component VersionPicker inherits Rectangle {
                             height: 120px;
                             border-radius: 14px;
                             clip: true;
-                            Image {
-                                x: 0;
-                                width: parent.width;
-                                height: max(parent.height, parent.width * 90 / 160);
-                                y: min(0px, parent.height - self.height * 82 / 90);
+                            ImageArrondie {
+                                img-h: max(self.height, self.width * 90 / 160);
+                                img-y: min(0px, self.height - self.img-h * 82 / 90);
                                 source: root.groupe.art;
-                                image-fit: fill;
-                                image-rendering: pixelated;
-                            }
-                            Rectangle {
-                                background: @linear-gradient(0deg, #07090CD9 0%, #07090C00 70%);
+                                degrade: @linear-gradient(0deg, #07090CD9 0%, #07090C00 70%);
                             }
                             VerticalLayout {
                                 padding: 12px;

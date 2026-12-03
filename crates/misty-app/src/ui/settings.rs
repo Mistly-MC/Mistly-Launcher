@@ -686,6 +686,15 @@ pub fn nom_anglais(code: &str) -> &'static str {
         "it" => "Italian",
         "ru" => "Russian",
         "pt" => "Portuguese",
+        "de" => "German",
+        "nl" => "Dutch",
+        "pl" => "Polish",
+        "tr" => "Turkish",
+        "uk" => "Ukrainian",
+        "ko" => "Korean",
+        "id" => "Indonesian",
+        "zh" => "Chinese",
+        "ja" => "Japanese",
         _ => "",
     }
 }
@@ -699,6 +708,15 @@ pub fn drapeau(pays: &str) -> slint::Image {
         "ru" => include_bytes!("../../assets/flags/ru.png"),
         "it" => include_bytes!("../../assets/flags/it.png"),
         "pt" => include_bytes!("../../assets/flags/pt.png"),
+        "de" => include_bytes!("../../assets/flags/de.png"),
+        "nl" => include_bytes!("../../assets/flags/nl.png"),
+        "pl" => include_bytes!("../../assets/flags/pl.png"),
+        "tr" => include_bytes!("../../assets/flags/tr.png"),
+        "ua" => include_bytes!("../../assets/flags/ua.png"),
+        "kr" => include_bytes!("../../assets/flags/kr.png"),
+        "id" => include_bytes!("../../assets/flags/id.png"),
+        "cn" => include_bytes!("../../assets/flags/cn.png"),
+        "jp" => include_bytes!("../../assets/flags/jp.png"),
         _ => &[],
     };
     super::images::decoder(octets, 0)
