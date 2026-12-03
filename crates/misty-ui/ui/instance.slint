@@ -46,23 +46,19 @@ component CaseMisty inherits Rectangle {
             Rectangle {
                 width: 18px;
                 height: 18px;
-                border-radius: 8px;
+                border-radius: 6px;
                 border-width: 1.5px;
-                border-color: InstanceState.misty-on ? Theme.accent : Theme.navy2;
-                background: InstanceState.misty-on ? Theme.accent : transparent;
+                // comme les cases de sélection : coche lisible sur la couleur principale (l'accent
+                // est blanc dans le thème sombre : une coche blanche y disparaissait)
+                border-color: InstanceState.misty-on ? Theme.active : touch.has-hover ? Theme.ink-3 : Theme.border-strong;
+                background: InstanceState.misty-on ? Theme.active : transparent;
                 animate background, border-color { duration: Theme.normal; }
-                if InstanceState.misty-on: Icon {
-                    text: "\u{E73E}";
-                    font-size: 11px;
-                    color: white;
-                }
+                if InstanceState.misty-on: IconeNuit { nom: "check"; taille: 11px; couleur: Theme.on-active; }
             }
         }
-        Icon {
-            text: "\u{E753}";
-            font-size: 13px;
-            color: Theme.accent;
-            vertical-alignment: center;
+        VerticalLayout {
+            alignment: center;
+            IconeNuit { nom: "nuage"; taille: 14px; couleur: Theme.accent; }
         }
         Text {
             text: Tr.t("Instance_MistyClient");

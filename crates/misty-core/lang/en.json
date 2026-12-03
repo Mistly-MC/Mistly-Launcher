@@ -755,7 +755,7 @@
   "Amis_Demandes_Aucune": "No pending requests",
   "Amis_Demandes_Aucune_Texte": "Requests you receive and send show up here.",
   "Chat_Indisponible": "Messages unavailable",
-  "Chat_Indisponible_Texte": "Launch Mistly Client once with this account to chat with your friends.",
+  "Chat_Indisponible_Texte": "Can't reach the Mistly network right now. Try again in a moment.",
   "Chat_Vide": "Start the conversation",
   "Chat_Vide_Texte": "Private messages are kept for 30 days.",
   "Chat_Ecrire": "Write a message…",
@@ -765,7 +765,7 @@
   "Chat_Erreur": "Couldn't reach the Mistly server",
   "Amis_JoueMisty": "Playing with Mistly Client",
   "Amis_Inconnu": "Status unknown",
-  "Amis_SansStatut": "To see who is online, play once with Mistly Client and a Microsoft account: Mistly remembers your sign-in to the Mistly network.",
+  "Amis_SansStatut": "Can't reach the Mistly network right now: Mistly will try again by itself.",
   "Amis_PersonneEnLigne": "Nobody online",
   "Amis_PersonneEnLigne_Texte": "None of your friends is playing with Mistly Client right now.",
   "Amis_Retirer": "Remove from friends",
@@ -1043,5 +1043,9 @@
   "ArrierePlan_Ouvrir": "Open Mistly",
   "ArrierePlan_Quitter": "Quit Mistly",
   "Param_ArrierePlan": "Keep running when closed",
-  "Param_ArrierePlan_Texte": "Closing the window leaves Mistly in the notification area, so the game's console and the Discord status keep going."
+  "Param_ArrierePlan_Texte": "Closing the window leaves Mistly in the notification area, so the game's console and the Discord status keep going.",
+  "Amis_DansLauncher": "In the launcher · {0}",
+  "Amis_Premium_Titre": "Friends need a Microsoft account",
+  "Amis_Premium_Texte": "To keep friends and messages safe, the Mistly network checks your account with Mojang. Sign in with Microsoft to add friends, chat and see what they're up to.",
+  "Discord_Decouvrir": "Browsing Discover"
 }

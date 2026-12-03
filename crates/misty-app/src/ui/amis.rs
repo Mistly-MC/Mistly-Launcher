@@ -16,7 +16,7 @@
 use super::{lancer, modele, page, App};
 use crate::{AppState, ChatMessage, FriendCard, FriendRequest, FriendsState};
 use misty_core::social::amis::{
-    self, Ajout, Ami, Demandes, EnvoiChat, Etat as EtatReseau, MessageChat,
+    self, Activite, Ajout, Ami, Demandes, EnvoiChat, Etat as EtatReseau, MessageChat,
 };
 use misty_core::systeme::loc;
 use slint::{ComponentHandle, Image, Model, SharedString};
@@ -37,7 +37,7 @@ pub struct Etat {
     amis: Vec<Ami>,
     /// demandes d'ami du site (vide sans jeton Mistly)
     demandes: Demandes,
-    en_ligne: HashSet<String>,
+    en_ligne: HashMap<String, Activite>,
     tetes: HashMap<String, Image>,
     /// têtes déjà demandées (une fois par lancement)
     demandees: HashSet<String>,
@@ -88,6 +88,8 @@ pub fn installer(app: &Rc<App>) {
         lancer(async move { maj_en_ligne(&a).await });
     });
 
+    let a = app.clone();
+    st.on_sign_in(move || a.ui.global::<AppState>().invoke_choose_premium());
     let a = app.clone();
     st.on_open_chat(move |uuid| ouvrir_chat(&a, uuid.to_string()));
     let a = app.clone();
@@ -147,7 +149,7 @@ pub fn ouvrir(app: &Rc<App>) {
 fn afficher(app: &Rc<App>) {
     let etat = app.amis.borrow();
     let mut liste: Vec<&Ami> = etat.amis.iter().collect();
-    liste.sort_by_key(|a| (!etat.en_ligne.contains(&a.uuid), a.nom.to_lowercase()));
+    liste.sort_by_key(|a| (!etat.en_ligne.contains_key(&a.uuid), a.nom.to_lowercase()));
     let cartes: Vec<FriendCard> = liste
         .iter()
         .map(|a| {
@@ -157,7 +159,13 @@ fn afficher(app: &Rc<App>) {
                 name: a.nom.as_str().into(),
                 head: tete.cloned().unwrap_or_default(),
                 has_head: tete.is_some(),
-                online: etat.en_ligne.contains(&a.uuid),
+                online: etat.en_ligne.contains_key(&a.uuid),
+                activity: etat
+                    .en_ligne
+                    .get(&a.uuid)
+                    .map(|act| activite(*act))
+                    .unwrap_or_default()
+                    .into(),
                 unread: non_lus(&etat, &a.uuid) as i32,
             }
         })
@@ -172,7 +180,7 @@ fn afficher(app: &Rc<App>) {
     let nombre = etat
         .amis
         .iter()
-        .filter(|a| etat.en_ligne.contains(&a.uuid))
+        .filter(|a| etat.en_ligne.contains_key(&a.uuid))
         .count();
     let demandes: Vec<FriendRequest> = etat
         .demandes
@@ -213,6 +221,14 @@ fn afficher(app: &Rc<App>) {
     s(app).set_unread_total(non_lus_total as i32);
     if !a_charger.is_empty() {
         charger_tetes(app, a_charger);
+    }
+}
+
+/// « Joue avec Mistly Client », ou « Dans le launcher · Serveurs ».
+fn activite(a: Activite) -> String {
+    match a {
+        Activite::Jeu => loc::t("Amis_JoueMisty"),
+        Activite::Launcher(page) => loc::t("Amis_DansLauncher").replace("{0}", &loc::t(page.cle())),
     }
 }
 

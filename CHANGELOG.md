@@ -11,6 +11,11 @@
 - Lighter on the processor: the home decor stops animating on the other pages, and the unused background landscape is no longer generated at start-up
 - New languages: German, Dutch, Polish, Turkish, Ukrainian, Korean, Indonesian, Chinese (Simplified) and Japanese, with their flags
 - Choose a version: the Mistly Client pictures have rounded corners and no longer spill out of their card
+- Friends are for Microsoft accounts only: with an offline account, the Friends page offers to sign in
+- Friends work straight from the launcher: no need to start Mistly Client once to add friends, chat or see who is online
+- Friends see which launcher page you are on (Servers, Profiles, Skin, Settings…), and Discord shows Discover too
+- Profiles: the Mistly Client tick is visible again (it was white on white)
+- A modpack on Forge, NeoForge or Quilt no longer deletes Mistly Client: it is turned off in the profile's mods, and comes back on Fabric
 
 ## 0.5.1
 ### Launcher

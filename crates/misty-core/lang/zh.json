@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "没有待处理的请求",
   "Amis_Demandes_Aucune_Texte": "你收到和发送的请求会显示在这里。",
   "Chat_Indisponible": "消息不可用",
-  "Chat_Indisponible_Texte": "用此账户启动一次 Mistly Client 即可与好友聊天。",
+  "Chat_Indisponible_Texte": "暂时无法连接 Mistly 网络。请稍后再试。",
   "Chat_Vide": "开始对话",
   "Chat_Vide_Texte": "私信会保存 30 天。",
   "Chat_Ecrire": "输入消息…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "无法连接 Mistly 服务器",
   "Amis_JoueMisty": "正在使用 Mistly Client 游戏",
   "Amis_Inconnu": "状态未知",
-  "Amis_SansStatut": "要查看谁在线，请用 Mistly Client 和 Microsoft 账户玩一次：Mistly 会记住你的 Mistly 网络登录。",
+  "Amis_SansStatut": "暂时无法连接 Mistly 网络：Mistly 会自动重试。",
   "Amis_PersonneEnLigne": "没有人在线",
   "Amis_PersonneEnLigne_Texte": "目前没有好友在使用 Mistly Client 游戏。",
   "Amis_Retirer": "删除好友",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "打开 Mistly",
   "ArrierePlan_Quitter": "退出 Mistly",
   "Param_ArrierePlan": "关闭后继续运行",
-  "Param_ArrierePlan_Texte": "关闭窗口后 Mistly 会留在通知区域，游戏控制台和 Discord 状态保持运行。"
+  "Param_ArrierePlan_Texte": "关闭窗口后 Mistly 会留在通知区域，游戏控制台和 Discord 状态保持运行。",
+  "Amis_DansLauncher": "在启动器中 · {0}",
+  "Amis_Premium_Titre": "好友功能需要 Microsoft 账户",
+  "Amis_Premium_Texte": "为保护好友和消息，Mistly 网络会通过 Mojang 验证你的账户。使用 Microsoft 登录即可添加好友、聊天并查看他们在做什么。",
+  "Discord_Decouvrir": "正在浏览“发现”"
 }

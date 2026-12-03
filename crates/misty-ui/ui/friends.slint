@@ -284,7 +284,7 @@ component LigneAmi inherits Rectangle {
                 overflow: elide;
             }
             Text {
-                text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_JoueMisty") : Tr.t("Amis_HorsLigne");
+                text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? root.ami.activity : Tr.t("Amis_HorsLigne");
                 font-family: Theme.sans-font;
                 font-size: 12px;
                 color: FriendsState.status-known && root.ami.online ? Theme.online-text : Theme.ink-3;
@@ -306,7 +306,67 @@ export component FriendsPage inherits Rectangle {
     // l'ami affiché change (clic, liste rechargée) : sa conversation s'ouvre
     changed ami => { FriendsState.open-chat(root.ami.uuid); }
 
-    HorizontalLayout {
+    // compte hors ligne : pas d'amis (le réseau Mistly a besoin d'un compte Microsoft)
+    if !FriendsState.premium: VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: min(460px, root.width - 40px);
+                height: carte.preferred-height;
+                border-radius: 24px;
+                background: Theme.surface;
+                border-width: 1.5px;
+                border-color: Theme.border-strong;
+                carte := VerticalLayout {
+                    padding: 32px;
+                    spacing: 14px;
+                    HorizontalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 56px;
+                            height: 56px;
+                            border-radius: 28px;
+                            background: Theme.control;
+                            IconeNuit { nom: "amis"; taille: 24px; couleur: Theme.ink-2; }
+                        }
+                    }
+                    Text {
+                        text: Tr.t("Amis_Premium_Titre");
+                        font-family: Theme.sans-font;
+                        font-size: 22px;
+                        font-weight: 600;
+                        color: Theme.ink-strong;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: Tr.t("Amis_Premium_Texte");
+                        font-family: Theme.sans-font;
+                        font-size: 13.5px;
+                        color: Theme.ink-3;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        padding-top: 6px;
+                        MButton {
+                            text: Tr.t("Choix_Premium_Bouton");
+                            kind: 1;
+                            clicked => { FriendsState.sign-in(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if FriendsState.premium: HorizontalLayout {
+        width: parent.width;
+        height: parent.height;
         spacing: 20px;
         // ═══ À gauche : titre, ajout, onglets Amis / Demandes ═══
         VerticalLayout {
@@ -563,7 +623,7 @@ export component FriendsPage inherits Rectangle {
                             overflow: elide;
                         }
                         Text {
-                            text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_JoueMisty") : Tr.t("Amis_HorsLigne");
+                            text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? root.ami.activity : Tr.t("Amis_HorsLigne");
                             font-family: Theme.sans-font;
                             font-size: 13px;
                             color: FriendsState.status-known && root.ami.online ? Theme.online-text : Theme.ink-3;

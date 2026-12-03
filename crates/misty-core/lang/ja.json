@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "保留中のリクエストはありません",
   "Amis_Demandes_Aucune_Texte": "受け取ったリクエストと送ったリクエストがここに表示されます。",
   "Chat_Indisponible": "メッセージは利用できません",
-  "Chat_Indisponible_Texte": "フレンドとチャットするには、このアカウントで Mistly Client を一度起動してください。",
+  "Chat_Indisponible_Texte": "現在 Mistly ネットワークに接続できません。しばらくしてからもう一度お試しください。",
   "Chat_Vide": "会話を始めましょう",
   "Chat_Vide_Texte": "プライベートメッセージは30日間保存されます。",
   "Chat_Ecrire": "メッセージを書く…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Mistly サーバーに接続できませんでした",
   "Amis_JoueMisty": "Mistly Client でプレイ中",
   "Amis_Inconnu": "状態不明",
-  "Amis_SansStatut": "誰がオンラインか見るには、Mistly Client と Microsoft アカウントで一度プレイしてください：Mistly が Mistly ネットワークのログインを記憶します。",
+  "Amis_SansStatut": "現在 Mistly ネットワークに接続できません：Mistly が自動で再試行します。",
   "Amis_PersonneEnLigne": "誰もオンラインではありません",
   "Amis_PersonneEnLigne_Texte": "今 Mistly Client でプレイしているフレンドはいません。",
   "Amis_Retirer": "フレンドから削除",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Mistly を開く",
   "ArrierePlan_Quitter": "Mistly を終了",
   "Param_ArrierePlan": "閉じても実行し続ける",
-  "Param_ArrierePlan_Texte": "ウィンドウを閉じても Mistly が通知領域に残り、ゲームコンソールと Discord ステータスが動き続けます。"
+  "Param_ArrierePlan_Texte": "ウィンドウを閉じても Mistly が通知領域に残り、ゲームコンソールと Discord ステータスが動き続けます。",
+  "Amis_DansLauncher": "ランチャー内 · {0}",
+  "Amis_Premium_Titre": "フレンド機能には Microsoft アカウントが必要です",
+  "Amis_Premium_Texte": "フレンドとメッセージを守るため、Mistly ネットワークは Mojang でアカウントを確認します。Microsoft でサインインすると、フレンドの追加、チャット、フレンドの様子の確認ができます。",
+  "Discord_Decouvrir": "「見つける」を閲覧中"
 }

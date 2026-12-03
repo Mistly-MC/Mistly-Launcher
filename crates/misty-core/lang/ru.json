@@ -755,7 +755,7 @@
   "Amis_Demandes_Aucune": "Нет заявок",
   "Amis_Demandes_Aucune_Texte": "Здесь появляются полученные и отправленные заявки.",
   "Chat_Indisponible": "Сообщения недоступны",
-  "Chat_Indisponible_Texte": "Запустите Mistly Client один раз с этим аккаунтом, чтобы переписываться с друзьями.",
+  "Chat_Indisponible_Texte": "Сеть Mistly сейчас недоступна. Попробуйте ещё раз чуть позже.",
   "Chat_Vide": "Начните разговор",
   "Chat_Vide_Texte": "Личные сообщения хранятся 30 дней.",
   "Chat_Ecrire": "Напишите сообщение…",
@@ -765,7 +765,7 @@
   "Chat_Erreur": "Не удалось связаться с сервером Mistly",
   "Amis_JoueMisty": "Играет с Mistly Client",
   "Amis_Inconnu": "Статус неизвестен",
-  "Amis_SansStatut": "Чтобы видеть, кто в сети, сыграйте один раз с Mistly Client и аккаунтом Microsoft: Mistly запомнит вход в сеть Mistly.",
+  "Amis_SansStatut": "Сеть Mistly сейчас недоступна: Mistly попробует снова сам.",
   "Amis_PersonneEnLigne": "Никого в сети",
   "Amis_PersonneEnLigne_Texte": "Сейчас никто из друзей не играет с Mistly Client.",
   "Amis_Retirer": "Удалить из друзей",
@@ -1043,5 +1043,9 @@
   "ArrierePlan_Ouvrir": "Открыть Mistly",
   "ArrierePlan_Quitter": "Выйти из Mistly",
   "Param_ArrierePlan": "Работать в фоне после закрытия",
-  "Param_ArrierePlan_Texte": "Закрытие окна оставляет Mistly в области уведомлений: консоль игры и статус Discord продолжают работать."
+  "Param_ArrierePlan_Texte": "Закрытие окна оставляет Mistly в области уведомлений: консоль игры и статус Discord продолжают работать.",
+  "Amis_DansLauncher": "В лаунчере · {0}",
+  "Amis_Premium_Titre": "Для друзей нужна учётная запись Microsoft",
+  "Amis_Premium_Texte": "Чтобы защитить друзей и сообщения, сеть Mistly проверяет вашу учётную запись через Mojang. Войдите через Microsoft, чтобы добавлять друзей, общаться и видеть, чем они заняты.",
+  "Discord_Decouvrir": "Смотрит раздел «Обзор»"
 }

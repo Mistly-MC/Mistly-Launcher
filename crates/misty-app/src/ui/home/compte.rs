@@ -106,11 +106,18 @@ pub fn session_changee(app: &Rc<App>) {
     maj_compte(app);
     crate::ui::settings::maj_microsoft(app);
     crate::ui::skin::session_changee(app);
+    // la page Amis suit le compte (connexion, changement, déconnexion)
+    if app.ui.global::<crate::AppState>().get_page() == crate::ui::page::AMIS {
+        crate::ui::amis::ouvrir(app);
+    }
 }
 
 pub(super) fn maj_compte(app: &Rc<App>) {
     let session = account::session();
     h(app).set_premium(session.is_some());
+    app.ui
+        .global::<crate::FriendsState>()
+        .set_premium(session.is_some());
     let courant = session.as_ref().map(|s| s.uuid.clone()).unwrap_or_default();
     h(app).set_premium_name(session.map(|s| s.pseudo).unwrap_or_default().into());
     let comptes = account::comptes();

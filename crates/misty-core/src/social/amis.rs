@@ -14,25 +14,23 @@
 //! Misty Client.
 //!
 //! - Un ami s'ajoute par son pseudo : Mojang donne son UUID et son nom exact.
-//! - « En ligne » vient du réseau Misty (`mistly.cc/api/client/players`), le même que
-//!   celui des badges en jeu : le site connaît les joueurs dont Misty Client a donné signe de vie
-//!   depuis moins de 3 minutes. Il faut un jeton Misty : celui que Misty Client garde dans le
-//!   dossier du launcher (`misty-network.json`) après avoir prouvé le compte auprès de Mojang. Le
-//!   launcher ne fait pas lui-même cette preuve (pas de « join » en plus chez Mojang, donc pas de
-//!   risque de 429) et ne touche jamais au jeton Minecraft.
+//! - « En ligne » vient du réseau Mistly (`mistly.cc/api/client/players`), le même que
+//!   celui des badges en jeu : le site connaît les joueurs dont Mistly Client ou le launcher a
+//!   donné signe de vie depuis moins de 3 minutes (avec la page ouverte pour le launcher). Le
+//!   jeton Mistly vient de `reseau` (partagé avec Mistly Client, sinon prouvé par le launcher) :
+//!   comptes Microsoft seulement.
 //! - Demandes d'ami (`mistly.cc/api/client/friends`, avec le même jeton) : ajouter quelqu'un lui
 //!   envoie aussi une demande ; une demande reçue s'accepte ou se refuse sur la page Amis, et
-//!   l'ami accepté rejoint la liste. Sans jeton, la liste reste locale, comme des favoris. Avec
-//!   jeton, la liste suit celle du site (`synchroniser`) : un ami retiré ou jamais accepté
-//!   disparaît.
+//!   l'ami accepté rejoint la liste. La liste suit celle du site (`synchroniser`) : un ami retiré
+//!   ou jamais accepté disparaît.
 //! - Messages privés entre amis (`mistly.cc/api/client/messages/<uuid>`, même jeton).
 
+use super::reseau::{self, PageLauncher, API};
 use crate::{media::skins, systeme::http, systeme::paths};
 use serde::{Deserialize, Serialize};
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::path::PathBuf;
 
-const API: &str = "https://mistly.cc/api/client";
 /// Le site n'accepte pas plus de joueurs par demande (comme Misty Client).
 const LOT: usize = 100;
 /// Un skin d'ami est retéléchargé au plus une fois par jour.
@@ -150,51 +148,57 @@ pub fn tirets(id: &str) -> Option<String> {
 
 // ───────────────────────── En ligne ─────────────────────────
 
-/// Qui joue en ce moment.
+/// Ce que fait un ami en ligne.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Activite {
+    /// en jeu avec Mistly Client
+    Jeu,
+    /// seul le launcher est ouvert, sur cette page
+    Launcher(PageLauncher),
+}
+
+/// Qui est en ligne en ce moment.
 pub enum Etat {
-    /// UUID des amis en ligne
-    Connu(HashSet<String>),
-    /// Pas de jeton Misty (Misty Client n'a jamais tourné avec un compte Microsoft, ou le site l'a
-    /// oublié) : on ne peut pas savoir.
+    /// UUID (avec tirets, en minuscules) des amis en ligne → ce qu'ils font
+    Connu(HashMap<String, Activite>),
+    /// Pas de jeton Mistly (compte hors ligne, ou preuve impossible pour l'instant) : on ne peut
+    /// pas savoir.
     SansJeton,
 }
 
-/// Le jeton Misty gardé par Misty Client, s'il y en a un.
-fn jeton() -> Option<String> {
-    let texte = std::fs::read_to_string(paths::data_dir().join("misty-network.json")).ok()?;
-    let v: serde_json::Value = serde_json::from_str(&texte).ok()?;
-    v.get("token")?
-        .as_str()
-        .filter(|t| !t.is_empty())
-        .map(str::to_string)
-}
-
 pub async fn en_ligne(amis: &[Ami]) -> anyhow::Result<Etat> {
-    let Some(jeton) = jeton() else {
-        return Ok(Etat::SansJeton);
-    };
-    let mut resultat = HashSet::new();
+    let mut resultat = HashMap::new();
     for lot in amis.chunks(LOT) {
         let corps =
             serde_json::json!({ "uuids": lot.iter().map(|a| a.uuid.as_str()).collect::<Vec<_>>() });
-        let r = http::client()
-            .post(format!("{API}/players"))
-            .bearer_auth(&jeton)
-            .timeout(std::time::Duration::from_secs(10))
-            .json(&corps)
-            .send()
-            .await?;
-        // jeton refusé : Misty Client le remplacera à sa prochaine partie ; le fichier est à lui,
-        // on ne l'efface pas
-        if r.status() == reqwest::StatusCode::UNAUTHORIZED {
+        let Some(r) =
+            reseau::requete(|_| http::client().post(format!("{API}/players")).json(&corps)).await?
+        else {
             return Ok(Etat::SansJeton);
-        }
+        };
         let v: serde_json::Value = r.error_for_status()?.json().await?;
-        if let Some(joueurs) = v.get("players").and_then(|p| p.as_object()) {
-            resultat.extend(joueurs.keys().map(|uuid| uuid.to_lowercase()));
-        }
+        resultat.extend(activites_du_json(&v));
     }
     Ok(Etat::Connu(resultat))
+}
+
+fn activites_du_json(v: &serde_json::Value) -> HashMap<String, Activite> {
+    let mut resultat = HashMap::new();
+    if let Some(l) = v.get("launcher").and_then(|p| p.as_object()) {
+        for (uuid, page) in l {
+            if let Some(page) = page.as_str().and_then(PageLauncher::depuis_code) {
+                resultat.insert(uuid.to_lowercase(), Activite::Launcher(page));
+            }
+        }
+    }
+    if let Some(joueurs) = v.get("players").and_then(|p| p.as_object()) {
+        resultat.extend(
+            joueurs
+                .keys()
+                .map(|uuid| (uuid.to_lowercase(), Activite::Jeu)),
+        );
+    }
+    resultat
 }
 
 // ───────────────────────── Demandes d'ami ─────────────────────────
@@ -232,18 +236,9 @@ fn amis_du_json(v: &serde_json::Value) -> Vec<Ami> {
 
 /// Les demandes reçues et envoyées. None : pas de jeton Misty (ou refusé).
 pub async fn demandes() -> anyhow::Result<Option<Demandes>> {
-    let Some(jeton) = jeton() else {
+    let Some(r) = reseau::requete(|_| http::client().get(format!("{API}/friends"))).await? else {
         return Ok(None);
     };
-    let r = http::client()
-        .get(format!("{API}/friends"))
-        .bearer_auth(&jeton)
-        .timeout(std::time::Duration::from_secs(10))
-        .send()
-        .await?;
-    if r.status() == reqwest::StatusCode::UNAUTHORIZED {
-        return Ok(None);
-    }
     let v: serde_json::Value = r.error_for_status()?.json().await?;
     Ok(Some(Demandes {
         recues: amis_du_json(&v["incoming"]),
@@ -261,19 +256,15 @@ pub async fn demandes() -> anyhow::Result<Option<Demandes>> {
 }
 
 async fn envoyer(chemin: &str, corps: serde_json::Value) -> anyhow::Result<bool> {
-    let Some(jeton) = jeton() else {
+    let Some(r) = reseau::requete(|_| {
+        http::client()
+            .post(format!("{API}/friends/{chemin}"))
+            .json(&corps)
+    })
+    .await?
+    else {
         return Ok(false);
     };
-    let r = http::client()
-        .post(format!("{API}/friends/{chemin}"))
-        .bearer_auth(&jeton)
-        .timeout(std::time::Duration::from_secs(10))
-        .json(&corps)
-        .send()
-        .await?;
-    if r.status() == reqwest::StatusCode::UNAUTHORIZED {
-        return Ok(false);
-    }
     r.error_for_status()?;
     Ok(true)
 }
@@ -379,19 +370,13 @@ pub enum EnvoiChat {
 /// Les messages avec cet ami, après `apres` (0 : les derniers). La lecture les marque comme lus.
 /// None : pas de jeton, ou plus amis.
 pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Vec<MessageChat>>> {
-    let Some(jeton) = jeton() else {
+    let Some(r) =
+        reseau::requete(|_| http::client().get(format!("{API}/messages/{uuid}?after={apres}")))
+            .await?
+    else {
         return Ok(None);
     };
-    let r = http::client()
-        .get(format!("{API}/messages/{uuid}?after={apres}"))
-        .bearer_auth(&jeton)
-        .timeout(std::time::Duration::from_secs(10))
-        .send()
-        .await?;
-    if matches!(
-        r.status(),
-        reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN
-    ) {
+    if r.status() == reqwest::StatusCode::FORBIDDEN {
         return Ok(None);
     }
     let v: serde_json::Value = r.error_for_status()?.json().await?;
@@ -417,17 +402,17 @@ fn messages_du_json(v: &serde_json::Value) -> Vec<MessageChat> {
 
 /// Envoie un message à cet ami.
 pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat> {
-    let Some(jeton) = jeton() else {
+    let texte: String = texte.trim().chars().take(MAX_MESSAGE).collect();
+    let corps = serde_json::json!({ "text": texte });
+    let Some(r) = reseau::requete(|_| {
+        http::client()
+            .post(format!("{API}/messages/{uuid}"))
+            .json(&corps)
+    })
+    .await?
+    else {
         return Ok(EnvoiChat::Refuse);
     };
-    let texte: String = texte.trim().chars().take(MAX_MESSAGE).collect();
-    let r = http::client()
-        .post(format!("{API}/messages/{uuid}"))
-        .bearer_auth(&jeton)
-        .timeout(std::time::Duration::from_secs(10))
-        .json(&serde_json::json!({ "text": texte }))
-        .send()
-        .await?;
     Ok(match r.status() {
         reqwest::StatusCode::TOO_MANY_REQUESTS => EnvoiChat::TropVite,
         reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => EnvoiChat::Refuse,
@@ -438,12 +423,10 @@ pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat
     })
 }
 
-/// UUID du compte de ce PC pour le réseau Mistly (celui du jeton), pour savoir quels messages
-/// sont les siens.
+/// UUID du compte de ce PC pour le réseau Mistly (le compte Microsoft actif), pour savoir quels
+/// messages sont les siens.
 pub fn moi() -> Option<String> {
-    let texte = std::fs::read_to_string(paths::data_dir().join("misty-network.json")).ok()?;
-    let v: serde_json::Value = serde_json::from_str(&texte).ok()?;
-    tirets(v.get("uuid")?.as_str()?)
+    reseau::compte()
 }
 
 // ───────────────────────── Têtes ─────────────────────────
@@ -545,6 +528,24 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn lit_qui_est_en_ligne() {
+        let v = serde_json::json!({
+            "players": { "AAAA0000-0000-0000-0000-000000000001": { "cosmetic": "" } },
+            "launcher": {
+                "aaaa0000-0000-0000-0000-000000000002": "servers",
+                "aaaa0000-0000-0000-0000-000000000003": "inconnue"
+            }
+        });
+        let a = activites_du_json(&v);
+        assert_eq!(a.len(), 2);
+        assert_eq!(a["aaaa0000-0000-0000-0000-000000000001"], Activite::Jeu);
+        assert_eq!(
+            a["aaaa0000-0000-0000-0000-000000000002"],
+            Activite::Launcher(PageLauncher::Serveurs)
+        );
+    }
 
     #[test]
     fn lit_les_messages_du_site() {

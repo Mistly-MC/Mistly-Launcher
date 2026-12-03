@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "Brak oczekujących zaproszeń",
   "Amis_Demandes_Aucune_Texte": "Tu pojawiają się zaproszenia otrzymane i wysłane.",
   "Chat_Indisponible": "Wiadomości niedostępne",
-  "Chat_Indisponible_Texte": "Uruchom raz Mistly Client z tym kontem, aby czatować ze znajomymi.",
+  "Chat_Indisponible_Texte": "Sieć Mistly jest teraz niedostępna. Spróbuj ponownie za chwilę.",
   "Chat_Vide": "Zacznij rozmowę",
   "Chat_Vide_Texte": "Prywatne wiadomości są przechowywane przez 30 dni.",
   "Chat_Ecrire": "Napisz wiadomość…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Nie udało się połączyć z serwerem Mistly",
   "Amis_JoueMisty": "Gra z Mistly Client",
   "Amis_Inconnu": "Status nieznany",
-  "Amis_SansStatut": "Aby widzieć, kto jest online, zagraj raz z Mistly Client i kontem Microsoft: Mistly zapamięta twoje logowanie do sieci Mistly.",
+  "Amis_SansStatut": "Sieć Mistly jest teraz niedostępna: Mistly spróbuje ponownie sam.",
   "Amis_PersonneEnLigne": "Nikogo online",
   "Amis_PersonneEnLigne_Texte": "Żaden z twoich znajomych nie gra teraz z Mistly Client.",
   "Amis_Retirer": "Usuń ze znajomych",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Otwórz Mistly",
   "ArrierePlan_Quitter": "Zamknij Mistly",
   "Param_ArrierePlan": "Działaj po zamknięciu",
-  "Param_ArrierePlan_Texte": "Zamknięcie okna zostawia Mistly w obszarze powiadomień, więc konsola gry i status Discord działają dalej."
+  "Param_ArrierePlan_Texte": "Zamknięcie okna zostawia Mistly w obszarze powiadomień, więc konsola gry i status Discord działają dalej.",
+  "Amis_DansLauncher": "W launcherze · {0}",
+  "Amis_Premium_Titre": "Znajomi wymagają konta Microsoft",
+  "Amis_Premium_Texte": "Aby chronić znajomych i wiadomości, sieć Mistly weryfikuje Twoje konto w Mojang. Zaloguj się przez Microsoft, aby dodawać znajomych, czatować i widzieć, co robią.",
+  "Discord_Decouvrir": "Przegląda Odkrywaj"
 }

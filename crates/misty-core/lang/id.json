@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "Tidak ada permintaan tertunda",
   "Amis_Demandes_Aucune_Texte": "Permintaan yang Anda terima dan kirim muncul di sini.",
   "Chat_Indisponible": "Pesan tidak tersedia",
-  "Chat_Indisponible_Texte": "Jalankan Mistly Client sekali dengan akun ini untuk mengobrol dengan teman.",
+  "Chat_Indisponible_Texte": "Jaringan Mistly sedang tidak dapat dijangkau. Coba lagi sebentar lagi.",
   "Chat_Vide": "Mulai percakapan",
   "Chat_Vide_Texte": "Pesan pribadi disimpan selama 30 hari.",
   "Chat_Ecrire": "Tulis pesan…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Tidak dapat menghubungi server Mistly",
   "Amis_JoueMisty": "Bermain dengan Mistly Client",
   "Amis_Inconnu": "Status tidak diketahui",
-  "Amis_SansStatut": "Untuk melihat siapa yang online, main sekali dengan Mistly Client dan akun Microsoft: Mistly mengingat login jaringan Mistly Anda.",
+  "Amis_SansStatut": "Jaringan Mistly sedang tidak dapat dijangkau: Mistly akan mencoba lagi sendiri.",
   "Amis_PersonneEnLigne": "Tidak ada yang online",
   "Amis_PersonneEnLigne_Texte": "Tidak ada teman yang sedang bermain dengan Mistly Client.",
   "Amis_Retirer": "Hapus dari teman",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Buka Mistly",
   "ArrierePlan_Quitter": "Keluar dari Mistly",
   "Param_ArrierePlan": "Tetap berjalan saat ditutup",
-  "Param_ArrierePlan_Texte": "Menutup jendela membiarkan Mistly di area notifikasi, agar konsol game dan status Discord tetap aktif."
+  "Param_ArrierePlan_Texte": "Menutup jendela membiarkan Mistly di area notifikasi, agar konsol game dan status Discord tetap aktif.",
+  "Amis_DansLauncher": "Di launcher · {0}",
+  "Amis_Premium_Titre": "Fitur teman memerlukan akun Microsoft",
+  "Amis_Premium_Texte": "Untuk melindungi teman dan pesan, jaringan Mistly memverifikasi akun Anda lewat Mojang. Masuk dengan Microsoft untuk menambah teman, mengobrol, dan melihat apa yang mereka lakukan.",
+  "Discord_Decouvrir": "Melihat-lihat Jelajahi"
 }

@@ -401,16 +401,17 @@ thread_local! {
 /// Statut Discord de la page affichée (accueil, skin, profils, notes, packs, éditeur, options).
 /// Rien n'est envoyé pendant une partie : le statut « en jeu » reste. `force` : renvoyer même sans changement.
 pub fn maj_discord(app: &App, force: bool) {
-    if app.home.borrow().jeux_en_cours > 0 {
-        PAGE_DISCORD.with(|p| p.set(None));
-        return;
-    }
     let page = if app.ui.global::<SettingsState>().get_open() {
         discord::Page::Options
     } else {
         match app.ui.global::<AppState>().get_page() {
             page::ACCUEIL if app.ui.global::<SkinState>().get_tab() == 1 => discord::Page::Skin,
+            page::SKIN => discord::Page::Skin,
             page::ACCUEIL => discord::Page::Accueil,
+            // Découvrir s'affiche dans la page des profils (onglet Découvrir de la barre)
+            page::PROFILS if app.ui.global::<AppState>().get_nav() == page::DECOUVRIR => {
+                discord::Page::Decouvrir
+            }
             page::PROFILS | page::INSTANCE => discord::Page::Profils,
             page::NOTES => discord::Page::Notes,
             page::AMIS => discord::Page::Amis,
@@ -418,6 +419,12 @@ pub fn maj_discord(app: &App, force: bool) {
             _ => discord::Page::Accueil,
         }
     };
+    // les amis voient la page ouverte, même pendant une partie (le site préfère alors « en jeu »)
+    misty_core::social::reseau::definir_page(page);
+    if app.home.borrow().jeux_en_cours > 0 {
+        PAGE_DISCORD.with(|p| p.set(None));
+        return;
+    }
     if force || PAGE_DISCORD.with(|p| p.get()) != Some(page) {
         PAGE_DISCORD.with(|p| p.set(Some(page)));
         discord::definir(discord::Statut::Launcher(page));
