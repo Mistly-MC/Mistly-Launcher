@@ -240,10 +240,11 @@ export component MainWindow inherits Window {
     no-frame: true;
     // horloge du décor : un pas toutes les 50 ms (20 images par seconde : le décor dérive
     // lentement, et l'interface est dessinée par le processeur), arrêtée pendant les pauses ;
-    // elle repart d'où elle était
+    // elle repart d'où elle était. Le décor (étoiles, visuel qui flotte) n'est que sur l'accueil :
+    // ailleurs, ou sous les paramètres, la fenêtre n'est plus redessinée 20 fois par seconde.
     Timer {
         interval: 50ms;
-        running: AppState.anime;
+        running: AppState.anime && AppState.page == 0 && !SettingsState.open;
         triggered => { AppState.temps += 50ms; }
     }
     resize-border-width: AppState.maximized ? 0px : 6px;

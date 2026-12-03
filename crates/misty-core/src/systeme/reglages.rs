@@ -96,6 +96,10 @@ fn telechargements_par_defaut() -> usize {
 }
 
 /// Tous les réglages. Les noms entre parenthèses sont les anciennes clés de data.txt.
+/// Valeur de `accent` pour la couleur choisie sur la roue (`accent_perso`). Un ancien launcher la
+/// lit comme la dernière couleur prédéfinie qu'il connaît.
+pub const ACCENT_PERSO: u8 = 255;
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Reglages {
     /// Pseudo hors ligne utilisé en dernier (lastpseudo)
@@ -129,9 +133,13 @@ pub struct Reglages {
     /// nouvelle installation ; un réglage déjà enregistré est gardé.
     #[serde(default = "theme_par_defaut")]
     pub theme: i32,
-    /// Couleur principale : 0 celle du thème, 1 rose, 2 vert, 3 bleu, 4 violet, 5 orange
+    /// Couleur principale : 0 celle du thème, 1 rose, 2 vert, 3 bleu, 4 violet, 5 orange, 6 rouge,
+    /// 7 jaune, 8 cyan, `ACCENT_PERSO` celle de `accent_perso`
     #[serde(default)]
     pub accent: u8,
+    /// Couleur principale choisie sur la roue (« #RRGGBB », vide : jamais choisie)
+    #[serde(default)]
+    pub accent_perso: String,
     /// Fermer la fenêtre laisse Mistly tourner dans la zone de notification (Windows), avec les
     /// journaux du jeu et le statut Discord
     #[serde(default = "vrai")]
@@ -582,6 +590,7 @@ tag=arc-en-ciel\r\n";
             langue: "fr".into(),
             theme: 1,
             accent: 0,
+            accent_perso: String::new(),
             arriere_plan: true,
             arriere_plan_vu: false,
             flou: true,

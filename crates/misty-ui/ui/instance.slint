@@ -96,17 +96,21 @@ component CaseSelection inherits Rectangle {
 component SideChip inherits Rectangle {
     /// 1 client, 2 serveur, 3 les deux
     in property <int> side;
+    // une couleur par côté, lisible sur les thèmes sombres et clairs : bleu client, orange
+    // serveur, vert les deux
+    property <color> teinte: root.side == 1 ? #4C8DFF : root.side == 2 ? #F2994A : #2EBD6B;
     height: 20px;
     width: label.preferred-width + 16px;
     border-radius: 10px;
-    background: Theme.surface-2;
-    border-width: 1.5px;
-    border-color: Theme.border-strong;
+    background: root.teinte.with-alpha(0.14);
+    border-width: 1px;
+    border-color: root.teinte.with-alpha(0.45);
     label := Text {
         text: root.side == 1 ? Tr.t("Env_Client") : root.side == 2 ? Tr.t("Env_Serveur") : Tr.t("Env_LesDeux");
         font-family: Theme.sans-font;
         font-size: 11px;
-        color: Theme.ink-4;
+        font-weight: 600;
+        color: Theme.dark ? root.teinte.brighter(0.25) : root.teinte.darker(0.25);
         horizontal-alignment: center;
         vertical-alignment: center;
     }

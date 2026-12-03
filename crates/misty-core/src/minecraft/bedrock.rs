@@ -41,9 +41,11 @@ enum Installation {
 #[cfg(windows)]
 const DEPOT_PAQUETS: &str = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
 
-/// Bedrock installé pour cet utilisateur, s'il l'est.
+/// Bedrock installé pour cet utilisateur, s'il l'est. Sans `avec_application`, seulement la
+/// détection (rapide) ; avec, l'identifiant d'application aussi (peut lancer PowerShell : jamais
+/// sur le thread de l'interface).
 #[cfg(windows)]
-fn installation() -> Option<Installation> {
+fn installation(avec_application: bool) -> Option<Installation> {
     use winreg::enums::{HKEY_CLASSES_ROOT, HKEY_CURRENT_USER};
     // paquets de l'utilisateur (« Microsoft.MinecraftUWP_1.21.x_x64__8wekyb3d8bbwe »)
     let depot = winreg::RegKey::predef(HKEY_CURRENT_USER)
@@ -64,6 +66,9 @@ fn installation() -> Option<Installation> {
         // les sous-clés du paquet sont ses applications : « App » pour l'ancienne version (AppX),
         // « Game » pour la version GDK (Xbox app). Un mauvais identifiant ouvrirait l'explorateur
         // sur Documents.
+        if !avec_application {
+            return Some(Installation::Protocole);
+        }
         let applications: Vec<String> = depot
             .as_ref()
             .and_then(|d| d.open_subkey(paquet).ok())
@@ -119,10 +124,11 @@ fn application_du_menu_demarrer(famille: &str) -> Option<String> {
         .find_map(|l| l.strip_prefix(&format!("{famille}!")).map(str::to_string))
 }
 
-/// Bedrock est installé (pour cet utilisateur).
+/// Bedrock est installé (pour cet utilisateur). Lit le registre : à appeler hors du thread de
+/// l'interface.
 #[cfg(windows)]
 pub fn installe() -> bool {
-    installation().is_some()
+    installation(false).is_some()
 }
 
 /// Hors Windows, Bedrock n'existe pas en version PC.
@@ -131,11 +137,21 @@ pub fn installe() -> bool {
     false
 }
 
-/// Lance Bedrock (s'il est installé). Renvoie false s'il ne l'est pas.
+/// Lance Bedrock (s'il est installé). Renvoie false s'il ne l'est pas. Bloquant (registre,
+/// PowerShell la première fois) : à appeler hors du thread de l'interface.
 #[cfg(windows)]
 pub fn lancer() -> bool {
-    let Some(installation) = installation() else {
+    // l'identifiant ne change pas pendant que le launcher tourne : cherché une seule fois
+    static AUMID: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    if !installe() {
         return false;
+    }
+    let installation = match AUMID.get_or_init(|| match installation(true) {
+        Some(Installation::Application(a)) => Some(a),
+        _ => None,
+    }) {
+        Some(a) => Installation::Application(a.clone()),
+        None => Installation::Protocole,
     };
     crate::systeme::system_info::avant_processus();
     match installation {

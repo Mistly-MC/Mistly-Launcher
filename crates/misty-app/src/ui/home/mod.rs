@@ -237,12 +237,17 @@ pub fn installer(app: &Rc<App>) {
     });
     // Édition (barre du haut) : Mistly Client, Java (vanilla), Bedrock, Horizon
     s.set_bedrock_supported(misty_core::minecraft::bedrock::PRISE_EN_CHARGE);
-    s.set_bedrock_available(misty_core::minecraft::bedrock::installe());
+    bedrock_detecter(app);
     s.set_edition(reglages::lire().edition.min(3) as i32);
     let a = app.clone();
     s.on_edition_selected(move |e| choisir_edition(&a, e));
-    s.on_bedrock_play(|| {
-        misty_core::minecraft::bedrock::lancer();
+    let a = app.clone();
+    s.on_bedrock_play(move || {
+        // registre et PowerShell : hors du thread de l'interface (sinon la fenêtre gèle)
+        let a = a.clone();
+        lancer(async move {
+            a.bloquant(misty_core::minecraft::bedrock::lancer).await;
+        });
     });
     let a = app.clone();
     s.on_profile_selected(move |i| {
@@ -406,13 +411,22 @@ fn choisir_edition(app: &Rc<App>, edition: i32) {
             s.set_profile_index(0);
             s.invoke_profile_selected(0);
         }
-        2 => s.set_bedrock_available(misty_core::minecraft::bedrock::installe()),
+        2 => bedrock_detecter(app),
         _ => {
             horizon_choisir(app);
             horizon_afficher(app);
             s.invoke_horizon_refresh();
         }
     }
+}
+
+/// Bedrock installé ? Lu dans le registre hors du thread de l'interface, puis affiché.
+fn bedrock_detecter(app: &Rc<App>) {
+    let a = app.clone();
+    lancer(async move {
+        let installe = a.bloquant(misty_core::minecraft::bedrock::installe).await;
+        h(&a).set_bedrock_available(installe);
+    });
 }
 
 fn statut(app: &App, texte: &str) {

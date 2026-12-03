@@ -15,7 +15,7 @@
 // Misty (voir misty-core, social/amis.rs).
 
 import { Theme, Tr } from "theme.slint";
-import { FriendsState, FriendCard, FriendRequest } from "state.slint";
+import { FriendsState, FriendCard, FriendRequest, ChatMessage } from "state.slint";
 import { MButton, IconeNuit, IconeAuto, BoutonRond } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -61,47 +61,103 @@ component Tete inherits Rectangle {
     }
 }
 
-/// Une ligne de la liste : la tête, le nom, l'état.
-component LigneAmi inherits Rectangle {
-    in property <FriendCard> ami;
-    in property <bool> choisi;
+/// Nombre rond (messages non lus, demandes reçues).
+component Pastille inherits Rectangle {
+    in property <int> n;
+    height: 20px;
+    width: max(20px, chiffre.preferred-width + 12px);
+    border-radius: 10px;
+    background: Theme.active;
+    chiffre := Text {
+        text: root.n > 99 ? "99+" : root.n;
+        font-family: Theme.mono-font;
+        font-size: 11px;
+        font-weight: 600;
+        color: Theme.on-active;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// Un onglet de la colonne de gauche (Amis, Demandes), avec son nombre.
+component Onglet inherits Rectangle {
+    in property <string> texte;
+    in property <int> n;
+    in property <bool> actif;
+    /// le nombre est mis en avant (non-lus, demandes reçues)
+    in property <bool> alerte;
     callback clicked;
-    height: 56px;
-    border-radius: 16px;
-    background: root.choisi ? Theme.control : zone.has-hover ? Theme.surface-2 : transparent;
-    border-width: 1.5px;
-    border-color: root.choisi ? Theme.border-strong : transparent;
-    animate background, border-color { duration: Theme.fast; }
+    height: 36px;
+    border-radius: 18px;
+    background: root.actif ? Theme.active : zone.has-hover ? Theme.control : transparent;
+    animate background { duration: Theme.fast; }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        Text {
+            text: root.texte;
+            font-family: Theme.sans-font;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: root.actif ? Theme.on-active : Theme.ink-2;
+            vertical-alignment: center;
+        }
+        if root.n > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 18px;
+                width: max(18px, nombre.preferred-width + 10px);
+                border-radius: 9px;
+                background: root.alerte ? (root.actif ? Theme.on-active : Theme.active) : (root.actif ? Theme.on-active.with-alpha(0.18) : Theme.control);
+                nombre := Text {
+                    text: root.n > 99 ? "99+" : root.n;
+                    font-family: Theme.mono-font;
+                    font-size: 10.5px;
+                    font-weight: 600;
+                    color: root.alerte ? (root.actif ? Theme.active : Theme.on-active) : (root.actif ? Theme.on-active : Theme.ink-3);
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
     zone := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
+}
+
+/// Une bulle de la conversation : à droite (accent) pour ses messages, à gauche pour l'ami.
+component Bulle inherits VerticalLayout {
+    in property <ChatMessage> m;
+    in property <length> largeur;
+    spacing: 4px;
+    padding-top: root.m.first ? 8px : 0px;
+    if root.m.first: Text {
+        text: root.m.time;
+        font-family: Theme.mono-font;
+        font-size: 10.5px;
+        color: Theme.ink-4;
+        horizontal-alignment: root.m.mine ? right : left;
+    }
     HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 12px;
-        VerticalLayout {
-            alignment: center;
-            Tete { ami: root.ami; }
-        }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            alignment: center;
-            spacing: 2px;
-            Text {
-                text: root.ami.name;
+        alignment: root.m.mine ? end : start;
+        Rectangle {
+            width: min(root.largeur * 0.72, texte.preferred-width + 28px);
+            height: texte.preferred-height + 18px;
+            border-radius: 16px;
+            background: root.m.mine ? Theme.active : Theme.control;
+            border-width: root.m.mine ? 0px : 1.5px;
+            border-color: Theme.border-strong;
+            texte := Text {
+                x: 14px;
+                width: parent.width - 28px;
+                text: root.m.text;
                 font-family: Theme.sans-font;
-                font-size: 14px;
-                font-weight: 500;
-                color: Theme.ink;
-                overflow: elide;
-            }
-            Text {
-                text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_JoueMisty") : Tr.t("Amis_HorsLigne");
-                font-family: Theme.sans-font;
-                font-size: 12px;
-                color: FriendsState.status-known && root.ami.online ? Theme.online-text : Theme.ink-3;
-                overflow: elide;
+                font-size: 13.5px;
+                color: root.m.mine ? Theme.on-active : Theme.ink;
+                wrap: word-wrap;
+                vertical-alignment: center;
             }
         }
     }
@@ -166,40 +222,6 @@ component LigneDemande inherits HorizontalLayout {
     }
 }
 
-/// Petite carte d'information du profil (« STATUS », « MISTLY CLIENT »…).
-component Info inherits Rectangle {
-    in property <string> titre;
-    in property <string> valeur;
-    in property <bool> vert;
-    height: 76px;
-    border-radius: 18px;
-    background: Theme.surface-2;
-    border-width: 1.5px;
-    border-color: Theme.border;
-    VerticalLayout {
-        padding-left: 18px;
-        padding-right: 14px;
-        alignment: center;
-        spacing: 6px;
-        Text {
-            text: root.titre;
-            font-family: Theme.mono-font;
-            font-size: 11px;
-            letter-spacing: 0.6px;
-            color: Theme.ink-3;
-            overflow: elide;
-        }
-        Text {
-            text: root.valeur;
-            font-family: Theme.sans-font;
-            font-size: 14.5px;
-            font-weight: 500;
-            color: root.vert ? Theme.online-text : Theme.ink;
-            overflow: elide;
-        }
-    }
-}
-
 /// Grand texte centré d'une colonne vide.
 component Vide inherits VerticalLayout {
     in property <string> titre;
@@ -226,14 +248,67 @@ component Vide inherits VerticalLayout {
     }
 }
 
+/// Une ligne de la liste : la tête, le nom, l'état.
+component LigneAmi inherits Rectangle {
+    in property <FriendCard> ami;
+    in property <bool> choisi;
+    callback clicked;
+    height: 56px;
+    border-radius: 16px;
+    background: root.choisi ? Theme.control : zone.has-hover ? Theme.surface-2 : transparent;
+    border-width: 1.5px;
+    border-color: root.choisi ? Theme.border-strong : transparent;
+    animate background, border-color { duration: Theme.fast; }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Tete { ami: root.ami; }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.ami.name;
+                font-family: Theme.sans-font;
+                font-size: 14px;
+                font-weight: 500;
+                color: Theme.ink;
+                overflow: elide;
+            }
+            Text {
+                text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_JoueMisty") : Tr.t("Amis_HorsLigne");
+                font-family: Theme.sans-font;
+                font-size: 12px;
+                color: FriendsState.status-known && root.ami.online ? Theme.online-text : Theme.ink-3;
+                overflow: elide;
+            }
+        }
+        if root.ami.unread > 0: VerticalLayout {
+            alignment: center;
+            Pastille { n: root.ami.unread; }
+        }
+    }
+}
+
 export component FriendsPage inherits Rectangle {
     property <int> choisi: 0;
     property <int> index: min(root.choisi, FriendsState.list.length - 1);
     property <FriendCard> ami: FriendsState.list.length > 0 ? FriendsState.list[root.index] : { name: "" };
+    property <int> recues: 0;
+    // l'ami affiché change (clic, liste rechargée) : sa conversation s'ouvre
+    changed ami => { FriendsState.open-chat(root.ami.uuid); }
 
     HorizontalLayout {
         spacing: 20px;
-        // ═══ À gauche : titre, ajout, liste ═══
+        // ═══ À gauche : titre, ajout, onglets Amis / Demandes ═══
         VerticalLayout {
             width: min(420px, max(320px, root.width * 0.38));
             spacing: 14px;
@@ -337,41 +412,36 @@ export component FriendsPage inherits Rectangle {
                 color: FriendsState.message-error ? Theme.danger : Theme.online-text;
                 wrap: word-wrap;
             }
-            // demandes d'ami en attente
-            if FriendsState.requests.length > 0: Rectangle {
-                height: demandes.preferred-height;
-                border-radius: 24px;
+            // onglets : les amis, ou les demandes en attente
+            Rectangle {
+                height: 46px;
+                border-radius: 23px;
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: Theme.border;
-                demandes := VerticalLayout {
-                    padding: 10px;
-                    padding-top: 14px;
-                    spacing: 2px;
-                    HorizontalLayout {
-                        alignment: start;
-                        padding-left: 12px;
-                        padding-bottom: 4px;
-                        spacing: 8px;
-                        Text {
-                            text: Tr.t("Amis_EnAttente").to-uppercase();
-                            font-family: Theme.mono-font;
-                            font-size: 11px;
-                            letter-spacing: 0.6px;
-                            color: Theme.ink-3;
-                        }
-                        Text {
-                            text: FriendsState.requests.length;
-                            font-family: Theme.mono-font;
-                            font-size: 11px;
-                            color: Theme.ink;
-                        }
+                HorizontalLayout {
+                    padding: 4px;
+                    spacing: 4px;
+                    Onglet {
+                        horizontal-stretch: 1;
+                        texte: Tr.t("Onglet_Amis");
+                        n: FriendsState.unread-total > 0 ? FriendsState.unread-total : FriendsState.list.length;
+                        alerte: FriendsState.unread-total > 0;
+                        actif: FriendsState.tab == 0;
+                        clicked => { FriendsState.tab = 0; }
                     }
-                    for d in FriendsState.requests: LigneDemande { d: d; }
+                    Onglet {
+                        horizontal-stretch: 1;
+                        texte: Tr.t("Amis_Demandes");
+                        n: FriendsState.requests.length;
+                        alerte: FriendsState.requests.length > 0 && FriendsState.requests[0].incoming;
+                        actif: FriendsState.tab == 1;
+                        clicked => { FriendsState.tab = 1; }
+                    }
                 }
             }
-            // la liste
-            Rectangle {
+            // la liste des amis
+            if FriendsState.tab == 0: Rectangle {
                 vertical-stretch: 1;
                 border-radius: 24px;
                 background: Theme.surface;
@@ -396,6 +466,33 @@ export component FriendsPage inherits Rectangle {
                         ami: a;
                         choisi: i == root.index;
                         clicked => { root.choisi = i; }
+                    }
+                }
+            }
+            // les demandes reçues (accepter, refuser) et envoyées (annuler)
+            if FriendsState.tab == 1: Rectangle {
+                vertical-stretch: 1;
+                border-radius: 24px;
+                background: Theme.surface;
+                border-width: 1.5px;
+                border-color: Theme.border;
+                clip: true;
+                if FriendsState.requests.length == 0: Vide {
+                    titre: Tr.t("Amis_Demandes_Aucune");
+                    texte: Tr.t("Amis_Demandes_Aucune_Texte");
+                }
+                if FriendsState.requests.length > 0: ScrollView {
+                    x: 10px;
+                    y: 10px;
+                    width: parent.width - 20px;
+                    height: parent.height - 20px;
+                    content-width: self.visible-width;
+                    content-height: FriendsState.requests.length * 58px;
+                    for d[i] in FriendsState.requests: LigneDemande {
+                        x: 0;
+                        y: i * 58px;
+                        width: parent.width;
+                        d: d;
                     }
                 }
             }
@@ -430,128 +527,188 @@ export component FriendsPage inherits Rectangle {
             }
         }
 
-        // ═══ À droite : le profil de l'ami choisi ═══
+        // ═══ À droite : l'ami choisi et votre conversation ═══
         Rectangle {
             horizontal-stretch: 1;
             border-radius: 28px;
             background: Theme.surface;
             border-width: 1.5px;
             border-color: Theme.border;
+            clip: true;
             if FriendsState.list.length == 0: Vide {
                 titre: Tr.t("Amis_Annonce_Titre");
                 texte: Tr.t("Amis_Aucun_Texte");
             }
             if FriendsState.list.length > 0: VerticalLayout {
-                padding: 30px;
-                spacing: 24px;
+                // en-tête : tête, nom, état, actualiser, retirer
                 HorizontalLayout {
-                    spacing: 20px;
+                    padding: 22px;
+                    padding-bottom: 18px;
+                    spacing: 16px;
                     Tete {
                         ami: root.ami;
-                        taille: 96px;
-                        pastille: false;
+                        taille: 60px;
                     }
                     VerticalLayout {
                         horizontal-stretch: 1;
                         alignment: center;
-                        spacing: 8px;
+                        spacing: 4px;
                         Text {
                             text: root.ami.name;
                             font-family: Theme.sans-font;
-                            font-size: 30px;
+                            font-size: 24px;
                             font-weight: 600;
-                            letter-spacing: -0.8px;
+                            letter-spacing: -0.6px;
                             color: Theme.ink-strong;
                             overflow: elide;
                         }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            alignment: start;
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: 8px;
-                                    height: 8px;
-                                    border-radius: 4px;
-                                    background: FriendsState.status-known && root.ami.online ? Theme.online : Theme.ink-4;
-                                }
-                            }
-                            Text {
-                                text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_JoueMisty") : Tr.t("Amis_HorsLigne");
-                                font-family: Theme.sans-font;
-                                font-size: 13.5px;
-                                color: FriendsState.status-known && root.ami.online ? Theme.online-text : Theme.ink-3;
-                            }
+                        Text {
+                            text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_JoueMisty") : Tr.t("Amis_HorsLigne");
+                            font-family: Theme.sans-font;
+                            font-size: 13px;
+                            color: FriendsState.status-known && root.ami.online ? Theme.online-text : Theme.ink-3;
+                            overflow: elide;
                         }
                     }
                     VerticalLayout {
                         alignment: center;
+                        BoutonRond {
+                            icone: "rafraichir";
+                            taille: 42px;
+                            tooltip: Tr.t("Amis_Actualiser");
+                            enabled: !FriendsState.refreshing;
+                            clicked => { FriendsState.refresh(); }
+                        }
+                    }
+                    // retirer : contour rouge
+                    VerticalLayout {
+                        alignment: center;
                         Rectangle {
-                            width: 48px;
-                            height: 48px;
-                            border-radius: 24px;
-                            background: actu.has-hover ? Theme.border-strong : Theme.control;
+                            height: 42px;
+                            width: retirer.preferred-width + 36px;
+                            border-radius: 21px;
+                            background: zone-retirer.has-hover ? Theme.danger.with-alpha(0.12) : transparent;
                             border-width: 1.5px;
-                            border-color: Theme.border-strong;
-                            opacity: FriendsState.refreshing ? 0.5 : 1;
+                            border-color: Theme.danger.with-alpha(0.55);
                             animate background { duration: Theme.fast; }
-                            IconeNuit {
-                                nom: "rafraichir";
-                                taille: 17px;
-                                couleur: Theme.icon;
+                            retirer := Text {
+                                text: Tr.t("Amis_Retirer");
+                                font-family: Theme.sans-font;
+                                font-size: 13px;
+                                font-weight: 500;
+                                color: Theme.danger;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
                             }
-                            actu := TouchArea {
-                                enabled: !FriendsState.refreshing;
+                            zone-retirer := TouchArea {
                                 mouse-cursor: pointer;
-                                clicked => { FriendsState.refresh(); }
+                                clicked => { FriendsState.remove(root.ami.uuid); }
                             }
                         }
                     }
                 }
-                HorizontalLayout {
-                    spacing: 12px;
-                    Info {
-                        horizontal-stretch: 1;
-                        titre: Tr.t("Amis_Info_Statut").to-uppercase();
-                        valeur: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? Tr.t("Amis_EnLigne") : Tr.t("Amis_HorsLigne");
-                        vert: FriendsState.status-known && root.ami.online;
+                Rectangle {
+                    height: 1.5px;
+                    background: Theme.border;
+                }
+                // la conversation
+                Rectangle {
+                    vertical-stretch: 1;
+                    if !FriendsState.chat-ready: Vide {
+                        titre: Tr.t("Chat_Indisponible");
+                        texte: Tr.t("Chat_Indisponible_Texte");
                     }
-                    Info {
-                        horizontal-stretch: 1;
-                        titre: "MISTLY CLIENT";
-                        valeur: !FriendsState.status-known ? "—" : root.ami.online ? Tr.t("Commun_Oui") : Tr.t("Amis_Info_Non");
+                    if FriendsState.chat-ready && FriendsState.messages.length == 0 && !FriendsState.chat-loading: Vide {
+                        titre: Tr.t("Chat_Vide");
+                        texte: Tr.t("Chat_Vide_Texte");
                     }
-                    Info {
-                        horizontal-stretch: 1;
-                        titre: Tr.t("Amis_Info_Compte").to-uppercase();
-                        valeur: "Minecraft Java";
+                    if FriendsState.chat-ready && FriendsState.messages.length > 0: fil := ScrollView {
+                        width: parent.width;
+                        height: parent.height;
+                        content-width: self.visible-width;
+                        content-height: colonne.preferred-height;
+                        // nouveaux messages, autre ami ou panneau redimensionné : on reste en bas
+                        changed content-height => { self.content-y = min(0px, self.visible-height - self.content-height); }
+                        changed visible-height => { self.content-y = min(0px, self.visible-height - self.content-height); }
+                        colonne := VerticalLayout {
+                            width: fil.visible-width;
+                            padding: 22px;
+                            padding-top: 10px;
+                            spacing: 4px;
+                            for m in FriendsState.messages: Bulle {
+                                m: m;
+                                largeur: fil.visible-width - 44px;
+                            }
+                        }
                     }
                 }
-                Rectangle { vertical-stretch: 1; }
-                HorizontalLayout {
-                    spacing: 10px;
-                    Rectangle { horizontal-stretch: 1; }
-                    // retirer : contour rouge, comme sur le Figma
-                    Rectangle {
-                        height: 44px;
-                        width: retirer.preferred-width + 44px;
-                        border-radius: 22px;
-                        background: zone-retirer.has-hover ? Theme.danger.with-alpha(0.12) : transparent;
-                        border-width: 1.5px;
-                        border-color: Theme.danger.with-alpha(0.55);
-                        animate background { duration: Theme.fast; }
-                        retirer := Text {
-                            text: Tr.t("Amis_Retirer");
-                            font-family: Theme.sans-font;
-                            font-size: 13.5px;
-                            font-weight: 500;
-                            color: Theme.danger;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
+                // saisie
+                if FriendsState.chat-ready: VerticalLayout {
+                    padding: 16px;
+                    padding-top: 6px;
+                    spacing: 6px;
+                    if FriendsState.chat-error != "": Text {
+                        x: 8px;
+                        text: FriendsState.chat-error;
+                        font-family: Theme.sans-font;
+                        font-size: 12px;
+                        color: Theme.danger;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        height: 48px;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 24px;
+                            background: Theme.surface-2;
+                            border-width: 1.5px;
+                            border-color: saisie.has-focus ? Theme.border-strong : Theme.border-field;
+                            animate border-color { duration: Theme.fast; }
+                            Rectangle {
+                                x: 20px;
+                                width: parent.width - 40px;
+                                if FriendsState.draft == "": Text {
+                                    x: 0;
+                                    height: parent.height;
+                                    text: Tr.t("Chat_Ecrire");
+                                    font-family: Theme.sans-font;
+                                    font-size: 13.5px;
+                                    color: Theme.ink-3;
+                                    vertical-alignment: center;
+                                }
+                                saisie := TextInput {
+                                    text <=> FriendsState.draft;
+                                    font-family: Theme.sans-font;
+                                    font-size: 13.5px;
+                                    color: Theme.ink;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    accepted => { FriendsState.send(); }
+                                    edited => { FriendsState.chat-error = ""; }
+                                }
+                            }
                         }
-                        zone-retirer := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { FriendsState.remove(root.ami.uuid); }
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 48px;
+                                height: 48px;
+                                border-radius: 24px;
+                                property <bool> possible: FriendsState.draft != "" && !FriendsState.chat-sending;
+                                background: !self.possible ? Theme.control : envoi.has-hover ? Theme.active.brighter(0.08) : Theme.active;
+                                animate background { duration: Theme.fast; }
+                                IconeNuit {
+                                    nom: "suivant";
+                                    taille: 17px;
+                                    couleur: parent.possible ? Theme.on-active : Theme.ink-4;
+                                }
+                                envoi := TouchArea {
+                                    enabled: parent.possible;
+                                    mouse-cursor: pointer;
+                                    clicked => { FriendsState.send(); }
+                                }
+                            }
                         }
                     }
                 }

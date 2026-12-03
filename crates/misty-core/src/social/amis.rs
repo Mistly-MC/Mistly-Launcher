@@ -22,11 +22,14 @@
 //!   risque de 429) et ne touche jamais au jeton Minecraft.
 //! - Demandes d'ami (`mistly.cc/api/client/friends`, avec le même jeton) : ajouter quelqu'un lui
 //!   envoie aussi une demande ; une demande reçue s'accepte ou se refuse sur la page Amis, et
-//!   l'ami accepté rejoint la liste. Sans jeton, la liste reste locale, comme des favoris.
+//!   l'ami accepté rejoint la liste. Sans jeton, la liste reste locale, comme des favoris. Avec
+//!   jeton, la liste suit celle du site (`synchroniser`) : un ami retiré ou jamais accepté
+//!   disparaît.
+//! - Messages privés entre amis (`mistly.cc/api/client/messages/<uuid>`, même jeton).
 
 use crate::{media::skins, systeme::http, systeme::paths};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 const API: &str = "https://mistly.cc/api/client";
@@ -205,6 +208,8 @@ pub struct Demandes {
     pub envoyees: Vec<Ami>,
     /// amis confirmés des deux côtés
     pub amis: Vec<Ami>,
+    /// messages non lus, par ami (UUID avec tirets)
+    pub non_lus: HashMap<String, u32>,
 }
 
 fn amis_du_json(v: &serde_json::Value) -> Vec<Ami> {
@@ -244,6 +249,14 @@ pub async fn demandes() -> anyhow::Result<Option<Demandes>> {
         recues: amis_du_json(&v["incoming"]),
         envoyees: amis_du_json(&v["outgoing"]),
         amis: amis_du_json(&v["friends"]),
+        non_lus: v["unread"]
+            .as_object()
+            .map(|o| {
+                o.iter()
+                    .filter_map(|(u, n)| Some((tirets(u)?, n.as_u64()? as u32)))
+                    .collect()
+            })
+            .unwrap_or_default(),
     }))
 }
 
@@ -298,6 +311,139 @@ pub fn ajouter_ami(ami: Ami) {
     amis.push(ami);
     amis.sort_by_key(|a| a.nom.to_lowercase());
     ecrire(&amis);
+}
+
+/// La liste locale devient celle du site (amis confirmés des deux côtés) : un ami retiré sur un
+/// autre PC, ou une demande jamais acceptée, n'y reste pas. Les noms connus ici remplacent un nom
+/// que le site n'a pas. Renvoie la nouvelle liste.
+pub fn synchroniser(serveur: &[Ami]) -> Vec<Ami> {
+    let locaux = lire();
+    let mut amis: Vec<Ami> = serveur
+        .iter()
+        .map(|a| {
+            let nom = if a.nom.is_empty() {
+                locaux
+                    .iter()
+                    .find(|l| l.uuid == a.uuid)
+                    .map(|l| l.nom.clone())
+                    .unwrap_or_default()
+            } else {
+                a.nom.clone()
+            };
+            Ami {
+                uuid: a.uuid.clone(),
+                nom,
+            }
+        })
+        .filter(|a| !a.nom.is_empty())
+        .collect();
+    amis.sort_by_key(|a| a.nom.to_lowercase());
+    if amis != locaux {
+        // les têtes des anciens amis ne servent plus
+        for parti in locaux
+            .iter()
+            .filter(|l| !amis.iter().any(|a| a.uuid == l.uuid))
+        {
+            let _ = std::fs::remove_file(dossier_tetes().join(format!("{}.png", parti.uuid)));
+        }
+        ecrire(&amis);
+    }
+    amis
+}
+
+// ───────────────────────── Messages privés ─────────────────────────
+
+/// Un message d'une conversation.
+#[derive(Clone, Debug, PartialEq)]
+pub struct MessageChat {
+    pub id: u64,
+    /// UUID (avec tirets) de l'auteur
+    pub de: String,
+    pub texte: String,
+    /// secondes depuis 1970
+    pub date: u64,
+}
+
+/// Longueur d'un message (le site coupe au-delà).
+pub const MAX_MESSAGE: usize = 500;
+
+/// Résultat d'un envoi.
+pub enum EnvoiChat {
+    Envoye,
+    /// plus de 20 messages en une minute
+    TropVite,
+    /// pas de jeton, ou plus amis
+    Refuse,
+}
+
+/// Les messages avec cet ami, après `apres` (0 : les derniers). La lecture les marque comme lus.
+/// None : pas de jeton, ou plus amis.
+pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Vec<MessageChat>>> {
+    let Some(jeton) = jeton() else {
+        return Ok(None);
+    };
+    let r = http::client()
+        .get(format!("{API}/messages/{uuid}?after={apres}"))
+        .bearer_auth(&jeton)
+        .timeout(std::time::Duration::from_secs(10))
+        .send()
+        .await?;
+    if matches!(
+        r.status(),
+        reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN
+    ) {
+        return Ok(None);
+    }
+    let v: serde_json::Value = r.error_for_status()?.json().await?;
+    Ok(Some(messages_du_json(&v["messages"])))
+}
+
+fn messages_du_json(v: &serde_json::Value) -> Vec<MessageChat> {
+    v.as_array()
+        .map(|l| {
+            l.iter()
+                .filter_map(|m| {
+                    Some(MessageChat {
+                        id: m.get("id")?.as_u64()?,
+                        de: tirets(m.get("from")?.as_str()?)?,
+                        texte: m.get("text")?.as_str()?.to_string(),
+                        date: m.get("date").and_then(|d| d.as_u64()).unwrap_or(0),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Envoie un message à cet ami.
+pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat> {
+    let Some(jeton) = jeton() else {
+        return Ok(EnvoiChat::Refuse);
+    };
+    let texte: String = texte.trim().chars().take(MAX_MESSAGE).collect();
+    let r = http::client()
+        .post(format!("{API}/messages/{uuid}"))
+        .bearer_auth(&jeton)
+        .timeout(std::time::Duration::from_secs(10))
+        .json(&serde_json::json!({ "text": texte }))
+        .send()
+        .await?;
+    Ok(match r.status() {
+        reqwest::StatusCode::TOO_MANY_REQUESTS => EnvoiChat::TropVite,
+        reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => EnvoiChat::Refuse,
+        _ => {
+            r.error_for_status()?;
+            EnvoiChat::Envoye
+        }
+    })
+}
+
+/// UUID du compte de ce PC pour le réseau Mistly (celui du jeton), pour savoir quels messages
+/// sont les siens.
+pub fn moi() -> Option<String> {
+    let texte = std::fs::read_to_string(paths::data_dir().join("misty-network.json")).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&texte).ok()?;
+    tirets(v.get("uuid")?.as_str()?)
 }
 
 // ───────────────────────── Têtes ─────────────────────────
@@ -399,6 +545,18 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn lit_les_messages_du_site() {
+        let v = serde_json::json!([
+            { "id": 3, "from": "ec561538f3fd461daff5086b22154bce", "text": "salut", "date": 10 },
+            { "id": 4, "text": "sans auteur" }
+        ]);
+        let l = messages_du_json(&v);
+        assert_eq!(l.len(), 1);
+        assert_eq!(l[0].de, "ec561538-f3fd-461d-aff5-086b22154bce");
+        assert_eq!(l[0].texte, "salut");
+    }
 
     #[test]
     fn uuid_avec_tirets() {

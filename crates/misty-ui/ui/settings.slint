@@ -1508,21 +1508,203 @@ export component SettingsModal inherits Rectangle {
                                 }
                                 Rectangle { horizontal-stretch: 1; }
                                 for c[i] in Theme.accents: Rectangle {
-                                    width: 34px;
-                                    height: 34px;
-                                    border-radius: 17px;
+                                    width: 32px;
+                                    height: 32px;
+                                    border-radius: 16px;
                                     border-width: Theme.accent-choice == i ? 2.5px : 1.5px;
                                     border-color: Theme.accent-choice == i ? Theme.ink-strong : Theme.border-strong;
                                     Rectangle {
-                                        width: 24px;
-                                        height: 24px;
-                                        border-radius: 12px;
+                                        width: 22px;
+                                        height: 22px;
+                                        border-radius: 11px;
                                         // la première : la couleur du thème (moitié clair, moitié sombre)
                                         background: i == 0 ? @linear-gradient(135deg, #F1F2F4 0%, #F1F2F4 50%, #1C2335 50%, #1C2335 100%) : c;
                                     }
                                     TouchArea {
                                         mouse-cursor: pointer;
                                         clicked => { SettingsState.accent-selected(i); }
+                                    }
+                                }
+                                // la roue : n'importe quelle couleur
+                                Rectangle {
+                                    width: 32px;
+                                    height: 32px;
+                                    border-radius: 16px;
+                                    border-width: Theme.accent-choice == 255 ? 2.5px : 1.5px;
+                                    border-color: Theme.accent-choice == 255 ? Theme.ink-strong : Theme.border-strong;
+                                    Rectangle {
+                                        width: 22px;
+                                        height: 22px;
+                                        Image {
+                                            width: parent.width;
+                                            height: parent.height;
+                                            source: SettingsState.wheel-icon;
+                                        }
+                                        // la couleur choisie au centre
+                                        if Theme.accent-choice == 255: Rectangle {
+                                            width: 10px;
+                                            height: 10px;
+                                            border-radius: 5px;
+                                            background: Theme.accent-perso;
+                                            border-width: 1.5px;
+                                            border-color: #FFFFFF;
+                                        }
+                                    }
+                                    zone-roue := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            Bulle.visible = false;
+                                            SettingsState.accent-selected(255);
+                                        }
+                                    }
+                                    property <bool> survol: zone-roue.has-hover;
+                                    changed survol => {
+                                        if (self.survol) {
+                                            Bulle.texte = Tr.t("Param_Couleur_Perso");
+                                            Bulle.x = self.absolute-position.x + self.width / 2;
+                                            Bulle.y = self.absolute-position.y + self.height + 8px;
+                                            Bulle.a-droite = false;
+                                            Bulle.visible = true;
+                                        } else if (Bulle.texte == Tr.t("Param_Couleur_Perso")) {
+                                            Bulle.visible = false;
+                                        }
+                                    }
+                                }
+                            }
+                            // roue de couleur : teinte et saturation, luminosité, code hexadécimal
+                            if SettingsState.wheel-open: HorizontalLayout {
+                                padding-top: 8px;
+                                spacing: 26px;
+                                alignment: end;
+                                roue := Rectangle {
+                                    width: 180px;
+                                    height: 180px;
+                                    Image {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        source: SettingsState.wheel;
+                                        // assombrie comme la couleur choisie
+                                        opacity: 0.35 + 0.65 * SettingsState.wheel-value;
+                                    }
+                                    Rectangle {
+                                        width: parent.width;
+                                        height: parent.height;
+                                        border-radius: self.width / 2;
+                                        border-width: 1.5px;
+                                        border-color: Theme.border-strong;
+                                    }
+                                    Rectangle {
+                                        x: parent.width / 2 + SettingsState.wheel-x * parent.width / 2 - self.width / 2;
+                                        y: parent.height / 2 + SettingsState.wheel-y * parent.height / 2 - self.height / 2;
+                                        width: 20px;
+                                        height: 20px;
+                                        border-radius: 10px;
+                                        background: Theme.accent-perso;
+                                        border-width: 3px;
+                                        border-color: #FFFFFF;
+                                        drop-shadow-blur: 6px;
+                                        drop-shadow-color: #00000066;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: crosshair;
+                                        pointer-event(e) => {
+                                            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                                                SettingsState.wheel-picked(self.mouse-x / self.width * 2 - 1, self.mouse-y / self.height * 2 - 1);
+                                            }
+                                            if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+                                                SettingsState.wheel-done();
+                                            }
+                                        }
+                                        moved => {
+                                            if (self.pressed) {
+                                                SettingsState.wheel-picked(self.mouse-x / self.width * 2 - 1, self.mouse-y / self.height * 2 - 1);
+                                            }
+                                        }
+                                    }
+                                }
+                                VerticalLayout {
+                                    width: 220px;
+                                    alignment: center;
+                                    spacing: 10px;
+                                    Text {
+                                        text: Tr.t("Param_Luminosite");
+                                        font-family: Theme.sans-font;
+                                        font-size: 12.5px;
+                                        color: Theme.ink-3;
+                                    }
+                                    // luminosité : du noir à la couleur pure
+                                    Rectangle {
+                                        height: 22px;
+                                        Rectangle {
+                                            y: 4px;
+                                            height: 14px;
+                                            border-radius: 7px;
+                                            background: @linear-gradient(90deg, #000000 0%, SettingsState.wheel-pure 100%);
+                                            border-width: 1px;
+                                            border-color: Theme.border-strong;
+                                        }
+                                        Rectangle {
+                                            x: SettingsState.wheel-value * (parent.width - self.width);
+                                            width: 22px;
+                                            height: 22px;
+                                            border-radius: 11px;
+                                            background: Theme.accent-perso;
+                                            border-width: 3px;
+                                            border-color: #FFFFFF;
+                                            drop-shadow-blur: 6px;
+                                            drop-shadow-color: #00000066;
+                                        }
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            pointer-event(e) => {
+                                                if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                                                    SettingsState.wheel-value-picked(self.mouse-x / self.width);
+                                                }
+                                                if (e.kind == PointerEventKind.up && e.button == PointerEventButton.left) {
+                                                    SettingsState.wheel-done();
+                                                }
+                                            }
+                                            moved => {
+                                                if (self.pressed) {
+                                                    SettingsState.wheel-value-picked(self.mouse-x / self.width);
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Text {
+                                        text: Tr.t("Param_CodeCouleur");
+                                        font-family: Theme.sans-font;
+                                        font-size: 12.5px;
+                                        color: Theme.ink-3;
+                                    }
+                                    HorizontalLayout {
+                                        spacing: 10px;
+                                        height: 40px;
+                                        Rectangle {
+                                            width: 40px;
+                                            border-radius: 20px;
+                                            background: Theme.accent-perso;
+                                            border-width: 1.5px;
+                                            border-color: Theme.border-strong;
+                                        }
+                                        Rectangle {
+                                            horizontal-stretch: 1;
+                                            border-radius: 20px;
+                                            background: Theme.surface-2;
+                                            border-width: 1.5px;
+                                            border-color: code.has-focus ? Theme.border-strong : Theme.border-field;
+                                            code := TextInput {
+                                                x: 16px;
+                                                width: parent.width - 32px;
+                                                text <=> SettingsState.custom-hex;
+                                                font-family: Theme.mono-font;
+                                                font-size: 13.5px;
+                                                color: Theme.ink;
+                                                vertical-alignment: center;
+                                                single-line: true;
+                                                accepted => { SettingsState.custom-hex-entered(self.text); }
+                                            }
+                                        }
                                     }
                                 }
                             }

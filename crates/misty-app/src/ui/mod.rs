@@ -24,6 +24,7 @@ pub mod arriere_plan;
 pub mod browser;
 pub mod changelog;
 pub mod console;
+pub mod couleur;
 pub mod dialogs;
 pub mod home;
 pub mod images;
@@ -31,7 +32,6 @@ pub mod instance;
 pub mod news;
 pub mod picker;
 pub mod profiles;
-pub mod scene;
 pub mod serveurs;
 pub mod settings;
 pub mod skin;
@@ -187,14 +187,8 @@ pub fn installer(app: &Rc<App>) {
             .into(),
     );
 
-    // Paysage du site en fond (net tout de suite, puis flouté si l'option est réglée)
-    afficher_paysage(app, scene::generer(0));
-    // l'écran de chargement garde cette scène nette (le fond peut être flouté ensuite)
     {
         let etat = ui.global::<AppState>();
-        etat.set_loading_ridges(etat.get_scene_ridges());
-        etat.set_loading_stars(etat.get_scene_stars());
-        etat.set_loading_twinkle(etat.get_scene_twinkle());
         etat.set_loading_logo(images::logo_chargement());
         etat.set_loading_detail(
             format!(
@@ -264,7 +258,7 @@ pub fn installer(app: &Rc<App>) {
     let theme = ui.global::<crate::Theme>();
     theme.set_system_dark(system_info::windows_sombre());
     theme.set_mode(reglages::lire().theme);
-    theme.set_accent_choice(reglages::lire().accent.min(5) as i32);
+    couleur::appliquer_au_demarrage(app);
     theme.set_blur(reglages::lire().flou);
     appliquer_saison(app);
     // fermer : dans la zone de notification si le réglage le permet (Windows), sinon quitter
@@ -381,32 +375,6 @@ pub fn installer(app: &Rc<App>) {
             });
         }
     }
-}
-
-fn afficher_paysage(app: &App, paysage: scene::Scene) {
-    let p = paysage.vers_slint();
-    let etat = app.ui.global::<AppState>();
-    let n_cretes = p.cretes.len();
-    etat.set_scene_ridges(modele(p.cretes));
-    etat.set_scene_stars(p.etoiles);
-    etat.set_scene_twinkle(p.etoiles_scintillantes);
-    etat.set_scene_moon(p.lune);
-    etat.set_moon_x(p.lune_x);
-    etat.set_moon_y(p.lune_y);
-    etat.set_moon_size(p.lune_taille);
-    // une liste de nappes par crête : l'interface ne crée que celles qu'elle dessine
-    let par_crete: Vec<ModelRc<crate::ScenePuff>> = (0..n_cretes)
-        .map(|i| {
-            modele(
-                p.nappes
-                    .iter()
-                    .filter(|n| n.layer == i as i32)
-                    .cloned()
-                    .collect(),
-            )
-        })
-        .collect();
-    etat.set_scene_puffs(modele(par_crete));
 }
 
 /// Thème de saison (Halloween, Noël) si on est à ±3 jours de la fête et que l'option est active.
