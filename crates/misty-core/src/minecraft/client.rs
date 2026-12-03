@@ -623,9 +623,34 @@ pub fn jars_presents(mods: &Path) -> Vec<(std::path::PathBuf, String)> {
         .collect()
 }
 
+/// Les jars de Misty Client désactivés (`.jar.disabled`) d'un dossier `mods`.
+fn jars_desactives(mods: &Path) -> Vec<std::path::PathBuf> {
+    let Ok(lecture) = fs::read_dir(mods) else {
+        return Vec::new();
+    };
+    lecture
+        .flatten()
+        .map(|f| f.path())
+        .filter(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.to_ascii_lowercase().ends_with(".jar.disabled"))
+        })
+        .filter(|p| fs::File::open(p).ok().and_then(version_du_jar).is_some())
+        .collect()
+}
+
+/// `x.jar` → `x.jar.disabled`
+fn desactive(chemin: &Path) -> std::path::PathBuf {
+    let mut nom = chemin.as_os_str().to_os_string();
+    nom.push(".disabled");
+    std::path::PathBuf::from(nom)
+}
+
 /// Avant de lancer le jeu : pose le mod dans `mods` (ou le met à jour) si `voulu` et que le profil
-/// le supporte, sinon le retire (un mod d'une autre version de Minecraft empêcherait le jeu de
-/// démarrer). `notre` : le jar de cette version (téléchargé avant, voir `telecharger`) ; sans lui,
+/// le supporte, sinon le désactive (`.jar.disabled`) sans le supprimer : un modpack Forge,
+/// NeoForge ou Quilt le garde, et il revient tout seul si le profil repasse sur Fabric (un mod
+/// d'une autre version de Minecraft empêcherait le jeu de démarrer). `notre` : le jar de cette version (téléchargé avant, voir `telecharger`) ; sans lui,
 /// le jar déjà dans `mods` reste s'il est pour cette version. Les jars du mod déjà là sont
 /// comparés au nôtre : les anciens (ou ceux d'une autre version de Minecraft) sont supprimés, pour
 /// qu'il n'en reste jamais qu'un ; un plus récent que le nôtre (modpack exporté plus tard) est gardé.
@@ -637,13 +662,29 @@ pub fn preparer(
     notre: Option<&[u8]>,
 ) {
     let mods = dossier_jeu.join("mods");
-    let presents = jars_presents(&mods);
     if !(voulu && compatible(version_mc, mode)) {
-        for (chemin, _) in presents {
-            let _ = fs::remove_file(&chemin);
+        for (chemin, _) in jars_presents(&mods) {
+            let cible = desactive(&chemin);
+            let _ = fs::remove_file(&cible);
+            if let Err(e) = fs::rename(&chemin, &cible) {
+                journal::info(&format!(
+                    "Misty Client non désactivé ({}) : {e}",
+                    chemin.display()
+                ));
+            }
         }
         return;
     }
+    // désactivé avant (profil incompatible, ou case décochée) : il revient, puis est comparé au nôtre
+    for chemin in jars_desactives(&mods) {
+        let actif = chemin.with_extension("");
+        if !actif.exists() {
+            let _ = fs::rename(&chemin, &actif);
+        } else {
+            let _ = fs::remove_file(&chemin);
+        }
+    }
+    let presents = jars_presents(&mods);
     let Some(notre) = notre else {
         // pas de jar (téléchargement impossible) : on garde celui de cette version s'il y en a un
         for (chemin, v) in &presents {
@@ -984,9 +1025,17 @@ mod tests {
         let restants = jars_presents(&mods);
         assert_eq!(restants.len(), 1, "{restants:?}");
         assert_eq!(restants[0].0, mods.join(FICHIER));
-        // décoché : plus aucun
+        // décoché : plus aucun actif, mais gardé désactivé
         preparer(&dossier, mc, loaders::FABRIC, false, Some(&notre));
         assert!(jars_presents(&mods).is_empty());
+        assert!(mods.join(format!("{FICHIER}.disabled")).exists());
+        // profil Forge (modpack) : toujours là, désactivé
+        preparer(&dossier, mc, loaders::FORGE, true, Some(&notre));
+        assert!(mods.join(format!("{FICHIER}.disabled")).exists());
+        // de nouveau sur Fabric : il revient
+        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre));
+        assert_eq!(jars_presents(&mods).len(), 1);
+        assert!(!mods.join(format!("{FICHIER}.disabled")).exists());
         // un plus récent que le nôtre est gardé
         fs::write(mods.join("recent.jar"), faux_jar("99.0.0+mc26.3")).unwrap();
         preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre));

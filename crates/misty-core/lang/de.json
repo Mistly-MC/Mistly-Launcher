@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "Keine offenen Anfragen",
   "Amis_Demandes_Aucune_Texte": "Erhaltene und gesendete Anfragen erscheinen hier.",
   "Chat_Indisponible": "Nachrichten nicht verfügbar",
-  "Chat_Indisponible_Texte": "Starte Mistly Client einmal mit diesem Konto, um mit deinen Freunden zu chatten.",
+  "Chat_Indisponible_Texte": "Das Mistly-Netzwerk ist gerade nicht erreichbar. Versuche es gleich noch einmal.",
   "Chat_Vide": "Beginne das Gespräch",
   "Chat_Vide_Texte": "Private Nachrichten werden 30 Tage aufbewahrt.",
   "Chat_Ecrire": "Nachricht schreiben…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Mistly-Server nicht erreichbar",
   "Amis_JoueMisty": "Spielt mit Mistly Client",
   "Amis_Inconnu": "Status unbekannt",
-  "Amis_SansStatut": "Um zu sehen, wer online ist, spiele einmal mit Mistly Client und einem Microsoft-Konto: Mistly merkt sich deine Anmeldung beim Mistly-Netzwerk.",
+  "Amis_SansStatut": "Das Mistly-Netzwerk ist gerade nicht erreichbar: Mistly versucht es von selbst erneut.",
   "Amis_PersonneEnLigne": "Niemand online",
   "Amis_PersonneEnLigne_Texte": "Keiner deiner Freunde spielt gerade mit Mistly Client.",
   "Amis_Retirer": "Aus Freunden entfernen",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Mistly öffnen",
   "ArrierePlan_Quitter": "Mistly beenden",
   "Param_ArrierePlan": "Nach dem Schließen weiterlaufen",
-  "Param_ArrierePlan_Texte": "Beim Schließen des Fensters bleibt Mistly im Infobereich, damit die Spielkonsole und der Discord-Status weiterlaufen."
+  "Param_ArrierePlan_Texte": "Beim Schließen des Fensters bleibt Mistly im Infobereich, damit die Spielkonsole und der Discord-Status weiterlaufen.",
+  "Amis_DansLauncher": "Im Launcher · {0}",
+  "Amis_Premium_Titre": "Freunde brauchen ein Microsoft-Konto",
+  "Amis_Premium_Texte": "Um Freunde und Nachrichten zu schützen, prüft das Mistly-Netzwerk dein Konto bei Mojang. Melde dich mit Microsoft an, um Freunde hinzuzufügen, zu chatten und zu sehen, was sie machen.",
+  "Discord_Decouvrir": "Stöbert in Entdecken"
 }

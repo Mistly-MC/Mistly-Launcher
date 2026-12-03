@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "Немає запитів в очікуванні",
   "Amis_Demandes_Aucune_Texte": "Тут з'являються отримані та надіслані запити.",
   "Chat_Indisponible": "Повідомлення недоступні",
-  "Chat_Indisponible_Texte": "Запусти Mistly Client один раз із цим обліковим записом, щоб спілкуватися з друзями.",
+  "Chat_Indisponible_Texte": "Мережа Mistly зараз недоступна. Спробуйте ще раз трохи згодом.",
   "Chat_Vide": "Почни розмову",
   "Chat_Vide_Texte": "Приватні повідомлення зберігаються 30 днів.",
   "Chat_Ecrire": "Напиши повідомлення…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Не вдалося зв'язатися з сервером Mistly",
   "Amis_JoueMisty": "Грає з Mistly Client",
   "Amis_Inconnu": "Статус невідомий",
-  "Amis_SansStatut": "Щоб бачити, хто онлайн, зіграй один раз з Mistly Client та обліковим записом Microsoft: Mistly запам'ятає твій вхід до мережі Mistly.",
+  "Amis_SansStatut": "Мережа Mistly зараз недоступна: Mistly спробує знову сам.",
   "Amis_PersonneEnLigne": "Нікого онлайн",
   "Amis_PersonneEnLigne_Texte": "Ніхто з твоїх друзів зараз не грає з Mistly Client.",
   "Amis_Retirer": "Видалити з друзів",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Відкрити Mistly",
   "ArrierePlan_Quitter": "Вийти з Mistly",
   "Param_ArrierePlan": "Працювати після закриття",
-  "Param_ArrierePlan_Texte": "Закриття вікна залишає Mistly в області сповіщень, тож консоль гри та статус Discord працюють далі."
+  "Param_ArrierePlan_Texte": "Закриття вікна залишає Mistly в області сповіщень, тож консоль гри та статус Discord працюють далі.",
+  "Amis_DansLauncher": "У лаунчері · {0}",
+  "Amis_Premium_Titre": "Для друзів потрібен обліковий запис Microsoft",
+  "Amis_Premium_Texte": "Щоб захистити друзів і повідомлення, мережа Mistly перевіряє ваш обліковий запис через Mojang. Увійдіть через Microsoft, щоб додавати друзів, спілкуватися та бачити, чим вони зайняті.",
+  "Discord_Decouvrir": "Переглядає «Огляд»"
 }

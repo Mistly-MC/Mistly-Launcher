@@ -75,6 +75,7 @@ fn main() {
     // anciens msa.json : les jetons Microsoft passent dans le Gestionnaire d'identifiants
     misty_core::auth::account::migrer_jetons();
     misty_core::social::presence::demarrer(&contexte);
+    misty_core::social::reseau::demarrer(&contexte);
     misty_core::media::musique::demarrer();
     loc::initialiser();
     discord::definir(discord::Statut::Launcher(discord::Page::Accueil));
@@ -115,6 +116,7 @@ fn main() {
     slint::run_event_loop_until_quit().expect("boucle de l'interface");
     misty_core::systeme::journal::info("Fermeture de Misty");
     misty_core::social::presence::quitter(&contexte);
+    misty_core::social::reseau::quitter(&contexte);
 
     discord::arreter();
     APP.with(|a| *a.borrow_mut() = None);

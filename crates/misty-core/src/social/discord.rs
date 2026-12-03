@@ -37,29 +37,19 @@ fn tete(id: &str) -> String {
     )
 }
 
-/// Page du launcher affichée dans le statut.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Page {
-    Accueil,
-    Skin,
-    Profils,
-    Notes,
-    Options,
-    Amis,
-    Serveurs,
-}
+/// Page du launcher affichée dans le statut (la même que celle que voient les amis).
+pub use super::reseau::PageLauncher as Page;
 
-impl Page {
-    fn cle(self) -> &'static str {
-        match self {
-            Page::Accueil => "Discord_Accueil",
-            Page::Skin => "Discord_Skin",
-            Page::Profils => "Discord_Profils",
-            Page::Notes => "Discord_Notes",
-            Page::Options => "Discord_Options",
-            Page::Amis => "Discord_Amis",
-            Page::Serveurs => "Discord_Serveurs",
-        }
+fn cle(page: Page) -> &'static str {
+    match page {
+        Page::Accueil => "Discord_Accueil",
+        Page::Skin => "Discord_Skin",
+        Page::Profils => "Discord_Profils",
+        Page::Decouvrir => "Discord_Decouvrir",
+        Page::Notes => "Discord_Notes",
+        Page::Options => "Discord_Options",
+        Page::Amis => "Discord_Amis",
+        Page::Serveurs => "Discord_Serveurs",
     }
 }
 
@@ -164,7 +154,7 @@ fn boucle(rx: mpsc::Receiver<Message>) {
             (Some(statut), true) => {
                 let (details, state, depuis) = match statut {
                     Statut::Launcher(page) => {
-                        (loc::t("Discord_Launcher"), loc::t(page.cle()), debut)
+                        (loc::t("Discord_Launcher"), loc::t(cle(*page)), debut)
                     }
                     Statut::EnJeu {
                         version,

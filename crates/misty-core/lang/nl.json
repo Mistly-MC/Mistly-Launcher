@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "Geen openstaande verzoeken",
   "Amis_Demandes_Aucune_Texte": "Ontvangen en verstuurde verzoeken verschijnen hier.",
   "Chat_Indisponible": "Berichten niet beschikbaar",
-  "Chat_Indisponible_Texte": "Start Mistly Client één keer met dit account om met je vrienden te chatten.",
+  "Chat_Indisponible_Texte": "Het Mistly-netwerk is nu niet bereikbaar. Probeer het zo opnieuw.",
   "Chat_Vide": "Begin het gesprek",
   "Chat_Vide_Texte": "Privéberichten worden 30 dagen bewaard.",
   "Chat_Ecrire": "Schrijf een bericht…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Kon de Mistly-server niet bereiken",
   "Amis_JoueMisty": "Speelt met Mistly Client",
   "Amis_Inconnu": "Status onbekend",
-  "Amis_SansStatut": "Om te zien wie online is, speel één keer met Mistly Client en een Microsoft-account: Mistly onthoudt je aanmelding bij het Mistly-netwerk.",
+  "Amis_SansStatut": "Het Mistly-netwerk is nu niet bereikbaar: Mistly probeert het zelf opnieuw.",
   "Amis_PersonneEnLigne": "Niemand online",
   "Amis_PersonneEnLigne_Texte": "Geen van je vrienden speelt nu met Mistly Client.",
   "Amis_Retirer": "Uit vrienden verwijderen",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Mistly openen",
   "ArrierePlan_Quitter": "Mistly afsluiten",
   "Param_ArrierePlan": "Blijven draaien na sluiten",
-  "Param_ArrierePlan_Texte": "Als je het venster sluit, blijft Mistly in het systeemvak, zodat de spelconsole en de Discord-status doorlopen."
+  "Param_ArrierePlan_Texte": "Als je het venster sluit, blijft Mistly in het systeemvak, zodat de spelconsole en de Discord-status doorlopen.",
+  "Amis_DansLauncher": "In de launcher · {0}",
+  "Amis_Premium_Titre": "Vrienden vereisen een Microsoft-account",
+  "Amis_Premium_Texte": "Om vrienden en berichten te beschermen, controleert het Mistly-netwerk je account bij Mojang. Meld je aan met Microsoft om vrienden toe te voegen, te chatten en te zien wat ze doen.",
+  "Discord_Decouvrir": "Bekijkt Ontdekken"
 }

@@ -735,7 +735,7 @@
   "Amis_Demandes_Aucune": "Bekleyen istek yok",
   "Amis_Demandes_Aucune_Texte": "Aldığın ve gönderdiğin istekler burada görünür.",
   "Chat_Indisponible": "Mesajlar kullanılamıyor",
-  "Chat_Indisponible_Texte": "Arkadaşlarınla sohbet etmek için bu hesapla Mistly Client'ı bir kez başlat.",
+  "Chat_Indisponible_Texte": "Mistly ağına şu an ulaşılamıyor. Birazdan tekrar dene.",
   "Chat_Vide": "Sohbeti başlat",
   "Chat_Vide_Texte": "Özel mesajlar 30 gün saklanır.",
   "Chat_Ecrire": "Bir mesaj yaz…",
@@ -745,7 +745,7 @@
   "Chat_Erreur": "Mistly sunucusuna ulaşılamadı",
   "Amis_JoueMisty": "Mistly Client ile oynuyor",
   "Amis_Inconnu": "Durum bilinmiyor",
-  "Amis_SansStatut": "Kimin çevrimiçi olduğunu görmek için Mistly Client ve bir Microsoft hesabıyla bir kez oyna: Mistly, Mistly ağına girişini hatırlar.",
+  "Amis_SansStatut": "Mistly ağına şu an ulaşılamıyor: Mistly kendisi yeniden deneyecek.",
   "Amis_PersonneEnLigne": "Kimse çevrimiçi değil",
   "Amis_PersonneEnLigne_Texte": "Arkadaşlarından hiçbiri şu anda Mistly Client ile oynamıyor.",
   "Amis_Retirer": "Arkadaşlardan çıkar",
@@ -1013,5 +1013,9 @@
   "ArrierePlan_Ouvrir": "Mistly'yi aç",
   "ArrierePlan_Quitter": "Mistly'den çık",
   "Param_ArrierePlan": "Kapatınca çalışmaya devam et",
-  "Param_ArrierePlan_Texte": "Pencereyi kapatmak Mistly'yi bildirim alanında bırakır, böylece oyun konsolu ve Discord durumu çalışmaya devam eder."
+  "Param_ArrierePlan_Texte": "Pencereyi kapatmak Mistly'yi bildirim alanında bırakır, böylece oyun konsolu ve Discord durumu çalışmaya devam eder.",
+  "Amis_DansLauncher": "Başlatıcıda · {0}",
+  "Amis_Premium_Titre": "Arkadaşlar için Microsoft hesabı gerekir",
+  "Amis_Premium_Texte": "Arkadaşları ve mesajları korumak için Mistly ağı hesabını Mojang ile doğrular. Arkadaş eklemek, sohbet etmek ve ne yaptıklarını görmek için Microsoft ile giriş yap.",
+  "Discord_Decouvrir": "Keşfet'e göz atıyor"
 }

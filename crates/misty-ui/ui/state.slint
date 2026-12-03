@@ -769,6 +769,8 @@ export struct FriendCard {
     head: image,
     has-head: bool,
     online: bool,
+    /// ce qu'il fait : « Joue avec Mistly Client », « Dans le launcher · Serveurs »
+    activity: string,
     /// messages pas encore lus de cet ami
     unread: int,
 }
@@ -794,6 +796,10 @@ export struct FriendRequest {
 }
 
 export global FriendsState {
+    /// Compte Microsoft actif : seuls les comptes premium ont des amis (le réseau Mistly prouve le
+    /// compte chez Mojang). Sinon la page propose de se connecter.
+    in property <bool> premium: true;
+    callback sign-in();
     /// En ligne d'abord, puis par nom
     in property <[FriendCard]> list;
     /// Demandes d'ami en attente (reçues d'abord)
