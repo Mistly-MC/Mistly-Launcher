@@ -25,6 +25,7 @@
 - Wardrobe: your official Minecraft capes; the one you pick goes on your account when you join a world or a server, or quit the game
 - Main menu: Mods replaces Realms (the NeoForge or Forge mod list, Mod Menu, or Mistly's own list)
 - The bunny ears, the mist wings and the Minime are now seen by the other Mistly players
+- Fixed: Auto GG said gg at the start of some CubeCraft games (Snowman Survival's introduction)
 ## 0.5.1
 ### Launcher
 - Discover: Previous and Next now show the other pages of results (they showed page 1 again)
