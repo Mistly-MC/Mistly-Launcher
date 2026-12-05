@@ -18,6 +18,10 @@
 - Profiles: the Mistly Client tick is visible again (it was white on white)
 - A modpack on Forge, NeoForge or Quilt no longer deletes Mistly Client: it is turned off in the profile's mods, and comes back on Fabric
 
+### Mistly Client (in game)
+- Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched
+- PvP settings: the preview is a picture taken in the game, a sword and a shield in hand and on fire; Low fire, Low shield and Short swords move it as they do in game
+- HUD settings: two switches per line under the preview, the list scrolls; Shulker preview and TNT countdown are now in the HUD category
 ## 0.5.1
 ### Launcher
 - Discover: Previous and Next now show the other pages of results (they showed page 1 again)
