@@ -22,6 +22,9 @@
 - Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched
 - PvP settings: the preview is a picture taken in the game, a sword and a shield in hand and on fire; Low fire, Low shield and Short swords move it as they do in game
 - HUD settings: two switches per line under the preview, the list scrolls; Shulker preview and TNT countdown are now in the HUD category
+- Wardrobe: your official Minecraft capes; the one you pick goes on your account when you join a world or a server, or quit the game
+- Main menu: Mods replaces Realms (the NeoForge or Forge mod list, Mod Menu, or Mistly's own list)
+- The bunny ears, the mist wings and the Minime are now seen by the other Mistly players
 ## 0.5.1
 ### Launcher
 - Discover: Previous and Next now show the other pages of results (they showed page 1 again)
