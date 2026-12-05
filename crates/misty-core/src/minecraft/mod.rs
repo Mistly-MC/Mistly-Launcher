@@ -21,6 +21,7 @@
 
 pub mod bedrock;
 pub mod client;
+pub mod connecteur;
 pub mod erreur;
 pub mod install;
 pub mod instances;

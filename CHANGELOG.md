@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.2
 ### Launcher
+- Mistly Client on NeoForge 1.21.1, 26.1.2 and 26.2: tick Mistly Client in a NeoForge profile and the launcher adds the mod with Sinytra Connector, which runs it on NeoForge (with Forgified Fabric API, and Launchpad on 26.x). Mods you already have are not added twice, and the box starts unticked so your NeoForge modpacks stay as they are
 - Bedrock Edition: Play starts the game again instead of opening the Documents folder (the Xbox app version uses another app name)
 - Opening the Bedrock Edition home no longer freezes the launcher for a moment (the game is looked for in the background)
 - Friends: a Friends / Requests switch at the top of the list; requests you receive and send have their own tab

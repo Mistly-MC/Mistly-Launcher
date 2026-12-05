@@ -536,13 +536,31 @@ pub fn active() -> bool {
 
 /// Misty Client voulu dans ce profil : sa case, ou le réglage par défaut s'il n'y a pas touché.
 pub fn voulu(instance: &Instance) -> bool {
-    instance.misty_client.unwrap_or_else(active)
+    instance
+        .misty_client
+        .unwrap_or_else(|| voulu_de_base(&instance.version_mc, &instance.loader))
+}
+
+/// Misty Client voulu sans choix du joueur : le réglage « Mistly Client en jeu », sauf sur
+/// NeoForge, où il demande Sinytra Connector (un modpack NeoForge ne le reçoit que si on coche sa
+/// case).
+pub fn voulu_de_base(version_mc: &str, mode: &str) -> bool {
+    active() && !via_connecteur(version_mc, mode)
 }
 
 /// Le mod tourne-t-il sur ce profil ? (sur une version de Minecraft où il existe, avec le loader
-/// de son jar : Fabric, ou Forge pour 1.7.10, 1.8.9 et 1.12.2)
+/// de son jar : Fabric, ou Forge pour 1.7.10, 1.8.9 et 1.12.2 ; ou NeoForge avec Sinytra
+/// Connector, voir `via_connecteur`)
 pub fn compatible(version_mc: &str, mode: &str) -> bool {
-    jar_pour(version_mc).is_some_and(|j| j.loader() == mode)
+    jar_pour(version_mc).is_some_and(|j| j.loader() == mode) || via_connecteur(version_mc, mode)
+}
+
+/// Sur ce profil NeoForge, le jar Fabric du mod tourne-t-il avec Sinytra Connector (versions où
+/// Connector existe pour NeoForge : `connecteur::existe`) ?
+pub fn via_connecteur(version_mc: &str, mode: &str) -> bool {
+    mode == loaders::NEOFORGE
+        && jar_pour(version_mc).is_some_and(|j| j.loader() == loaders::FABRIC)
+        && crate::minecraft::connecteur::existe(version_mc)
 }
 
 /// Le loader du jar de cette version (`loaders::FABRIC` ou `loaders::FORGE`) : celui que lance la

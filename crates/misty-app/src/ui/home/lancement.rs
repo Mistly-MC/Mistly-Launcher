@@ -176,7 +176,7 @@ pub(super) async fn lancer_jeu(
         || instance
             .as_ref()
             .map(client::voulu)
-            .unwrap_or_else(client::active);
+            .unwrap_or_else(|| client::voulu_de_base(version, mode));
     // le jar de cette version, téléchargé depuis GitHub la première fois
     // une nouvelle release du mod a pu sortir depuis le démarrage du launcher
     if voulu && app.bg(client::actualiser_si_ancien()).await {
@@ -200,6 +200,27 @@ pub(super) async fn lancer_jeu(
         None
     };
     client::preparer(&options.dossier_jeu, version, mode, voulu, jar.as_deref());
+    // NeoForge : Sinytra Connector et ses dépendances, qui font tourner le jar Fabric du mod
+    let connecteur = voulu && client::via_connecteur(version, mode);
+    let dependances = if connecteur {
+        statut(app, &loc::t("Home_TelechargementClient"));
+        let v = version.to_string();
+        match app
+            .bg(async move { connecteur::telecharger(&v).await })
+            .await
+        {
+            Ok(jars) => Some(jars),
+            Err(e) => {
+                journal::info(&format!(
+                    "Sinytra Connector non téléchargé ({e:#}) : la partie démarre sans le poser"
+                ));
+                None
+            }
+        }
+    } else {
+        None
+    };
+    connecteur::preparer(&options.dossier_jeu, connecteur, dependances.as_deref());
     // le mod peut demander un Java plus récent que celui de Mojang (1.16.5 : Java 17)
     if let Some(majeure) = client::java_requis(version, mode).filter(|_| voulu) {
         let progression = progression_fichiers(app);
