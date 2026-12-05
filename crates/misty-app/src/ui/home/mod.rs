@@ -17,8 +17,8 @@ use crate::{AppState, HomeState};
 use misty_core::minecraft::instances::{self, Instance};
 use misty_core::minecraft::{install, java, launch, loaders, FileProgress, McDirs};
 use misty_core::{
-    auth::account, contenu::content, minecraft::client, social::discord, social::pseudos,
-    systeme::journal, systeme::loc, systeme::reglages, systeme::telemetry,
+    auth::account, contenu::content, minecraft::client, minecraft::connecteur, social::discord,
+    social::pseudos, systeme::journal, systeme::loc, systeme::reglages, systeme::telemetry,
 };
 use slint::{ComponentHandle, Model};
 use std::rc::Rc;
@@ -509,6 +509,14 @@ pub async fn initialiser(app: &Rc<App>) {
     // des versions (au plus 10 s : sans Internet, la liste gardée sert)
     let maj_client = app.rt.spawn(async {
         tokio::time::timeout(std::time::Duration::from_secs(10), client::actualiser()).await
+    });
+    // et les versions où Sinytra Connector le fait tourner sur NeoForge (sans Internet : la liste gardée)
+    app.rt.spawn(async {
+        let lu = tokio::time::timeout(std::time::Duration::from_secs(10), connecteur::actualiser())
+            .await;
+        if let Ok(Err(e)) = lu {
+            journal::info(&format!("Sinytra Connector : versions non lues ({e:#})"));
+        }
     });
 
     statut(app, &loc::t("Home_ChargementVersions"));
