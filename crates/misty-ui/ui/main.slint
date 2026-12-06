@@ -312,6 +312,9 @@ export component MainWindow inherits Window {
         VerticalLayout {
             // ── En haut : logo, éditions, pages, compte (et la place des boutons de la fenêtre) ──
             BarreHaut {
+                // caché sous l'écran de bienvenue : sous Linux, des bouts de la barre se
+                // redessinaient par-dessus lui
+                visible: !BienvenueState.visible;
                 height: root.barre;
                 compact: root.etroit;
                 place-fenetre: root.largeur-boutons;
@@ -319,6 +322,7 @@ export component MainWindow inherits Window {
 
             // ── La page ──
             Rectangle {
+                visible: !BienvenueState.visible;
                 vertical-stretch: 1;
                 // la page prend la place qui reste, jamais plus
                 min-height: 0px;
