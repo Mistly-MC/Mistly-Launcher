@@ -152,7 +152,9 @@ component LigneInterrupteur inherits Ligne {
 
 /// Réglage en blocs de pixels (mémoire, flou, téléchargements) : un bloc par pas, les blocs
 /// pleins en blanc. Un clic ou un glissé choisit la valeur.
+/// zero-en-bloc : le premier bloc vaut le minimum (0, « Caché ») et il y a un bloc de plus.
 component Blocs inherits Rectangle {
+    in property <bool> zero-en-bloc;
     in property <float> minimum;
     in property <float> maximum;
     in property <float> step: 1;
@@ -160,8 +162,8 @@ component Blocs inherits Rectangle {
     in property <length> espace: 6px;
     in-out property <float> value;
     callback changed(float);
-    property <int> nombre: max(1, round(root.maximum / root.step));
-    property <int> plein: round(root.value / root.step);
+    property <int> nombre: root.zero-en-bloc ? round((root.maximum - root.minimum) / root.step) + 1 : max(1, round(root.maximum / root.step));
+    property <int> plein: root.zero-en-bloc ? round((root.value - root.minimum) / root.step) + 1 : round(root.value / root.step);
     property <length> bloc: min(root.bloc-max, (root.width - (root.nombre - 1) * root.espace) / root.nombre);
     preferred-width: root.nombre * root.bloc-max + (root.nombre - 1) * root.espace;
     min-width: root.nombre * 4px + (root.nombre - 1) * root.espace;
@@ -180,7 +182,7 @@ component Blocs inherits Rectangle {
         // zéro possible (minimum sous le premier pas) : en glissant vers la gauche jusqu'à la moitié
         // du premier bloc (ou au-delà), ou d'un clic sur le seul bloc plein
         let zero = root.minimum < root.step;
-        let v = zero && ((mx < root.bloc / 2 && !appui) || (appui && i == 0 && root.plein == 1)) ? root.minimum : max(root.minimum, (i + 1) * root.step);
+        let v = root.zero-en-bloc ? root.minimum + i * root.step : zero && ((mx < root.bloc / 2 && !appui) || (appui && i == 0 && root.plein == 1)) ? root.minimum : max(root.minimum, (i + 1) * root.step);
         if (v != root.value) {
             root.value = v;
             root.changed(v);
@@ -1732,10 +1734,12 @@ export component SettingsModal inherits Rectangle {
                                 VerticalLayout {
                                     alignment: center;
                                     Blocs {
-                                        width: 10 * 12px + 9 * 4px;
+                                        // 11 blocs : le premier pour « Caché », puis 10 % par bloc
+                                        width: 11 * 12px + 10 * 4px;
                                         height: 14px;
                                         bloc-max: 12px;
                                         espace: 4px;
+                                        zero-en-bloc: true;
                                         minimum: 0;
                                         maximum: 10;
                                         step: 1;

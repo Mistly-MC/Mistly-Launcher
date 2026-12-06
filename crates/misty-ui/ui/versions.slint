@@ -218,16 +218,17 @@ component PuceVersionMisty inherits Rectangle {
     height: 32px;
     width: t.preferred-width + 26px;
     border-radius: 16px;
-    background: root.checked ? white : zone.has-hover ? #FFFFFF33 : #FFFFFF1A;
+    // thème clair : la carte est claire, la puce prend l'encre du thème
+    background: Theme.dark ? (root.checked ? white : zone.has-hover ? #FFFFFF33 : #FFFFFF1A) : (root.checked ? Theme.ink : zone.has-hover ? #1C233524 : #FFFFFFB3);
     border-width: 1.5px;
-    border-color: root.checked ? white : #FFFFFF40;
+    border-color: Theme.dark ? (root.checked ? white : #FFFFFF40) : (root.checked ? Theme.ink : #1C233533);
     animate background, border-color { duration: Theme.fast; }
     t := Text {
         text: root.version;
         font-family: Theme.mono-font;
         font-size: 13px;
         font-weight: 500;
-        color: root.checked ? #0B0D11 : white;
+        color: Theme.dark ? (root.checked ? #0B0D11 : white) : (root.checked ? white : Theme.ink);
         horizontal-alignment: center;
         vertical-alignment: center;
     }
@@ -244,7 +245,7 @@ component CarteFamille inherits Rectangle {
     height: 112px;
     border-radius: 20px;
     clip: true;
-    background: #0F1115;
+    background: Theme.dark ? #0F1115 : Theme.surface;
     border-width: 2px;
     border-color: root.f.selected ? Theme.active : zone.has-hover ? Theme.ink-3 : transparent;
     animate border-color { duration: Theme.normal; }
@@ -256,9 +257,10 @@ component CarteFamille inherits Rectangle {
         img-h: max(self.height, self.width * 90 / 160);
         img-y: min(0px, self.height - self.img-h * 70 / 90);
         source: root.f.art;
-        voile: #0F1115.with-alpha(root.f.selected || zone.has-hover ? 0.25 : 0.5);
+        // thème clair : le paysage pâli par un voile blanc, comme le fond de l'accueil
+        voile: (Theme.dark ? #0F1115 : Theme.surface).with-alpha(root.f.selected || zone.has-hover ? (Theme.dark ? 0.25 : 0.45) : (Theme.dark ? 0.5 : 0.62));
         animate voile { duration: Theme.normal; }
-        degrade: @linear-gradient(90deg, #07090CF2 0%, #07090CB0 45%, #07090C40 100%);
+        degrade: Theme.dark ? @linear-gradient(90deg, #07090CF2 0%, #07090CB0 45%, #07090C40 100%) : @linear-gradient(90deg, #FFFFFFF2 0%, #FFFFFFB0 45%, #FFFFFF30 100%);
     }
     zone := TouchArea {
         mouse-cursor: pointer;
@@ -292,7 +294,7 @@ component CarteFamille inherits Rectangle {
                 font-family: Theme.mono-font;
                 font-size: 11.5px;
                 letter-spacing: 0.5px;
-                color: #C9CCD3;
+                color: Theme.dark ? #C9CCD3 : Theme.ink-2;
             }
         }
         Rectangle { horizontal-stretch: 1; }
@@ -314,8 +316,8 @@ component CarteFamille inherits Rectangle {
                 width: 28px;
                 height: 28px;
                 border-radius: 14px;
-                background: white;
-                IconeNuit { nom: "check"; taille: 14px; couleur: #0B0D11; }
+                background: Theme.dark ? white : Theme.ink;
+                IconeNuit { nom: "check"; taille: 14px; couleur: Theme.dark ? #0B0D11 : white; }
             }
         }
     }
@@ -366,8 +368,8 @@ component PanneauMisty inherits HorizontalLayout {
                     img-y: min(0px, self.height - self.img-h * 82 / 90);
                     source: HomeState.misty-art;
                     // l'image à moitié transparente sur ce dégradé
-                    voile: @linear-gradient(135deg, #11131780 0%, #24262B80 55%, #3A3D4480 100%);
-                    degrade: @linear-gradient(0deg, #07090CE6 0%, #07090C80 55%, #07090C00 100%);
+                    voile: Theme.dark ? @linear-gradient(135deg, #11131780 0%, #24262B80 55%, #3A3D4480 100%) : @linear-gradient(135deg, #FFFFFF8C 0%, #F3F6FB80 55%, #E3EAF480 100%);
+                    degrade: Theme.dark ? @linear-gradient(0deg, #07090CE6 0%, #07090C80 55%, #07090C00 100%) : @linear-gradient(0deg, #FFFFFFEB 0%, #FFFFFF99 55%, #FFFFFF00 100%);
                 }
                 Image {
                     width: 64px;
@@ -383,7 +385,7 @@ component PanneauMisty inherits HorizontalLayout {
                     PixelLabel {
                         text: Tr.t("Misty_Etiquette");
                         font-size: 10px;
-                        color: #E6E8EC;
+                        color: Theme.dark ? #E6E8EC : Theme.ink-2;
                     }
                     HorizontalLayout {
                         alignment: start;
@@ -400,13 +402,13 @@ component PanneauMisty inherits HorizontalLayout {
                         text: Tr.t("Misty_Titre");
                         font-size: 14px;
                         font-weight: 600;
-                        color: white;
+                        color: Theme.dark ? white : Theme.ink;
                         wrap: word-wrap;
                     }
                     Text {
                         text: "Minecraft " + HomeState.misty-mc + " · " + HomeState.misty-loader;
                         font-size: 12px;
-                        color: #D6D8DD;
+                        color: Theme.dark ? #D6D8DD : Theme.ink-2;
                     }
                 }
             }

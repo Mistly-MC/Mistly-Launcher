@@ -20,8 +20,11 @@
 - Linux: after moving the window, the launcher no longer keeps the move cursor everywhere and its buttons can be clicked again
 - Friends: a request sent to a player who never opened Mistly shows their name instead of a number
 - Profiles → Install a modpack: the page is called Modpacks, has a back button, and no longer shows a lone Modpacks tab
-- Settings → Home background: drag to the left to hide it (0 to 100%), and the value next to the blocks is no longer cut off
+- Settings → Home background: the first block hides the landscape (Hidden), the next ones go from 10 to 100%, and the value next to the blocks is no longer cut off
 - Horizon: the Choose button fits in its panel, even with a long build name
+- Mist theme: the landscape at the bottom of Home is a daytime one, for Mistly Client, Java, Bedrock and Horizon
+- Mist theme: the Mistly Client versions in Choose a version are light too
+- Linux: the welcome screen no longer shows bits of the top bar over its steps
 
 ### Mistly Client (in game)
 - Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched

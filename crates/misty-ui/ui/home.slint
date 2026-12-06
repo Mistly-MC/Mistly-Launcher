@@ -797,7 +797,8 @@ export component HomePage inherits Rectangle {
     // ═══════════ Jouer : l'accueil de l'édition choisie ═══════════
     if SkinState.tab == 0: Rectangle {
         property <int> ed: HomeState.edition;
-        property <image> scene: self.ed == 1 ? Assets.scene-java : self.ed == 2 ? Assets.scene-bedrock : self.ed == 3 ? Assets.scene-horizon : Assets.scene-mistly;
+        // thème clair : le même paysage, de jour
+        property <image> scene: Theme.dark ? (self.ed == 1 ? Assets.scene-java : self.ed == 2 ? Assets.scene-bedrock : self.ed == 3 ? Assets.scene-horizon : Assets.scene-mistly) : (self.ed == 1 ? Assets.scene-java-clair : self.ed == 2 ? Assets.scene-bedrock-clair : self.ed == 3 ? Assets.scene-horizon-clair : Assets.scene-mistly-clair);
         // paysage en bas, sur toute la largeur, fondu dans le fond vers le haut
         property <length> hauteur-scene: self.width * 256 / 1180;
         Image {
