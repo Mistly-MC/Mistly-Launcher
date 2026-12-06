@@ -368,10 +368,12 @@ export component MButton inherits Rectangle {
     in property <bool> enabled: true;
     /// L'icône tourne (recherche en cours) sans changer la taille du bouton
     in property <bool> icon-spin: false;
+    /// Le texte se termine par « … » quand la place manque, au lieu d'élargir le bouton
+    in property <bool> raccourcir: false;
     callback clicked;
 
     height: 40px;
-    min-width: contenu.preferred-width;
+    min-width: root.raccourcir ? 120px : contenu.preferred-width;
     opacity: root.enabled ? 1 : 0.5;
     animate opacity { duration: Theme.normal; }
 
@@ -410,6 +412,7 @@ export component MButton inherits Rectangle {
                 font-weight: 500;
                 color: root.encre;
                 vertical-alignment: center;
+                overflow: elide;
             }
         }
     }

@@ -41,6 +41,8 @@ pub struct Etat {
     tetes: HashMap<String, Image>,
     /// têtes déjà demandées (une fois par lancement)
     demandees: HashSet<String>,
+    /// noms déjà demandés à Mojang (demandes que le site donne sans nom), une fois par lancement
+    noms_demandes: HashSet<String>,
     minuterie: Option<slint::Timer>,
     /// efface le message du dernier ajout après quelques secondes
     effacer: slint::Timer,
@@ -192,8 +194,9 @@ fn afficher(app: &Rc<App>) {
             let tete = etat.tetes.get(&a.uuid);
             FriendRequest {
                 uuid: a.uuid.as_str().into(),
+                // nom inconnu du site : demandé à Mojang (`charger_noms`), « … » en attendant
                 name: if a.nom.is_empty() {
-                    a.uuid[..8].into()
+                    "…".into()
                 } else {
                     a.nom.as_str().into()
                 },
@@ -214,7 +217,18 @@ fn afficher(app: &Rc<App>) {
                 .map(|a| a.uuid.clone()),
         )
         .collect();
+    let sans_nom: Vec<String> = etat
+        .demandes
+        .recues
+        .iter()
+        .chain(&etat.demandes.envoyees)
+        .filter(|a| a.nom.is_empty() && !etat.noms_demandes.contains(&a.uuid))
+        .map(|a| a.uuid.clone())
+        .collect();
     drop(etat);
+    if !sans_nom.is_empty() {
+        charger_noms(app, sans_nom);
+    }
     s(app).set_requests(modele(demandes));
     s(app).set_list(modele(cartes));
     s(app).set_online_count(nombre as i32);
@@ -257,6 +271,33 @@ fn charger_tetes(app: &Rc<App>, uuids: Vec<String>) {
                 a.amis.borrow_mut().tetes.insert(uuid, image);
                 afficher(&a);
             }
+        }
+    });
+}
+
+/// Noms des joueurs que le site ne connaît pas (ils n'ont jamais ouvert Mistly), demandés à Mojang.
+fn charger_noms(app: &Rc<App>, uuids: Vec<String>) {
+    app.amis
+        .borrow_mut()
+        .noms_demandes
+        .extend(uuids.iter().cloned());
+    let a = app.clone();
+    lancer(async move {
+        for uuid in uuids {
+            let u = uuid.clone();
+            let Some(nom) = a.bg(async move { amis::nom_mojang(&u).await }).await else {
+                continue;
+            };
+            {
+                let mut etat = a.amis.borrow_mut();
+                let d = &mut etat.demandes;
+                for ami in d.recues.iter_mut().chain(d.envoyees.iter_mut()) {
+                    if ami.uuid == uuid && ami.nom.is_empty() {
+                        ami.nom = nom.clone();
+                    }
+                }
+            }
+            afficher(&a);
         }
     });
 }

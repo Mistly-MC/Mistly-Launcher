@@ -13,7 +13,7 @@
 // Liste des profils, création d'un profil, installation d'un modpack.
 
 import { Theme, Tr, Assets } from "theme.slint";
-import { ProfilesState, ProfileCard, PackVersion } from "state.slint";
+import { ProfilesState, ProfileCard, PackVersion, BrowserState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, OutlinedText, GlassCard, Thumb, IconButton, MButton, GlassInput, GlassCombo, Spinner, Puces, Etiquette, TuilePage, EnTetePage, BoutonRond, IconeNuit } from "widgets.slint";
 import { ContentBrowser } from "browser.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -1002,8 +1002,11 @@ export component ProfilesPage inherits Rectangle {
     }
     // ═══════════ Modpacks : la même tuile, avec un retour ═══════════
     if ProfilesState.view == 1: TuilePage {
+        // Découvrir, ou Profils → Installer un modpack (« Modpacks », avec un retour aux profils)
         ContentBrowser {
-            titre: Tr.t("Nav_Decouvrir");
+            titre: BrowserState.modpacks-only ? Tr.t("Type_Modpacks") : Tr.t("Nav_Decouvrir");
+            retour: BrowserState.modpacks-only;
+            back => { ProfilesState.back(); }
         }
     }
 }

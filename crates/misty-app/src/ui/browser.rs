@@ -300,9 +300,11 @@ fn construire_types(app: &Rc<App>) {
         (e.contexte.clone(), e.type_.clone(), e.modpacks_seuls)
     };
     let mut types = types_du_contexte(&contexte);
-    if seuls && matches!(contexte, Contexte::Modpacks) {
+    let modpacks_seuls = seuls && matches!(contexte, Contexte::Modpacks);
+    if modpacks_seuls {
         types.truncate(1);
     }
+    b(app).set_modpacks_only(modpacks_seuls);
     // Pas de mods possibles sur un profil Vanilla / OptiFine
     let mods_possibles = match &contexte {
         Contexte::Instance(i) => i.supporte_mods(),

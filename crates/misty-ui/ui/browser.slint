@@ -336,14 +336,18 @@ export component ContentBrowser inherits Rectangle {
         // Types de contenu, puis les plateformes
         HorizontalLayout {
             spacing: 10px;
-            for t[i] in BrowserState.types: OngletPastille {
-                text: t.text;
-                enabled: t.enabled;
-                actif: i == BrowserState.type-index;
-                clicked => {
-                    if (i != BrowserState.type-index) {
-                        BrowserState.type-index = i;
-                        BrowserState.type-changed(i);
+            // un seul type (Installer un modpack) : pas de pastille, le titre le dit déjà
+            if BrowserState.types.length > 1: HorizontalLayout {
+                spacing: 10px;
+                for t[i] in BrowserState.types: OngletPastille {
+                    text: t.text;
+                    enabled: t.enabled;
+                    actif: i == BrowserState.type-index;
+                    clicked => {
+                        if (i != BrowserState.type-index) {
+                            BrowserState.type-index = i;
+                            BrowserState.type-changed(i);
+                        }
                     }
                 }
             }
