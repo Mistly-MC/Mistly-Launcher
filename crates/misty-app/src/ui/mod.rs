@@ -216,7 +216,23 @@ pub fn installer(app: &Rc<App>) {
     ui.global::<AppState>().on_drag(move || {
         fenetre(&a, |w| {
             let _ = w.drag_window();
-        })
+        });
+        // Linux : le gestionnaire de fenêtres prend la souris pendant le déplacement, et Slint ne
+        // reçoit jamais le relâchement du bouton. La barre resterait « appuyée » : elle prendrait
+        // tous les clics (curseur de déplacement partout, boutons inutilisables). On le lui donne
+        // nous-mêmes, au tour suivant de la boucle (pas pendant l'appui en cours de traitement).
+        #[cfg(not(windows))]
+        {
+            let a = a.clone();
+            slint::Timer::single_shot(std::time::Duration::ZERO, move || {
+                let _ = a.ui.window().dispatch_event_with_result(
+                    slint::platform::WindowEvent::PointerReleased {
+                        position: slint::LogicalPosition::new(1.0, 1.0),
+                        button: slint::platform::PointerEventButton::Left,
+                    },
+                );
+            });
+        }
     });
     let a = app.clone();
     ui.global::<AppState>()

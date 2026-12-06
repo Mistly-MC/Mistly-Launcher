@@ -17,6 +17,11 @@
 - Friends see which launcher page you are on (Servers, Profiles, Skin, Settings…), and Discord shows Discover too
 - Profiles: the Mistly Client tick is visible again (it was white on white)
 - A modpack on Forge, NeoForge or Quilt no longer deletes Mistly Client: it is turned off in the profile's mods, and comes back on Fabric
+- Linux: after moving the window, the launcher no longer keeps the move cursor everywhere and its buttons can be clicked again
+- Friends: a request sent to a player who never opened Mistly shows their name instead of a number
+- Profiles → Install a modpack: the page is called Modpacks, has a back button, and no longer shows a lone Modpacks tab
+- Settings → Home background: drag to the left to hide it (0 to 100%), and the value next to the blocks is no longer cut off
+- Horizon: the Choose button fits in its panel, even with a long build name
 
 ### Mistly Client (in game)
 - Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched

@@ -598,12 +598,15 @@ component PanneauHorizon inherits HorizontalLayout {
                     enabled: !HomeState.horizon-busy;
                     clicked => { HomeState.horizon-remove(HomeState.horizon-build); }
                 }
+                // le nom du build est long (« nightly-2026-11-22 ») : la carte dit déjà Horizon, et
+                // le texte se raccourcit au lieu de dépasser du panneau
                 MButton {
                     horizontal-stretch: 1;
+                    raccourcir: true;
                     kind: 1;
                     icon: "\u{E73E}";
                     enabled: HomeState.horizon-build != "";
-                    text: HomeState.horizon-build != "" ? Tr.t("Ver_Choisir") + " Horizon " + HomeState.horizon-build : Tr.t("Hz_ChoisisBuild");
+                    text: HomeState.horizon-build != "" ? Tr.t("Ver_Choisir") + " " + HomeState.horizon-build : Tr.t("Hz_ChoisisBuild");
                     clicked => {
                         HomeState.horizon-select(HomeState.horizon-build);
                         HomeState.picker-open = false;

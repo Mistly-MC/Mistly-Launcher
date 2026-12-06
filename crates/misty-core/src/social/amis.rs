@@ -51,6 +51,66 @@ fn dossier_tetes() -> PathBuf {
     paths::data_dir().join("amis")
 }
 
+// ───────────────────────── Noms ─────────────────────────
+
+/// Noms connus des joueurs (UUID → nom) : le site ne connaît que les joueurs de Mistly, et donne
+/// un nom vide pour une demande envoyée à quelqu'un qui ne l'a jamais ouvert.
+fn fichier_noms() -> PathBuf {
+    dossier_tetes().join("noms.json")
+}
+
+fn noms() -> HashMap<String, String> {
+    std::fs::read_to_string(fichier_noms())
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// Garde le nom d'un joueur (rien n'est écrit s'il est déjà connu tel quel).
+pub fn retenir_nom(uuid: &str, nom: &str) {
+    if nom.is_empty() || !pseudo_valide(nom) {
+        return;
+    }
+    let mut noms = noms();
+    if noms.get(uuid).map(String::as_str) == Some(nom) {
+        return;
+    }
+    noms.insert(uuid.to_string(), nom.to_string());
+    let _ = std::fs::create_dir_all(dossier_tetes());
+    if let Ok(texte) = serde_json::to_string(&noms) {
+        let _ = crate::systeme::fichiers::ecrire_atomique(fichier_noms(), texte);
+    }
+}
+
+/// Nom d'un joueur déjà vu par ce launcher.
+pub fn nom_connu(uuid: &str) -> Option<String> {
+    noms().remove(uuid)
+}
+
+/// Nom actuel d'un joueur chez Mojang (gardé ensuite), None s'il est introuvable.
+pub async fn nom_mojang(uuid: &str) -> Option<String> {
+    let v = profil_mojang(uuid).await?;
+    let nom = v.get("name")?.as_str()?.to_string();
+    retenir_nom(uuid, &nom);
+    pseudo_valide(&nom).then_some(nom)
+}
+
+/// Profil public d'un joueur chez Mojang (nom et textures).
+async fn profil_mojang(uuid: &str) -> Option<serde_json::Value> {
+    let id = uuid.replace('-', "");
+    let url = format!("https://sessionserver.mojang.com/session/minecraft/profile/{id}");
+    http::client()
+        .get(url)
+        .send()
+        .await
+        .ok()?
+        .error_for_status()
+        .ok()?
+        .json()
+        .await
+        .ok()
+}
+
 pub fn lire() -> Vec<Ami> {
     std::fs::read_to_string(fichier())
         .ok()
@@ -123,7 +183,11 @@ async fn chercher(pseudo: &str) -> anyhow::Result<Option<Ami>> {
         return Ok(None);
     }
     let r: Reponse = r.error_for_status()?.json().await?;
-    Ok(tirets(&r.id).map(|uuid| Ami { uuid, nom: r.name }))
+    let ami = tirets(&r.id).map(|uuid| Ami { uuid, nom: r.name });
+    if let Some(a) = &ami {
+        retenir_nom(&a.uuid, &a.nom);
+    }
+    Ok(ami)
 }
 
 /// « 069a79f444e94726a5befca90e38aaf5 » → « 069a79f4-44e9-4726-a5be-fca90e38aaf5 ».
@@ -227,6 +291,13 @@ fn amis_du_json(v: &serde_json::Value) -> Vec<Ami> {
                         .and_then(|n| n.as_str())
                         .unwrap_or("")
                         .to_string();
+                    // le site ne connaît pas ce joueur : le nom déjà vu par ce launcher
+                    let nom = if nom.is_empty() {
+                        nom_connu(&uuid).unwrap_or_default()
+                    } else {
+                        retenir_nom(&uuid, &nom);
+                        nom
+                    };
                     Some(Ami { uuid, nom })
                 })
                 .collect()
@@ -451,18 +522,11 @@ pub async fn tete(uuid: &str) -> Option<image::RgbaImage> {
 }
 
 async fn telecharger_skin(uuid: &str) -> Option<Vec<u8>> {
-    let id = uuid.replace('-', "");
-    let url = format!("https://sessionserver.mojang.com/session/minecraft/profile/{id}");
-    let v: serde_json::Value = http::client()
-        .get(url)
-        .send()
-        .await
-        .ok()?
-        .error_for_status()
-        .ok()?
-        .json()
-        .await
-        .ok()?;
+    let v = profil_mojang(uuid).await?;
+    // le profil donne aussi le nom : gardé pour les demandes que le site donne sans nom
+    if let Some(nom) = v.get("name").and_then(|n| n.as_str()) {
+        retenir_nom(uuid, nom);
+    }
     let valeur = v
         .get("properties")?
         .as_array()?
@@ -517,6 +581,8 @@ mod tests {
 
     #[test]
     fn lit_les_demandes_du_site() {
+        let d = std::env::temp_dir().join(format!("misty-test-amis-{}", std::process::id()));
+        let _garde = crate::systeme::contexte::pour_test(&d);
         let v = serde_json::json!([
             { "uuid": "ec561538f3fd461daff5086b22154bce", "name": "Alex" },
             { "uuid": "pas-un-uuid", "name": "?" }
@@ -525,6 +591,13 @@ mod tests {
         assert_eq!(l.len(), 1);
         assert_eq!(l[0].uuid, "ec561538-f3fd-461d-aff5-086b22154bce");
         assert_eq!(l[0].nom, "Alex");
+        // plus tard, le site ne donne plus de nom (joueur qui n'a jamais ouvert Mistly) : le nom
+        // déjà vu est repris, au lieu d'un morceau d'UUID
+        let v = serde_json::json!([{ "uuid": "ec561538f3fd461daff5086b22154bce", "name": "" }]);
+        assert_eq!(amis_du_json(&v)[0].nom, "Alex");
+        let v = serde_json::json!([{ "uuid": "aaaa0000000000000000000000000009", "name": "" }]);
+        assert_eq!(amis_du_json(&v)[0].nom, "");
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     use super::*;
