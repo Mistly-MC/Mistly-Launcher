@@ -66,6 +66,26 @@ fn main() {
         Some(runtime.handle().clone()),
     ));
     let _ = std::fs::create_dir_all(&contexte.dossier);
+
+    // Un seul Mistly : lancé une deuxième fois (raccourci, menu Démarrer), il montre la fenêtre de
+    // celui qui tourne déjà, même caché dans la zone de notification, et se ferme
+    #[cfg(debug_assertions)]
+    let photos = std::env::var_os("MISTY_CAPTURE").is_some();
+    #[cfg(not(debug_assertions))]
+    let photos = false;
+    if !photos
+        && !misty_core::systeme::instance::premiere(|| {
+            let _ = slint::invoke_from_event_loop(|| {
+                APP.with(|a| {
+                    if let Some(app) = a.borrow().as_ref() {
+                        ui::arriere_plan::montrer(app);
+                    }
+                })
+            });
+        })
+    {
+        return;
+    }
     misty_core::systeme::journal::capturer_paniques();
     misty_core::systeme::journal::info(&format!(
         "Démarrage de Misty {} ({})",

@@ -12,6 +12,13 @@
 //
 //! Notification Windows (toast) : un titre et un texte, au nom de l'application (son AUMID, celui
 //! des raccourcis). Ailleurs, rien.
+//!
+//! Windows n'affiche la notification d'une application de bureau que s'il connaît son AUMID : par
+//! un raccourci du menu Démarrer qui le porte, ou par sa clé dans
+//! `HKCU\Software\Classes\AppUserModelId`. Sans raccourci (exe lancé à la main, raccourci
+//! supprimé), la notification se perdait sans erreur : la clé est donc écrite avant chaque envoi.
+//! Un clic sur la notification lance le raccourci, qui montre le Mistly déjà ouvert (instance
+//! unique).
 
 /// Affiche une notification ; une erreur (notifications coupées, Windows trop ancien) est ignorée.
 pub fn afficher(titre: &str, texte: &str) {
@@ -41,9 +48,20 @@ fn toast(titre: &str, texte: &str) -> windows::core::Result<()> {
         echapper(titre),
         echapper(texte)
     );
+    enregistrer();
     let doc = XmlDocument::new()?;
     doc.LoadXml(&HSTRING::from(xml))?;
     let notification = ToastNotification::CreateToastNotification(&doc)?;
     ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(super::lanceur::AUMID))?
         .Show(&notification)
+}
+
+/// Nom affiché par Windows au-dessus des notifications de Mistly.
+#[cfg(windows)]
+fn enregistrer() {
+    use winreg::enums::HKEY_CURRENT_USER;
+    let chemin = format!(r"Software\Classes\AppUserModelId\{}", super::lanceur::AUMID);
+    if let Ok((cle, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(chemin) {
+        let _ = cle.set_value("DisplayName", &"Mistly Launcher");
+    }
 }
