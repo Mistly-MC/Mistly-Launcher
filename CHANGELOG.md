@@ -33,16 +33,6 @@
 - Friends: read receipts, with two blue checks under your messages once your friend has read them (Settings → Privacy to turn them off; then you don't see theirs either)
 - Friends: members of the Mistly team have a blue check next to their name
 
-### Mistly Client (in game)
-- Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched
-- PvP settings: the preview is a picture taken in the game, a sword and a shield in hand and on fire; Low fire, Low shield and Short swords move it as they do in game
-- HUD settings: three switches per line under the preview, the list scrolls; Shulker preview and TNT countdown are now in the HUD category
-- Wardrobe: your official Minecraft capes, loaded as the game starts; restart the game to see the new one
-- Main menu: Mods replaces Realms, except on 26.2 where Realms runs (the NeoForge or Forge mod list, Mod Menu, or Mistly's own list)
-- The bunny ears, the mist wings and the Minime are now seen by the other Mistly players
-- Fixed: Auto GG said gg at the start of some CubeCraft games (Snowman Survival's introduction)
-- Clips, like Medal (General settings): the game is recorded all the time and F8 saves the last seconds as a video in Videos/Mistly; length, quality and frame rate behind the gear. The video encoder is downloaded the first time; picture only, no sound
-- Fixed: the Ping module showed nothing on 1.7.10 on servers that write names with colours or a rank
 ## 0.5.1
 ### Launcher
 - Discover: Previous and Next now show the other pages of results (they showed page 1 again)
