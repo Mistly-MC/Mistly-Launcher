@@ -32,6 +32,13 @@
 - Friends: a Windows notification when a friend writes to you, while Mistly is in the background or on another page (Settings → Privacy to turn it off)
 - Friends: read receipts, with two blue checks under your messages once your friend has read them (Settings → Privacy to turn them off; then you don't see theirs either)
 - Friends: members of the Mistly team have a blue check next to their name
+- Discord: every friend's head shows in your status again (some showed Steve), taken from mistly.cc
+- With telemetry on, the launcher joins the Mistly network as soon as it opens: friends see you online right away
+- Friends: conversations load reliably, even when you switch quickly from one friend to another
+- Wardrobe: the Early player cape can be equipped by everyone
+- Home: the sponsor card is gone (it stays in Servers), leaving room for a third profile
+- Profiles: pin a profile to Home (pin button on its line) so it always stays there
+- New Windows installer: pick your language, then Release, Beta or Dev build, then the folder and the desktop / Start menu shortcuts. It downloads the latest version of the chosen channel from mistly.cc and checks its signature, so the same installer always installs the newest launcher
 
 ### Mistly Client (in game)
 - Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched

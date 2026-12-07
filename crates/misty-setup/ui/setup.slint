@@ -11,9 +11,10 @@
 //  Contact : hi@mistly.cc
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
-// Fenêtre de l'installateur (Mistly-Setup.exe), dans le style du launcher : sombre, sans cadre.
-// Première installation : bienvenue, dossier, conditions, Install, puis Launch. Déjà installé :
-// mettre à jour ou réparer, ou désinstaller (en gardant ou non les données).
+// Fenêtre de l'installateur universel (Mistly-Setup.exe), dans le style du launcher : sombre, sans
+// cadre. Trois diapositives : la langue, la version (Release, Bêta, Dev build, données par le site),
+// puis le dossier, les raccourcis et les conditions ; ensuite le téléchargement et Launch. Déjà
+// installé : la troisième diapositive propose de mettre à jour, réparer ou désinstaller.
 
 import "../../misty-app/assets/fonts/Silkscreen-Bold.ttf";
 import "../../misty-app/assets/fonts/Geist-Regular.ttf";
@@ -153,10 +154,12 @@ component Case inherits HorizontalLayout {
         }
     }
     Text {
+        horizontal-stretch: 1;
         text: root.texte;
         font-size: 13px;
         color: C.encre-2;
         vertical-alignment: center;
+        wrap: word-wrap;
     }
     TouchArea {
         mouse-cursor: pointer;
@@ -164,29 +167,192 @@ component Case inherits HorizontalLayout {
     }
 }
 
+export struct Langue {
+    code: string,
+    nom: string,
+}
+
+/// Une langue de la première étape.
+component PastilleLangue inherits Rectangle {
+    in property <Langue> langue;
+    in property <bool> choisie;
+    callback clicked;
+    height: 36px;
+    // largeurs égales : la place vient de l'étirement, pas du texte
+    min-width: 0px;
+    preferred-width: 1px;
+    horizontal-stretch: 1;
+    border-radius: 12px;
+    background: root.choisie ? C.actif : zone.has-hover ? C.bord : C.surface;
+    border-width: 1.5px;
+    border-color: root.choisie ? C.actif : C.bord;
+    animate background, border-color { duration: 150ms; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.langue.nom;
+            font-size: 13px;
+            font-weight: 500;
+            color: root.choisie ? C.sur-actif : C.encre;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.langue.code.to-uppercase();
+            font-family: "Geist Mono";
+            font-size: 10.5px;
+            color: root.choisie ? C.sur-actif : C.encre-3;
+            vertical-alignment: center;
+        }
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Un canal de la deuxième étape (Release, Bêta, Dev build).
+component CarteCanal inherits Rectangle {
+    in property <string> nom;
+    in property <string> version;
+    in property <string> description;
+    in property <string> indisponible;
+    in property <bool> choisie;
+    callback clicked;
+    min-width: 0px;
+    preferred-width: 1px;
+    horizontal-stretch: 1;
+    border-radius: 16px;
+    background: root.choisie ? C.controle : zone.has-hover && root.version != "" ? C.controle : C.surface;
+    border-width: root.choisie ? 2px : 1.5px;
+    border-color: root.choisie ? C.actif : C.bord;
+    opacity: root.version != "" ? 1 : 0.5;
+    animate background, border-color { duration: 150ms; }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.nom;
+                font-size: 16px;
+                font-weight: 600;
+                color: C.encre-forte;
+            }
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 1.5px;
+                border-color: root.choisie ? C.actif : C.bord-fort;
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: root.choisie ? C.actif : transparent;
+                }
+            }
+        }
+        Text {
+            text: root.version != "" ? root.version : root.indisponible;
+            font-family: "Geist Mono";
+            font-size: 12px;
+            color: C.encre-2;
+            overflow: elide;
+        }
+        Text {
+            text: root.description;
+            font-size: 12.5px;
+            color: C.encre-3;
+            wrap: word-wrap;
+            vertical-stretch: 1;
+        }
+    }
+    zone := TouchArea {
+        enabled: root.version != "";
+        mouse-cursor: root.version != "" ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Barre de boutons du bas : un bouton discret à gauche (facultatif), le bouton principal à droite.
+component Navigation inherits HorizontalLayout {
+    in property <string> retour;
+    in property <string> suivant;
+    in property <bool> suivant-actif: true;
+    callback precedent();
+    callback continuer();
+    horizontal-stretch: 1;
+    spacing: 10px;
+    if root.retour != "": VerticalLayout {
+        alignment: center;
+        Bouton {
+            plein: false;
+            texte: root.retour;
+            clicked => { root.precedent(); }
+        }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    if root.suivant != "": VerticalLayout {
+        alignment: center;
+        Bouton {
+            texte: root.suivant;
+            actif: root.suivant-actif;
+            clicked => { root.continuer(); }
+        }
+    }
+}
+
 export component FenetreSetup inherits Window {
     title: "Mistly Launcher Installer";
     icon: @image-url("../../misty-app/assets/icone.png");
-    width: 640px;
-    height: 440px;
+    width: 660px;
+    height: 470px;
     no-frame: true;
     background: C.fond;
     default-font-family: "Geist";
 
-    /// version contenue dans cet installateur, et celle déjà installée (vide : aucune)
-    in property <string> version;
+    // ── langue ──
+    in property <[Langue]> langues;
+    in-out property <string> langue: "en";
+    /// texte traduit : clé, langue (pour que l'affichage suive le changement de langue), {0}
+    pure callback t(string, string, string) -> string;
+    pure function tr(cle: string) -> string { return root.t(cle, root.langue, ""); }
+    pure function tr1(cle: string, arg: string) -> string { return root.t(cle, root.langue, arg); }
+
+    // ── canaux : 0 release · 1 bêta · 2 dev ──
+    /// version de chaque canal ("" : pas disponible)
+    in property <[string]> versions: ["", "", ""];
+    /// 0 recherche en cours · 1 versions reçues · 2 site injoignable
+    in property <int> canaux-etat;
+    in-out property <int> canal;
+    property <string> version-choisie: root.versions[root.canal];
+    /// comparaison de deux versions : 1 plus récente, 0 identique, -1 plus ancienne
+    pure callback comparer(string, string) -> int;
+    callback charger-canaux();
+
+    /// installation déjà présente sur ce PC, et sa version (vide : inconnue)
+    in property <bool> existante;
     in property <string> version-installee;
-    /// l'installateur contient une version plus récente que celle installée
-    in property <bool> plus-recente;
+    /// ouvert par « Désinstaller » de Windows (--uninstall)
+    in property <bool> desinstallation-directe;
     in-out property <string> dossier;
-    /// 0 bienvenue · 1 travail en cours · 2 installé · 3 échec · 4 déjà installé · 5 confirmer la
-    /// désinstallation · 6 désinstallé
-    in-out property <int> etape;
+    /// 7 langue · 8 version · 0 dossier et conditions · 1 travail en cours · 2 installé · 3 échec
+    /// · 4 déjà installé · 5 confirmer la désinstallation · 6 désinstallé
+    in-out property <int> etape: 7;
+    /// texte du travail en cours (clé de traduction, {0} : la version choisie)
     in property <string> travail;
+    /// part téléchargée (0 à 1), -1 : pas de barre
+    in property <float> progression: -1;
     in property <string> erreur;
     in-out property <bool> accepte;
     in-out property <bool> garder: true;
     in-out property <bool> bureau: true;
+    in-out property <bool> menu: true;
     callback parcourir();
     callback installer();
     callback desinstaller();
@@ -203,6 +369,9 @@ export component FenetreSetup inherits Window {
         running: root.etape == 1;
         triggered => { root.temps += 50ms; }
     }
+
+    /// numéro de la diapositive (1 à 3) des étapes de choix, 0 ailleurs
+    property <int> diapo: root.etape == 7 ? 1 : root.etape == 8 ? 2 : (root.etape == 0 || root.etape == 4) ? 3 : 0;
 
     Rectangle {
         border-width: 1px;
@@ -237,28 +406,29 @@ export component FenetreSetup inherits Window {
                     }
                 }
                 Text {
-                    text: "Mistly Launcher Installer";
+                    text: root.tr("Setup_Titre");
                     font-size: 14px;
                     font-weight: 500;
                     color: C.encre;
                     vertical-alignment: center;
                 }
-                VerticalLayout {
+                Rectangle { horizontal-stretch: 1; }
+                // les trois diapositives
+                if root.diapo > 0: HorizontalLayout {
+                    spacing: 6px;
                     alignment: center;
-                    Rectangle {
-                        height: 22px;
-                        width: v.preferred-width + 16px;
-                        border-radius: 11px;
-                        background: C.controle;
-                        v := Text {
-                            text: root.version;
-                            font-family: "Geist Mono";
-                            font-size: 11px;
-                            color: C.encre-2;
+                    for n in 3: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: n + 1 == root.diapo ? 22px : 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: n + 1 <= root.diapo ? C.actif : C.bord-fort;
+                            animate width, background { duration: 200ms; }
                         }
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
+                Rectangle { width: 6px; }
                 VerticalLayout {
                     alignment: center;
                     BoutonFenetre {
@@ -281,29 +451,103 @@ export component FenetreSetup inherits Window {
             vertical-stretch: 1;
             padding-left: 30px;
             padding-right: 30px;
-            padding-top: 14px;
+            padding-top: 10px;
             spacing: 12px;
 
-            // bienvenue : le dossier d'installation
-            if root.etape == 0: VerticalLayout {
-                spacing: 12px;
+            // 1. la langue
+            if root.etape == 7: VerticalLayout {
+                spacing: 8px;
                 Text {
-                    text: "Welcome to the Mistly installer";
+                    text: root.tr("Setup_Langue_Titre");
                     font-size: 22px;
                     font-weight: 600;
                     color: C.encre-forte;
                 }
                 Text {
-                    text: "Mistly Launcher " + root.version + " will be installed on this PC.";
-                    font-size: 13.5px;
+                    text: root.tr("Setup_Langue_Sous");
+                    font-size: 13px;
                     color: C.encre-2;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 4px; }
+                for ligne in Math.ceil(root.langues.length / 3): HorizontalLayout {
+                    spacing: 8px;
+                    for colonne in 3: PastilleLangue {
+                        property <int> i: ligne * 3 + colonne;
+                        opacity: self.i < root.langues.length ? 1 : 0;
+                        langue: root.langues[self.i];
+                        choisie: self.i < root.langues.length && root.langues[self.i].code == root.langue;
+                        clicked => {
+                            if (self.i < root.langues.length) {
+                                root.langue = root.langues[self.i].code;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. la version : Release, Bêta ou Dev build
+            if root.etape == 8: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.tr("Setup_Canal_Titre");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                }
+                Text {
+                    text: root.canaux-etat == 0 ? root.tr("Setup_Canal_Chargement")
+                        : root.canaux-etat == 2 ? root.tr("Setup_Canal_Erreur")
+                        : root.tr("Setup_Canal_Sous");
+                    font-size: 13px;
+                    color: root.canaux-etat == 2 ? C.danger : C.encre-2;
+                    wrap: word-wrap;
                 }
                 Rectangle { height: 6px; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    height: 170px;
+                    CarteCanal {
+                        nom: root.tr("Setup_Canal_Release");
+                        version: root.versions[0];
+                        description: root.tr("Setup_Canal_Release_Desc");
+                        indisponible: root.canaux-etat == 0 ? "…" : root.tr("Setup_Indisponible");
+                        choisie: root.canal == 0 && root.versions[0] != "";
+                        clicked => { root.canal = 0; }
+                    }
+                    CarteCanal {
+                        nom: root.tr("Setup_Canal_Beta");
+                        version: root.versions[1];
+                        description: root.tr("Setup_Canal_Beta_Desc");
+                        indisponible: root.canaux-etat == 0 ? "…" : root.tr("Setup_Indisponible");
+                        choisie: root.canal == 1 && root.versions[1] != "";
+                        clicked => { root.canal = 1; }
+                    }
+                    CarteCanal {
+                        nom: root.tr("Setup_Canal_Dev");
+                        version: root.versions[2];
+                        description: root.tr("Setup_Canal_Dev_Desc");
+                        indisponible: root.canaux-etat == 0 ? "…" : root.tr("Setup_Indisponible");
+                        choisie: root.canal == 2 && root.versions[2] != "";
+                        clicked => { root.canal = 2; }
+                    }
+                }
+            }
+
+            // 3. le dossier d'installation et les raccourcis
+            if root.etape == 0: VerticalLayout {
+                spacing: 10px;
                 Text {
-                    text: "Installation folder:";
-                    font-size: 14px;
+                    text: root.tr("Setup_Dossier_Titre");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                }
+                Text {
+                    text: root.tr("Setup_Dossier");
+                    font-size: 13.5px;
                     font-weight: 500;
-                    color: C.encre;
+                    color: C.encre-2;
                 }
                 HorizontalLayout {
                     spacing: 10px;
@@ -328,13 +572,24 @@ export component FenetreSetup inherits Window {
                     }
                     Bouton {
                         plein: false;
-                        texte: "Browse";
+                        texte: root.tr("Setup_Parcourir");
                         clicked => { root.parcourir(); }
                     }
                 }
+                Rectangle { height: 2px; }
                 Case {
-                    texte: "Create a desktop shortcut";
+                    texte: root.tr("Setup_Bureau");
                     coche <=> root.bureau;
+                }
+                Case {
+                    texte: root.tr("Setup_Menu");
+                    coche <=> root.menu;
+                }
+                Text {
+                    text: root.tr("Setup_Barre_Note");
+                    font-size: 12px;
+                    color: C.encre-3;
+                    wrap: word-wrap;
                 }
             }
 
@@ -342,16 +597,17 @@ export component FenetreSetup inherits Window {
             if root.etape == 4 || root.etape == 5: VerticalLayout {
                 spacing: 12px;
                 Text {
-                    text: root.etape == 5 ? "Uninstall Mistly Launcher?" : "Mistly Launcher is already installed";
+                    text: root.etape == 5 ? root.tr("Setup_Desinstaller_Titre") : root.tr("Setup_Deja_Titre");
                     font-size: 22px;
                     font-weight: 600;
                     color: C.encre-forte;
                 }
                 Text {
-                    text: root.etape == 5 ? "Mistly Launcher " + root.version-installee + " will be removed from this PC."
-                        : "Installed: " + (root.version-installee != "" ? root.version-installee : "unknown version") + "   ·   This installer: " + root.version;
+                    text: root.etape == 5 ? root.tr1("Setup_Desinstaller_Sous", root.version-installee)
+                        : root.tr1("Setup_Deja_Sous", root.version-installee != "" ? root.version-installee : root.tr("Setup_Version_Inconnue"));
                     font-size: 13.5px;
                     color: C.encre-2;
+                    wrap: word-wrap;
                 }
                 Rectangle {
                     height: 44px;
@@ -370,8 +626,16 @@ export component FenetreSetup inherits Window {
                         overflow: elide;
                     }
                 }
-                Case {
-                    texte: "Keep my data (Minecraft versions, profiles, worlds) if I uninstall";
+                if root.etape == 4: Case {
+                    texte: root.tr("Setup_Bureau");
+                    coche <=> root.bureau;
+                }
+                if root.etape == 4: Case {
+                    texte: root.tr("Setup_Menu");
+                    coche <=> root.menu;
+                }
+                if root.etape == 5: Case {
+                    texte: root.tr("Setup_Garder");
                     coche <=> root.garder;
                 }
             }
@@ -392,7 +656,8 @@ export component FenetreSetup inherits Window {
                         color: C.encre-forte;
                     }
                 }
-                // 16 blocs : ils défilent pendant le travail, tous pleins à la fin
+                // 16 blocs : ils se remplissent avec le téléchargement, défilent pendant le reste
+                // du travail, tous pleins à la fin
                 HorizontalLayout {
                     alignment: center;
                     spacing: 5px;
@@ -402,14 +667,16 @@ export component FenetreSetup inherits Window {
                         height: 18px;
                         border-radius: 2px;
                         background: root.etape != 1 ? C.actif
+                            : root.progression >= 0 ? (n < Math.round(root.progression * 16) ? C.actif : C.controle)
                             : (n <= self.tete && n > self.tete - 6) ? C.actif
                             : (n == self.tete - 6) ? C.encre-3 : C.controle;
                     }
                 }
                 Text {
-                    text: root.etape == 1 ? root.travail
-                        : root.etape == 2 ? "Mistly Launcher " + root.version + " is installed"
-                        : "Mistly Launcher was uninstalled";
+                    text: root.etape == 1 ? root.tr1(root.travail, root.version-choisie)
+                            + (root.progression >= 0 ? "   " + Math.round(root.progression * 100) + " %" : "")
+                        : root.etape == 2 ? root.tr1("Setup_Installe", root.version-choisie)
+                        : root.tr("Setup_Desinstalle");
                     font-size: 14px;
                     color: C.encre;
                     horizontal-alignment: center;
@@ -421,7 +688,7 @@ export component FenetreSetup inherits Window {
                 vertical-stretch: 1;
                 spacing: 10px;
                 Text {
-                    text: "Something went wrong";
+                    text: root.tr("Setup_Erreur_Titre");
                     font-size: 16px;
                     font-weight: 600;
                     color: C.encre-forte;
@@ -452,9 +719,41 @@ export component FenetreSetup inherits Window {
             padding-right: 30px;
             spacing: 12px;
 
+            if root.etape == 7: Navigation {
+                suivant: root.tr("Setup_Suivant");
+                continuer => {
+                    root.etape = 8;
+                    if (root.canaux-etat != 1) {
+                        root.charger-canaux();
+                    }
+                }
+            }
+
+            if root.etape == 8: Navigation {
+                retour: root.tr("Setup_Retour");
+                suivant: root.canaux-etat == 2 ? root.tr("Setup_Reessayer") : root.tr("Setup_Suivant");
+                suivant-actif: root.canaux-etat == 2 || root.version-choisie != "";
+                precedent => { root.etape = 7; }
+                continuer => {
+                    if (root.canaux-etat == 2) {
+                        root.charger-canaux();
+                    } else {
+                        root.etape = root.existante ? 4 : 0;
+                    }
+                }
+            }
+
             if root.etape == 0: HorizontalLayout {
                 horizontal-stretch: 1;
                 spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        plein: false;
+                        texte: root.tr("Setup_Retour");
+                        clicked => { root.etape = 8; }
+                    }
+                }
                 VerticalLayout {
                     alignment: center;
                     Rectangle {
@@ -484,27 +783,30 @@ export component FenetreSetup inherits Window {
                 VerticalLayout {
                     horizontal-stretch: 1;
                     alignment: center;
-                    spacing: 2px;
-                    HorizontalLayout {
-                        spacing: 4px;
-                        alignment: start;
-                        Text { text: "I accept the"; font-size: 13px; color: C.encre-2; vertical-alignment: center; }
-                        Lien { text: "Terms of use"; adresse: "https://mistly.cc/terms"; ouvrir(a) => { root.ouvrir-lien(a); } }
-                        Text { text: "and"; font-size: 13px; color: C.encre-2; vertical-alignment: center; }
-                        Lien { text: "Privacy Policy"; adresse: "https://mistly.cc/privacy"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                    spacing: 3px;
+                    Text {
+                        text: root.tr("Setup_Accepte");
+                        font-size: 12.5px;
+                        color: C.encre-2;
+                        wrap: word-wrap;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.accepte = !root.accepte; }
+                        }
                     }
                     HorizontalLayout {
-                        spacing: 4px;
+                        spacing: 12px;
                         alignment: start;
-                        Text { text: "and the"; font-size: 13px; color: C.encre-2; vertical-alignment: center; }
-                        Lien { text: "Misty License"; adresse: "https://mistly.cc/license"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                        Lien { text: root.tr("Setup_Lien_Conditions"); font-size: 12.5px; adresse: "https://mistly.cc/terms"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                        Lien { text: root.tr("Setup_Lien_Confidentialite"); font-size: 12.5px; adresse: "https://mistly.cc/privacy"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                        Lien { text: root.tr("Setup_Lien_Licence"); font-size: 12.5px; adresse: "https://mistly.cc/license"; ouvrir(a) => { root.ouvrir-lien(a); } }
                     }
                 }
                 VerticalLayout {
                     alignment: center;
                     Bouton {
-                        texte: "Install";
-                        actif: root.accepte && root.dossier != "";
+                        texte: root.tr("Setup_Installer");
+                        actif: root.accepte && root.dossier != "" && root.version-choisie != "";
                         clicked => { root.installer(); }
                     }
                 }
@@ -517,7 +819,15 @@ export component FenetreSetup inherits Window {
                     alignment: center;
                     Bouton {
                         plein: false;
-                        texte: "Uninstall";
+                        texte: root.tr("Setup_Retour");
+                        clicked => { root.etape = 8; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        plein: false;
+                        texte: root.tr("Setup_Desinstaller");
                         clicked => { root.etape = 5; }
                     }
                 }
@@ -525,36 +835,32 @@ export component FenetreSetup inherits Window {
                 VerticalLayout {
                     alignment: center;
                     Bouton {
-                        texte: root.plus-recente ? "Update to " + root.version : "Repair";
+                        property <int> ordre: root.version-installee == "" ? 1 : root.comparer(root.version-choisie, root.version-installee);
+                        texte: self.ordre > 0 ? root.tr1("Setup_Mettre_A_Jour", root.version-choisie)
+                            : self.ordre == 0 ? root.tr("Setup_Reparer")
+                            : root.tr1("Setup_Installer_Version", root.version-choisie);
+                        actif: root.version-choisie != "";
                         clicked => { root.installer(); }
                     }
                 }
             }
 
-            if root.etape == 5: HorizontalLayout {
-                horizontal-stretch: 1;
-                spacing: 10px;
-                Rectangle { horizontal-stretch: 1; }
-                VerticalLayout {
-                    alignment: center;
-                    Bouton {
-                        plein: false;
-                        texte: "Cancel";
-                        clicked => { root.fermer(); }
+            if root.etape == 5: Navigation {
+                retour: root.tr("Setup_Annuler");
+                suivant: root.tr("Setup_Desinstaller");
+                precedent => {
+                    if (root.desinstallation-directe) {
+                        root.fermer();
+                    } else {
+                        root.etape = 4;
                     }
                 }
-                VerticalLayout {
-                    alignment: center;
-                    Bouton {
-                        texte: "Uninstall";
-                        clicked => { root.desinstaller(); }
-                    }
-                }
+                continuer => { root.desinstaller(); }
             }
 
             if root.etape == 1: Text {
                 horizontal-stretch: 1;
-                text: "This only takes a few seconds.";
+                text: root.tr("Setup_Patience");
                 font-size: 13px;
                 color: C.encre-3;
                 vertical-alignment: center;
@@ -565,15 +871,19 @@ export component FenetreSetup inherits Window {
                 spacing: 10px;
                 Text {
                     horizontal-stretch: 1;
-                    text: "Mistly is in the Start menu" + (root.bureau ? " and on your desktop." : ".");
+                    text: root.menu && root.bureau ? root.tr("Setup_Fin_Menu_Bureau")
+                        : root.menu ? root.tr("Setup_Fin_Menu")
+                        : root.bureau ? root.tr("Setup_Fin_Bureau")
+                        : root.tr("Setup_Fin_Aucun");
                     font-size: 13px;
                     color: C.encre-3;
                     vertical-alignment: center;
+                    wrap: word-wrap;
                 }
                 VerticalLayout {
                     alignment: center;
                     Bouton {
-                        texte: "Launch Mistly";
+                        texte: root.tr("Setup_Lancer");
                         clicked => { root.lancer(); }
                     }
                 }
@@ -581,33 +891,29 @@ export component FenetreSetup inherits Window {
 
             if root.etape == 6: HorizontalLayout {
                 horizontal-stretch: 1;
+                spacing: 10px;
                 Text {
                     horizontal-stretch: 1;
-                    text: root.garder ? "Your data was kept: reinstall Mistly to get it back." : "Your data was removed too.";
+                    text: root.garder ? root.tr("Setup_Donnees_Gardees") : root.tr("Setup_Donnees_Supprimees");
                     font-size: 13px;
                     color: C.encre-3;
                     vertical-alignment: center;
+                    wrap: word-wrap;
                 }
                 VerticalLayout {
                     alignment: center;
                     Bouton {
-                        texte: "Close";
+                        texte: root.tr("Setup_Fermer");
                         clicked => { root.fermer(); }
                     }
                 }
             }
 
-            if root.etape == 3: HorizontalLayout {
-                horizontal-stretch: 1;
-                spacing: 10px;
-                Rectangle { horizontal-stretch: 1; }
-                VerticalLayout {
-                    alignment: center;
-                    Bouton {
-                        texte: "Close";
-                        clicked => { root.fermer(); }
-                    }
-                }
+            if root.etape == 3: Navigation {
+                retour: root.desinstallation-directe ? "" : root.tr("Setup_Retour");
+                suivant: root.tr("Setup_Fermer");
+                precedent => { root.etape = 8; }
+                continuer => { root.fermer(); }
             }
         }
     }

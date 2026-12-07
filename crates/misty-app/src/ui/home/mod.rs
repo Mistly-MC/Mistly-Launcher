@@ -594,6 +594,7 @@ fn charger_profils(app: &Rc<App>) {
     h(app).set_profiles(modele_textes(&noms));
     h(app).set_profile_index(index as i32);
     // cartes de la fenêtre de choix
+    let epingles = reglages::lire().profils_epingles;
     let cartes: Vec<crate::ProfileItem> = profils
         .iter()
         .zip(&noms)
@@ -604,6 +605,7 @@ fn charger_profils(app: &Rc<App>) {
                 .and_then(|o| super::images::decoder(&o, 96))
                 .map(slint::Image::from_rgba8);
             crate::ProfileItem {
+                pinned: p.as_ref().is_some_and(|i| epingles.contains(&i.id)),
                 name: nom.clone().into(),
                 detail: match p {
                     Some(i) => format!("{} · {}", i.version_mc, i.loader),
@@ -622,6 +624,10 @@ fn charger_profils(app: &Rc<App>) {
         })
         .collect();
     h(app).set_profile_items(modele(cartes));
+    h(app).set_home_slots(modele(places_accueil(
+        &profils,
+        &reglages::lire().profils_epingles,
+    )));
     // icônes distantes (modpacks sans icon.png) : chargées ensuite, sans bloquer la liste
     for (i, p) in profils.iter().enumerate() {
         let Some(instance) = p else { continue };
@@ -653,6 +659,23 @@ fn charger_profils(app: &Rc<App>) {
         e.profils = profils;
     }
     maj_mode_profil(app);
+}
+
+/// Les profils du bas de l'accueil (index dans `profils`, dont le 0 est le jeu rapide) : les
+/// épinglés d'abord, dans l'ordre où ils l'ont été, puis les autres ; trois au plus.
+fn places_accueil(profils: &[Option<Instance>], epingles: &[String]) -> Vec<i32> {
+    let index_de = |id: &str| {
+        profils
+            .iter()
+            .position(|p| p.as_ref().is_some_and(|i| i.id == id))
+    };
+    let mut places: Vec<usize> = epingles.iter().filter_map(|e| index_de(e)).collect();
+    for i in 1..profils.len() {
+        if !places.contains(&i) {
+            places.push(i);
+        }
+    }
+    places.into_iter().take(3).map(|i| i as i32).collect()
 }
 
 /// Bascule l'affichage entre le jeu rapide et le profil sélectionné.

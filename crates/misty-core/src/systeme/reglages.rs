@@ -124,6 +124,10 @@ pub struct Reglages {
     /// Profil choisi sur l'accueil (lastprofil)
     #[serde(default)]
     pub dernier_profil: String,
+    /// Profils épinglés sur l'accueil (identifiants), dans l'ordre où ils ont été épinglés : ils
+    /// gardent toujours leur place en bas de l'accueil
+    #[serde(default)]
+    pub profils_epingles: Vec<String>,
     /// Statut Discord (richpresence)
     #[serde(default = "vrai")]
     pub rich_presence: bool,

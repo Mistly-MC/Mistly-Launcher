@@ -257,19 +257,37 @@ async fn signaler(corps: serde_json::Value) {
     let _ = requete(|_| http::client().post(format!("{API}/presence")).json(&corps)).await;
 }
 
-/// Lance les signes de vie du launcher (comptes Microsoft seulement, sans télémétrie à part : ils
-/// ne servent qu'aux amis).
+/// Synchronisation immédiate avec le réseau Mistly (signe de vie du launcher), par exemple quand
+/// le compte Microsoft vient d'être chargé.
+pub fn synchroniser_maintenant() {
+    REVEIL.notify_one();
+}
+
+/// Synchronisation dès l'ouverture du launcher : seulement avec la télémétrie acceptée. Sinon, le
+/// premier signe de vie part au rythme normal (une minute).
+pub fn synchro_immediate() -> bool {
+    reglages::lire().telemetrie == Some(true)
+}
+
+/// Lance les signes de vie du launcher (comptes Microsoft seulement : ils ne servent qu'aux amis).
 pub fn demarrer(contexte: &Contexte) {
     let Some(rt) = &contexte.runtime else {
         return;
     };
     rt.spawn(async {
+        if !synchro_immediate() {
+            let _ = tokio::time::timeout(Duration::from_secs(60), REVEIL.notified()).await;
+        }
         loop {
-            if compte().is_some() && reglages::lire().accueil_fait {
+            let pret = compte().is_some() && reglages::lire().accueil_fait;
+            if pret {
                 let page = *PAGE.lock().unwrap();
                 signaler(serde_json::json!({ "page": page.code() })).await;
             }
-            let _ = tokio::time::timeout(Duration::from_secs(60), REVEIL.notified()).await;
+            // compte pas encore chargé au démarrage : on regarde de nouveau dans 2 secondes
+            // (sans réseau), pour que les amis voient le launcher ouvert tout de suite
+            let attente = if pret || !synchro_immediate() { 60 } else { 2 };
+            let _ = tokio::time::timeout(Duration::from_secs(attente), REVEIL.notified()).await;
         }
     });
 }

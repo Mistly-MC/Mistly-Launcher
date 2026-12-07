@@ -11,7 +11,8 @@
 //  Contact : hi@mistly.cc
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
-//! Installation, mise à jour et désinstallation de Mistly Launcher, sans Inno Setup.
+//! Installation, mise à jour et désinstallation de Mistly Launcher, sans Inno Setup. Le launcher
+//! installé vient de telechargement.rs.
 //!
 //! Même structure qu'avant (et que la mise à jour automatique, voir
 //! crates/misty-core/src/systeme/update.rs et lanceur.rs) :
@@ -24,11 +25,10 @@
 
 use std::path::{Path, PathBuf};
 
-/// Version du launcher contenue dans cet installateur.
-pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+use crate::telechargement::Erreur;
 
-/// Le launcher compressé (vide hors de installer/build.ps1).
-const LAUNCHER: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/misty.exe.zst"));
+/// Version de cet installateur (elle choisit le canal proposé par défaut).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const NOM_EXE: &str = "Misty.exe";
 
@@ -99,40 +99,47 @@ fn version_dans(dossier: &Path) -> Option<String> {
         .max()
 }
 
-/// Installe (ou met à jour, ou répare) le launcher dans `dossier`.
-pub fn installer(dossier: &Path, bureau: bool) -> Result<(), String> {
-    if LAUNCHER.is_empty() {
-        // développement : rien à installer
-        std::thread::sleep(std::time::Duration::from_secs(2));
-        return Ok(());
-    }
-    let exe = zstd::bulk::decompress(LAUNCHER, 512 * 1024 * 1024)
-        .map_err(|e| format!("The installer is damaged ({e}). Download it again."))?;
-    std::fs::create_dir_all(dossier).map_err(|e| e.to_string())?;
+/// Où mettre les raccourcis (hors Windows, il n'y en a pas).
+#[derive(Clone, Copy, Debug)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct Raccourcis {
+    pub bureau: bool,
+    pub menu: bool,
+}
+
+/// Installe (ou met à jour, ou répare) `exe`, le launcher `version`, dans `dossier`.
+pub fn installer(
+    dossier: &Path,
+    version: &str,
+    exe: &[u8],
+    raccourcis: Raccourcis,
+) -> Result<(), Erreur> {
+    let ecriture = |e: std::io::Error| Erreur::avec("Setup_Err_Ecriture", e);
+    std::fs::create_dir_all(dossier).map_err(ecriture)?;
 
     // le lanceur fixe d'abord : s'il est pris, Mistly est ouvert
     let lanceur = dossier.join(NOM_EXE);
     let temporaire = dossier.join("Misty.exe.new");
-    std::fs::write(&temporaire, &exe).map_err(|e| e.to_string())?;
+    std::fs::write(&temporaire, exe).map_err(ecriture)?;
     if std::fs::rename(&temporaire, &lanceur).is_err() {
         let _ = std::fs::remove_file(&temporaire);
-        return Err("Mistly Launcher is open: close it, then try again.".into());
+        return Err(Erreur::new("Setup_Err_Ouvert"));
     }
 
     // la version, à côté ; les anciennes versions partent
-    let version = dossier.join(format!("Misty-{VERSION}"));
+    let dossier_version = dossier.join(format!("Misty-{version}"));
     if let Ok(lecture) = std::fs::read_dir(dossier) {
         for e in lecture.flatten() {
             let nom = e.file_name().to_string_lossy().to_string();
-            if nom.starts_with("Misty-") && e.path() != version && e.path().is_dir() {
+            if nom.starts_with("Misty-") && e.path() != dossier_version && e.path().is_dir() {
                 let _ = std::fs::remove_dir_all(e.path());
             }
         }
     }
-    std::fs::create_dir_all(&version).map_err(|e| e.to_string())?;
-    std::fs::write(version.join(NOM_EXE), &exe).map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dossier_version).map_err(ecriture)?;
+    std::fs::write(dossier_version.join(NOM_EXE), exe).map_err(ecriture)?;
     let _ = std::fs::write(
-        version.join("LICENSE.txt"),
+        dossier_version.join("LICENSE.txt"),
         include_str!("../../../LICENSE.txt"),
     );
 
@@ -144,20 +151,68 @@ pub fn installer(dossier: &Path, bureau: bool) -> Result<(), String> {
         let _ = std::fs::copy(moi, desinstallation.join("Mistly-Setup.exe"));
     }
 
-    systeme::raccourcis(&lanceur, bureau);
-    systeme::inscrire(dossier, exe.len() as u64);
+    systeme::raccourcis(&lanceur, raccourcis);
+    systeme::inscrire(dossier, version, exe.len() as u64);
     Ok(())
+}
+
+/// Écrit la langue et le canal choisis dans les réglages du launcher
+/// (%LOCALAPPDATA%\Misty\reglages.json, voir misty-core `systeme::reglages`), sans toucher aux
+/// autres réglages. Rien n'est écrit si un ancien data.txt attend sa migration : le launcher le
+/// convertirait sinon jamais.
+pub fn ecrire_reglages(langue: &str, canal: usize) {
+    ecrire_reglages_dans(&dossier_donnees(), langue, canal);
+}
+
+fn ecrire_reglages_dans(donnees: &Path, langue: &str, canal: usize) {
+    let fichier = donnees.join("reglages.json");
+    if !fichier.exists() && donnees.join("data.txt").exists() {
+        return;
+    }
+    let mut reglages = std::fs::read_to_string(&fichier)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .filter(serde_json::Value::is_object)
+        .unwrap_or_else(|| serde_json::json!({}));
+    reglages["langue"] = langue.into();
+    reglages["maj_prerelease"] = (canal >= 1).into();
+    reglages["maj_dev"] = (canal == 2).into();
+    if let Ok(texte) = serde_json::to_string_pretty(&reglages) {
+        let _ = std::fs::create_dir_all(donnees);
+        let _ = std::fs::write(&fichier, texte);
+    }
+}
+
+/// Langue et canal déjà choisis dans les réglages du launcher, s'ils existent.
+pub fn lire_reglages() -> (Option<String>, Option<usize>) {
+    let Some(r) = std::fs::read_to_string(dossier_donnees().join("reglages.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+    else {
+        return (None, None);
+    };
+    let langue = r["langue"]
+        .as_str()
+        .filter(|l| !l.is_empty())
+        .map(str::to_string);
+    let canal = match (r["maj_prerelease"].as_bool(), r["maj_dev"].as_bool()) {
+        (_, Some(true)) => Some(2),
+        (Some(true), _) => Some(1),
+        (Some(false), _) => Some(0),
+        _ => None,
+    };
+    (langue, canal)
 }
 
 /// Désinstalle le launcher de `dossier`. `garder` : garde les données (versions, profils,
 /// mondes) pour une réinstallation.
-pub fn desinstaller(dossier: &Path, garder: bool) -> Result<(), String> {
+pub fn desinstaller(dossier: &Path, garder: bool) -> Result<(), Erreur> {
     let lanceur = dossier.join(NOM_EXE);
     // Mistly ouvert : son exe ne peut pas être renommé
     if lanceur.exists() {
         let essai = dossier.join("Misty.exe.old");
         if std::fs::rename(&lanceur, &essai).is_err() {
-            return Err("Mistly Launcher is open: close it, then try again.".into());
+            return Err(Erreur::new("Setup_Err_Ouvert"));
         }
         let _ = std::fs::rename(&essai, &lanceur);
     }
@@ -204,12 +259,14 @@ mod systeme {
         v
     }
 
-    /// « Mistly » dans le menu Démarrer (et sur le bureau) ; le launcher y ajoute son identifiant
+    /// « Mistly » dans le menu Démarrer et sur le bureau (selon le choix) ; le launcher y ajoute son identifiant
     /// de barre des tâches à son premier démarrage (lanceur.rs : rediriger_raccourcis).
-    pub fn raccourcis(lanceur: &Path, bureau: bool) {
+    pub fn raccourcis(lanceur: &Path, choix: super::Raccourcis) {
         for (i, dossier) in dossiers_raccourcis().into_iter().enumerate() {
             let _ = std::fs::remove_file(dossier.join("Misty.lnk"));
-            if i == 1 && !bureau {
+            let voulu = if i == 0 { choix.menu } else { choix.bureau };
+            if !voulu {
+                let _ = std::fs::remove_file(dossier.join("Mistly.lnk"));
                 continue;
             }
             let Ok(mut lnk) = mslnk::ShellLink::new(lanceur) else {
@@ -230,7 +287,7 @@ mod systeme {
     }
 
     /// L'entrée d'« Applications installées » (la même clé qu'Inno Setup).
-    pub fn inscrire(dossier: &Path, taille: u64) {
+    pub fn inscrire(dossier: &Path, version: &str, taille: u64) {
         let Ok((cle, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(super::CLE)
         else {
             return;
@@ -239,7 +296,7 @@ mod systeme {
         let desinstallateur = dossier.join(r"uninstall\Mistly-Setup.exe");
         let d_exe = desinstallateur.to_string_lossy().to_string();
         let _ = cle.set_value("DisplayName", &"Mistly Launcher");
-        let _ = cle.set_value("DisplayVersion", &super::VERSION);
+        let _ = cle.set_value("DisplayVersion", &version);
         let _ = cle.set_value("Publisher", &"Mistly");
         let _ = cle.set_value("URLInfoAbout", &"https://mistly.cc");
         let _ = cle.set_value(
@@ -285,11 +342,42 @@ mod systeme {
 #[cfg(not(windows))]
 mod systeme {
     use std::path::Path;
-    pub fn raccourcis(_lanceur: &Path, _bureau: bool) {}
+    pub fn raccourcis(_lanceur: &Path, _choix: super::Raccourcis) {}
     pub fn retirer_raccourcis() {}
-    pub fn inscrire(_dossier: &Path, _taille: u64) {}
+    pub fn inscrire(_dossier: &Path, _version: &str, _taille: u64) {}
     pub fn desinscrire() {}
     pub fn supprimer_apres_fermeture(dossier: &Path) {
         let _ = std::fs::remove_dir_all(dossier);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reglages_fusionnes_sans_perdre_les_autres() {
+        let d = std::env::temp_dir().join(format!("mistly-setup-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("reglages.json"), r#"{"theme": 1, "langue": "en"}"#).unwrap();
+        ecrire_reglages_dans(&d, "fr", 2);
+        let r: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(d.join("reglages.json")).unwrap())
+                .unwrap();
+        assert_eq!(r["theme"], 1);
+        assert_eq!(r["langue"], "fr");
+        assert_eq!(
+            (r["maj_prerelease"].as_bool(), r["maj_dev"].as_bool()),
+            (Some(true), Some(true))
+        );
+
+        // un ancien data.txt pas encore migré : rien n'est écrit
+        let ancien = d.join("ancien");
+        std::fs::create_dir_all(&ancien).unwrap();
+        std::fs::write(ancien.join("data.txt"), "langue=fr").unwrap();
+        ecrire_reglages_dans(&ancien, "de", 0);
+        assert!(!ancien.join("reglages.json").exists());
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

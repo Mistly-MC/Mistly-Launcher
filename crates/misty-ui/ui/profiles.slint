@@ -769,6 +769,7 @@ component LigneInstance inherits Rectangle {
     callback open();
     callback play();
     callback delete();
+    callback pin();
     height: 80px;
     border-radius: 22px;
     background: zone.has-hover ? Theme.surface-2 : Theme.surface;
@@ -879,6 +880,16 @@ component LigneInstance inherits Rectangle {
             color: Theme.ink-4;
             vertical-alignment: center;
             overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            BoutonRond {
+                icone: "epingle";
+                taille: 44px;
+                actif: root.carte.pinned;
+                tooltip: root.carte.pinned ? Tr.t("Profil_Desepingler") : Tr.t("Profil_Epingler");
+                clicked => { root.pin(); }
+            }
         }
         VerticalLayout {
             alignment: center;
@@ -996,6 +1007,7 @@ export component ProfilesPage inherits Rectangle {
                         open => { ProfilesState.open(p.id); }
                         play => { ProfilesState.play(p.id); }
                         delete => { ProfilesState.delete(p.id); }
+                        pin => { ProfilesState.pin(p.id); }
                     }
                 }
             }

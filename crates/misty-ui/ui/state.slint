@@ -116,6 +116,8 @@ export struct ProfileItem {
     has-icon: bool,
     /// illustration de la mise à jour de sa version
     art: image,
+    /// épinglé sur l'accueil
+    pinned: bool,
 }
 
 /// Build d'Horizon publié sur GitHub.
@@ -223,18 +225,9 @@ export global HomeState {
     callback picker-changed();
     callback version-picked(string);
     in property <[ProfileItem]> profile-items;
-    /// Serveur sponsor mis en avant sur l'accueil (sous les news), à la place du 3e profil
-    in property <bool> promo-visible;
-    in property <string> promo-name;
-    /// Joueurs en ligne, sinon la description du serveur
-    in property <string> promo-text;
-    in property <string> promo-address;
-    in property <bool> promo-has-link;
-    in property <bool> promo-soon;
-    in property <image> promo-icon;
-    in property <bool> promo-has-icon;
-    callback promo-join();
-    callback promo-link();
+    /// Les profils du bas de l'accueil (index dans profile-items) : les épinglés d'abord, puis les
+    /// autres ; trois au plus
+    in property <[int]> home-slots;
     /// News du carrousel (dernières releases GitHub, ou notes de version intégrées hors ligne)
     in property <bool> news-visible;
     in property <[NewsItem]> news-items;
@@ -317,6 +310,8 @@ export struct ProfileCard {
     modpack: bool,
     /// illustration pixel art de sa version (en-tête de la carte)
     art: image,
+    /// épinglé sur l'accueil
+    pinned: bool,
 }
 
 /// Une version d'un modpack, dans la fenêtre d'installation.
@@ -345,6 +340,8 @@ export global ProfilesState {
     in property <[string]> filters;
     in-out property <int> filter-index: 0;
     callback filter-changed();
+    /// épingler ou détacher un profil de l'accueil
+    callback pin(string);
     /// 0 liste, 1 modpacks
     in-out property <int> view;
 

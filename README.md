@@ -29,7 +29,7 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 
 ## 📥 Installation
 
-Download `Mistly-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it, or in PowerShell: `irm https://mistly.cc/install.ps1 | iex` (downloads the installer and starts it).
+Download `Mistly-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it (it asks for your language, then Release, Beta or Dev build, and downloads the latest version of that channel), or in PowerShell: `irm https://mistly.cc/install.ps1 | iex` (downloads the installer and starts it).
 
 - No admin rights needed: Mistly installs into `%LOCALAPPDATA%\Programs\Misty`.
 - Nothing else to install: Java is downloaded automatically when the game needs it.

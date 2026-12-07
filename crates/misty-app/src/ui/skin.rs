@@ -218,13 +218,13 @@ fn tenue(app: &App) -> (Option<Vec<u8>>, bool) {
     }
 }
 
-/// Les cosmétiques Mistly du compte connecté, tels que le site les donne (pour tous, cape early
-/// player, ceux offerts depuis le tableau de bord) : les autres sont grisés. Sans compte : ceux
-/// pour tous, sans la cape early player.
+/// Les cosmétiques Mistly du compte connecté, tels que le site les donne (pour tous, y compris la
+/// cape early player, et ceux offerts depuis le tableau de bord) : les autres sont grisés. Sans
+/// compte, ou site injoignable : tous.
 fn verifier_early(app: &Rc<App>) {
     let Some(uuid) = account::session().map(|s| s.uuid) else {
         let st = s(app);
-        st.set_misty_early(false);
+        st.set_misty_early(true);
         st.set_misty_cape_ok(true);
         st.set_misty_elytra_ok(true);
         st.set_misty_cloudly_ok(true);
@@ -232,9 +232,8 @@ fn verifier_early(app: &Rc<App>) {
     };
     let a = app.clone();
     lancer(async move {
-        let u = uuid.clone();
         let permis = a
-            .bg(async move { client::cosmetiques_permis(&u).await })
+            .bg(async move { client::cosmetiques_permis(&uuid).await })
             .await;
         let st = s(&a);
         match permis {
@@ -245,11 +244,8 @@ fn verifier_early(app: &Rc<App>) {
                 st.set_misty_elytra_ok(a_droit(client::ELYTRES));
                 st.set_misty_cloudly_ok(a_droit(client::CLOUDLY));
             }
-            // le site ne répond pas : on garde l'ancienne question (cape early seulement)
-            None => {
-                let early = a.bg(async move { client::early(&uuid).await }).await;
-                st.set_misty_early(early);
-            }
+            // le site ne répond pas : tout reste disponible (le site tranchera en jeu)
+            None => st.set_misty_early(true),
         }
     });
 }

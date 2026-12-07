@@ -9,8 +9,9 @@ repository.workspace = true
 publish = false
 build = "build.rs"
 
-# Mistly-Setup.exe : l'installateur de Mistly Launcher (installation, mise à jour, réparation,
-# désinstallation), qui contient le launcher compressé. Voir installer/build.ps1.
+# Mistly-Setup.exe : l'installateur universel de Mistly Launcher (installation, mise à jour,
+# réparation, désinstallation). Il télécharge la version choisie (Release, Bêta ou Dev build) en
+# demandant au site la dernière version de chaque canal. Voir installer/build.ps1.
 [[bin]]
 name = "Mistly-Setup"
 path = "src/main.rs"
@@ -21,7 +22,12 @@ slint = { version = "1.18", default-features = false, features = ["std", "backen
 rfd.workspace = true
 dirs.workspace = true
 open.workspace = true
-zstd.workspace = true
+serde_json.workspace = true
+zip.workspace = true
+sha2.workspace = true
+hex.workspace = true
+minisign-verify.workspace = true
+reqwest = { workspace = true, features = ["blocking"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg.workspace = true
@@ -29,5 +35,8 @@ mslnk.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true
-zstd.workspace = true
 winresource.workspace = true
+
+[dev-dependencies]
+# la clé publique des mises à jour doit être la même que celle du launcher
+misty-core.workspace = true

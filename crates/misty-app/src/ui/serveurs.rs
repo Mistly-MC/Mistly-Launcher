@@ -88,57 +88,6 @@ pub fn installer(app: &Rc<App>) {
             system_info::ouvrir(&lien);
         }
     });
-    promo(app);
-}
-
-/// Le premier sponsor de la liste, mis en avant sur l'accueil sous les news (sa bannière, ses
-/// joueurs en ligne, Rejoindre et son lien).
-fn promo(app: &Rc<App>) {
-    let a = app.clone();
-    lancer(async move {
-        let liste = a.bg(serveurs::liste()).await;
-        let Some(sponsor) = liste.into_iter().find(Serveur::sponsor) else {
-            return;
-        };
-        let h = a.ui.global::<crate::HomeState>();
-        h.set_promo_name(sponsor.name.clone().into());
-        h.set_promo_text(sponsor.description.clone().into());
-        h.set_promo_address(sponsor.address.clone().into());
-        h.set_promo_has_link(sponsor.website.starts_with("https://"));
-        h.set_promo_soon(sponsor.coming_soon);
-        if sponsor.coming_soon {
-            h.set_promo_text(loc::t("Serveurs_BientotTexte").into());
-        }
-        let (b, adresse, lien) = (a.clone(), sponsor.address.clone(), sponsor.website.clone());
-        h.on_promo_join(move || {
-            ajouter_silencieux(&b, &adresse);
-            super::home::rejoindre_serveur(&b, adresse.clone());
-        });
-        h.on_promo_link(move || {
-            if lien.starts_with("https://") {
-                system_info::ouvrir(&lien);
-            }
-        });
-        h.set_promo_visible(true);
-        if let Some(logo) = super::images::depuis_url(&a, &sponsor.icon).await {
-            h.set_promo_icon(super::images::rond(&logo));
-            h.set_promo_has_icon(true);
-        }
-        // pas encore ouvert : rien à demander au serveur
-        if sponsor.coming_soon {
-            return;
-        }
-        let adresse = sponsor.address.clone();
-        if let Ok(statut) = a.bg(async move { serveurs::ping(&adresse).await }).await {
-            h.set_promo_text(
-                loc::tf(
-                    "Serveurs_Joueurs",
-                    &[&nombre(statut.joueurs), &nombre(statut.max)],
-                )
-                .into(),
-            );
-        }
-    });
 }
 
 /// À l'ouverture de la page : la liste et les pings, s'ils datent.
