@@ -1098,16 +1098,19 @@ export component SettingsModal inherits Rectangle {
                 padding-top: 12px;
                 spacing: 6px;
                 alignment: start;
-                Text {
-                    x: 8px;
-                    text: Tr.t("Param_Titre");
-                    font-family: Theme.sans-font;
-                    font-size: 32px;
-                    font-weight: 600;
-                    letter-spacing: -1px;
-                    color: Theme.ink-strong;
-                    height: 54px;
-                    vertical-alignment: top;
+                // décalé par une marge (un `x` dans une mise en page étirée déborde)
+                HorizontalLayout {
+                    padding-left: 8px;
+                    Text {
+                        text: Tr.t("Param_Titre");
+                        font-family: Theme.sans-font;
+                        font-size: 32px;
+                        font-weight: 600;
+                        letter-spacing: -1px;
+                        color: Theme.ink-strong;
+                        height: 54px;
+                        vertical-alignment: top;
+                    }
                 }
                 for o[i] in root.onglets: SectionReglage {
                     text: Tr.t(o.cle);

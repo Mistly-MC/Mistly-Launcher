@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "共有コードの準備完了",
   "Code_Cree_Texte": "あなたのコード：{0}\n\nコピーしました。フレンドは プロファイル → Modpack をインポート → 共有コードで に入力します。24 時間有効です。",
   "Code_Cree_Indisponibles": "{0} 個のファイルは Modrinth にも CurseForge にもないため共有できません（Mistly は Mod ではなく一覧だけを保存します）。フレンドはあなたから受け取る必要があります：\n{1}",
-  "Code_Creation_Impossible": "共有コードを作成できません"
+  "Code_Creation_Impossible": "共有コードを作成できません",
+
+  "Chat_Attendre": "メッセージの送信が速すぎます。{0} 秒待ってください。",
+  "Chat_HorsLigne": "オフラインか、Mistly サーバーが応答しません。メッセージは送信されませんでした。"
 }

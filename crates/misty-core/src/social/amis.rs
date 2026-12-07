@@ -462,8 +462,8 @@ pub const MAX_MESSAGE: usize = 500;
 /// Résultat d'un envoi.
 pub enum EnvoiChat {
     Envoye,
-    /// plus de 20 messages en une minute
-    TropVite,
+    /// trop de messages d'un coup : secondes à attendre avant le prochain (donné par le site)
+    TropVite(u64),
     /// pas de jeton, ou plus amis
     Refuse,
 }
@@ -516,6 +516,13 @@ fn messages_du_json(v: &serde_json::Value) -> Vec<MessageChat> {
         .unwrap_or_default()
 }
 
+/// L'erreur vient du réseau (pas de connexion, délai dépassé, site injoignable).
+pub fn hors_ligne(e: &anyhow::Error) -> bool {
+    e.chain()
+        .filter_map(|c| c.downcast_ref::<reqwest::Error>())
+        .any(|r| r.is_connect() || r.is_timeout() || r.is_request())
+}
+
 /// Envoie un message à cet ami.
 pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat> {
     let texte: String = texte.trim().chars().take(MAX_MESSAGE).collect();
@@ -530,7 +537,20 @@ pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat
         return Ok(EnvoiChat::Refuse);
     };
     Ok(match r.status() {
-        reqwest::StatusCode::TOO_MANY_REQUESTS => EnvoiChat::TropVite,
+        reqwest::StatusCode::TOO_MANY_REQUESTS => {
+            // en-tête Retry-After, ou `retry_after` dans la réponse ; 10 s sinon
+            let entete = r
+                .headers()
+                .get(reqwest::header::RETRY_AFTER)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.trim().parse::<u64>().ok());
+            let corps = r.json::<serde_json::Value>().await.ok();
+            let delai = entete
+                .or_else(|| corps.as_ref().and_then(|c| c["retry_after"].as_u64()))
+                .unwrap_or(10)
+                .clamp(1, 120);
+            EnvoiChat::TropVite(delai)
+        }
         reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => EnvoiChat::Refuse,
         _ => {
             r.error_for_status()?;

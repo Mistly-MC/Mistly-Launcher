@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "Kod hazır",
   "Code_Cree_Texte": "Kodun: {0}\n\nKopyalandı. Arkadaşın bunu Profiller → Modpack içe aktar → Paylaşım koduyla bölümüne yazar. 24 saat geçerlidir.",
   "Code_Cree_Indisponibles": "{0} dosya Modrinth'te veya CurseForge'da yok ve paylaşılamaz (Mistly yalnızca listeyi saklar, modları değil). Arkadaşın bunları senden almalı:\n{1}",
-  "Code_Creation_Impossible": "Kod oluşturulamadı"
+  "Code_Creation_Impossible": "Kod oluşturulamadı",
+
+  "Chat_Attendre": "Çok hızlı mesaj gönderiyorsun. {0} sn bekle.",
+  "Chat_HorsLigne": "Çevrimdışısın veya Mistly sunucusu yanıt vermiyor. Mesajın gönderilmedi."
 }

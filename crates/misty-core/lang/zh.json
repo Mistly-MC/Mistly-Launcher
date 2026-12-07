@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "分享码已就绪",
   "Code_Cree_Texte": "你的代码：{0}\n\n已复制。好友在 配置 → 导入整合包 → 使用分享码 中输入即可。有效期 24 小时。",
   "Code_Cree_Indisponibles": "有 {0} 个文件不在 Modrinth 或 CurseForge 上，无法分享（Mistly 只保存列表，不保存模组）。好友需要向你索取：\n{1}",
-  "Code_Creation_Impossible": "无法创建分享码"
+  "Code_Creation_Impossible": "无法创建分享码",
+
+  "Chat_Attendre": "你发送消息太快了。请等待 {0} 秒。",
+  "Chat_HorsLigne": "你处于离线状态或 Mistly 服务器无响应。消息未发送。"
 }

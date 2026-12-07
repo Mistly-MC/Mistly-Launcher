@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "공유 코드 준비됨",
   "Code_Cree_Texte": "코드: {0}\n\n복사되었습니다. 친구가 프로필 → 모드팩 가져오기 → 공유 코드로에 입력하면 됩니다. 24시간 동안 유효합니다.",
   "Code_Cree_Indisponibles": "{0}개 파일은 Modrinth와 CurseForge에 없어 공유할 수 없습니다 (Mistly는 모드가 아닌 목록만 저장합니다). 친구가 직접 받아야 합니다:\n{1}",
-  "Code_Creation_Impossible": "공유 코드를 만들 수 없음"
+  "Code_Creation_Impossible": "공유 코드를 만들 수 없음",
+
+  "Chat_Attendre": "메시지를 너무 빠르게 보내고 있습니다. {0}초 기다리세요.",
+  "Chat_HorsLigne": "오프라인이거나 Mistly 서버가 응답하지 않습니다. 메시지를 보내지 못했습니다."
 }
