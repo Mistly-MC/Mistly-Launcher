@@ -25,6 +25,11 @@
 - Mist theme: the landscape at the bottom of Home is a daytime one, for Mistly Client, Java, Bedrock and Horizon
 - Mist theme: the Mistly Client versions in Choose a version are light too
 - Linux: the welcome screen no longer shows bits of the top bar over its steps
+- Only one Mistly Launcher at a time: opening it again (shortcut, Start menu) shows the window of the one already running, even from the notification area
+- Windows notifications from Mistly show up even without a Start menu shortcut
+- Friends: a Windows notification when a friend writes to you, while Mistly is in the background or on another page (Settings → Privacy to turn it off)
+- Friends: read receipts, with two blue checks under your messages once your friend has read them (Settings → Privacy to turn them off; then you don't see theirs either)
+- Friends: members of the Mistly team have a blue check next to their name
 
 ### Mistly Client (in game)
 - Fixed: on some servers (CubeCraft), the wardrobe preview showed the cape and the head huge and stretched

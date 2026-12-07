@@ -243,6 +243,13 @@ pub struct Reglages {
     /// Pas de téléchargement en arrière-plan pendant une partie (repris à la fin de la partie)
     #[serde(default = "vrai")]
     pub pause_telechargements: bool,
+    /// Notification du système quand un ami écrit (fenêtre cachée, ou sur une autre conversation)
+    #[serde(default = "vrai")]
+    pub notif_messages: bool,
+    /// Confirmations de lecture : les amis voient « Vu » sous les messages lus, et réciproquement
+    /// (coupées, on ne voit pas non plus celles des autres)
+    #[serde(default = "vrai")]
+    pub confirmations_lecture: bool,
 }
 
 /// Canal des mises à jour du launcher, choisi dans les paramètres.

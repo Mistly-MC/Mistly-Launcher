@@ -18,7 +18,7 @@ use crate::{AppState, ChatMessage, FriendCard, FriendRequest, FriendsState};
 use misty_core::social::amis::{
     self, Activite, Ajout, Ami, Demandes, EnvoiChat, Etat as EtatReseau, MessageChat,
 };
-use misty_core::systeme::loc;
+use misty_core::systeme::{loc, reglages};
 use slint::{ComponentHandle, Image, Model, SharedString};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
@@ -31,6 +31,11 @@ const RAFRAICHIR: Duration = Duration::from_secs(60);
 const RAFRAICHIR_CHAT: Duration = Duration::from_secs(4);
 /// Deux messages du même auteur à moins de 5 minutes d'écart restent groupés (sans heure).
 const GROUPE: u64 = 5 * 60;
+/// Nouveaux messages (notification), demandés toutes les 20 secondes sur les autres pages et
+/// fenêtre cachée.
+const RAFRAICHIR_NOTIF: Duration = Duration::from_secs(20);
+/// Longueur du texte d'un message dans sa notification.
+const APERCU: usize = 200;
 
 #[derive(Default)]
 pub struct Etat {
@@ -55,6 +60,13 @@ pub struct Etat {
     /// UUID du compte de ce PC sur le réseau Mistly
     moi: Option<String>,
     minuterie_chat: Option<slint::Timer>,
+    /// dernier de ses messages que l'ami de la conversation ouverte a lu (0 : inconnu)
+    vu: u64,
+    /// dernier message de chaque ami déjà notifié (ou déjà là au démarrage)
+    notifies: HashMap<String, u64>,
+    /// les messages déjà là au démarrage sont connus (pas de notification pour eux)
+    notif_pret: bool,
+    minuterie_notif: Option<slint::Timer>,
 }
 
 fn s(app: &App) -> FriendsState<'_> {
@@ -104,7 +116,11 @@ pub fn installer(app: &Rc<App>) {
     let chat = slint::Timer::default();
     chat.start(slint::TimerMode::Repeated, RAFRAICHIR_CHAT, move || {
         let Some(a) = faible.upgrade() else { return };
-        if a.ui.global::<AppState>().get_page() == page::AMIS && a.amis.borrow().chat.is_some() {
+        // fenêtre cachée ou réduite : les messages ne sont pas lus (notification à la place)
+        if a.ui.global::<AppState>().get_page() == page::AMIS
+            && a.amis.borrow().chat.is_some()
+            && fenetre_visible(&a)
+        {
             lancer(async move { charger_chat(&a).await });
         }
     });
@@ -119,6 +135,94 @@ pub fn installer(app: &Rc<App>) {
         }
     });
     app.amis.borrow_mut().minuterie = Some(minuterie);
+
+    // nouveaux messages sur les autres pages, ou fenêtre cachée : une notification
+    let faible = Rc::downgrade(app);
+    let notif = slint::Timer::default();
+    notif.start(slint::TimerMode::Repeated, RAFRAICHIR_NOTIF, move || {
+        let Some(a) = faible.upgrade() else { return };
+        if !reglages::lire().notif_messages {
+            return;
+        }
+        // la page Amis ouverte et visible demande déjà la liste chaque minute
+        if a.ui.global::<AppState>().get_page() == page::AMIS && fenetre_visible(&a) {
+            return;
+        }
+        lancer(async move { maj_demandes(&a).await });
+    });
+    app.amis.borrow_mut().minuterie_notif = Some(notif);
+    // les messages déjà là au démarrage
+    let a = app.clone();
+    lancer(async move { maj_demandes(&a).await });
+}
+
+/// La fenêtre est à l'écran (ni cachée dans la zone de notification, ni réduite).
+fn fenetre_visible(app: &App) -> bool {
+    let w = app.ui.window();
+    w.is_visible() && !w.is_minimized()
+}
+
+/// Le joueur lit déjà la conversation avec cet ami : fenêtre au premier plan, page Amis.
+fn regarde(app: &App, uuid: &str) -> bool {
+    use slint::winit_030::WinitWindowAccessor;
+    fenetre_visible(app)
+        && app.ui.global::<AppState>().get_page() == page::AMIS
+        && app.amis.borrow().chat.as_deref() == Some(uuid)
+        && app
+            .ui
+            .window()
+            .with_winit_window(|w| w.has_focus())
+            .unwrap_or(false)
+}
+
+/// Une notification pour chaque ami qui vient d'écrire (pas pour les messages déjà là au
+/// démarrage, ni pour la conversation que le joueur lit).
+fn notifier(app: &Rc<App>) {
+    let a_montrer: Vec<(String, String)> = {
+        let mut etat = app.amis.borrow_mut();
+        let derniers: Vec<(String, u64, String)> = etat
+            .demandes
+            .derniers
+            .iter()
+            .map(|(u, (id, t))| (u.clone(), *id, t.clone()))
+            .collect();
+        let pret = etat.notif_pret;
+        etat.notif_pret = true;
+        let mut liste = Vec::new();
+        for (uuid, id, texte) in derniers {
+            if etat.notifies.get(&uuid).is_some_and(|&n| n >= id) {
+                continue;
+            }
+            etat.notifies.insert(uuid.clone(), id);
+            if !pret {
+                continue;
+            }
+            let nom = etat
+                .amis
+                .iter()
+                .find(|a| a.uuid == uuid)
+                .map(|a| a.nom.clone())
+                .unwrap_or_default();
+            if !nom.is_empty() {
+                liste.push((uuid, nom, texte));
+            }
+        }
+        liste
+            .into_iter()
+            .filter(|(u, _, _)| !regarde(app, u))
+            .map(|(_, nom, texte)| (nom, texte))
+            .collect()
+    };
+    if !reglages::lire().notif_messages {
+        return;
+    }
+    for (nom, texte) in a_montrer {
+        let mut apercu: String = texte.chars().take(APERCU).collect();
+        if texte.chars().count() > APERCU {
+            apercu.push('…');
+        }
+        misty_core::systeme::notification::afficher(&nom, &apercu);
+    }
 }
 
 /// La page s'ouvre : la liste du disque, puis qui est en ligne.
@@ -169,6 +273,7 @@ fn afficher(app: &Rc<App>) {
                     .unwrap_or_default()
                     .into(),
                 unread: non_lus(&etat, &a.uuid) as i32,
+                staff: etat.demandes.staff.contains(&a.uuid),
             }
         })
         .collect();
@@ -203,6 +308,7 @@ fn afficher(app: &Rc<App>) {
                 head: tete.cloned().unwrap_or_default(),
                 has_head: tete.is_some(),
                 incoming: recue,
+                staff: etat.demandes.staff.contains(&a.uuid),
             }
         })
         .collect();
@@ -308,9 +414,12 @@ async fn maj_demandes(app: &Rc<App>) {
     match app.bg(async { amis::demandes().await }).await {
         Ok(Some(d)) => {
             let liste = amis::synchroniser(&d.amis);
-            let mut etat = app.amis.borrow_mut();
-            etat.amis = liste;
-            etat.demandes = d;
+            {
+                let mut etat = app.amis.borrow_mut();
+                etat.amis = liste;
+                etat.demandes = d;
+            }
+            notifier(app);
         }
         // sans jeton : la liste locale reste telle quelle
         Ok(None) => app.amis.borrow_mut().demandes = Demandes::default(),
@@ -469,6 +578,7 @@ fn ouvrir_chat(app: &Rc<App>, uuid: String) {
         }
         etat.chat = Some(uuid);
         etat.fil.clear();
+        etat.vu = 0;
     }
     let st = s(app);
     st.set_messages(modele(Vec::new()));
@@ -506,14 +616,20 @@ async fn charger_chat(app: &Rc<App>) {
     }
     st.set_chat_loading(false);
     match resultat {
-        Ok(Some(nouveaux)) => {
+        Ok(Some(conversation)) => {
             st.set_chat_ready(true);
             let dernier = etat.fil.last().map_or(0, |m| m.id);
             let avant = etat.fil.len();
             etat.fil
-                .extend(nouveaux.into_iter().filter(|m| m.id > dernier));
+                .extend(conversation.messages.into_iter().filter(|m| m.id > dernier));
             let lus = etat.demandes.non_lus.remove(&uuid).is_some();
-            let change = etat.fil.len() != avant || st.get_messages().row_count() != etat.fil.len();
+            etat.demandes.derniers.remove(&uuid);
+            // les deux coches bleues avancent quand l'ami lit
+            let vu_change = etat.vu != conversation.vu;
+            etat.vu = conversation.vu;
+            let change = vu_change
+                || etat.fil.len() != avant
+                || st.get_messages().row_count() != etat.fil.len();
             drop(etat);
             if change {
                 afficher_chat(app);
@@ -539,11 +655,17 @@ fn afficher_chat(app: &Rc<App>) {
             let precedent = i.checked_sub(1).and_then(|p| etat.fil.get(p));
             let premier =
                 precedent.is_none_or(|p| p.de != m.de || m.date.saturating_sub(p.date) > GROUPE);
+            let mien = etat.moi.as_deref() == Some(m.de.as_str());
             ChatMessage {
                 text: m.texte.as_str().into(),
-                mine: etat.moi.as_deref() == Some(m.de.as_str()),
+                mine: mien,
                 time: heure(m.date, aujourd_hui).into(),
                 first: premier,
+                status: match (mien, etat.vu >= m.id) {
+                    (false, _) => 0,
+                    (true, false) => 1,
+                    (true, true) => 2,
+                },
             }
         })
         .collect();

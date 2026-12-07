@@ -127,6 +127,42 @@ component Onglet inherits Rectangle {
     }
 }
 
+/// Coche bleue de l'équipe Mistly, à côté d'un nom.
+component CocheStaff inherits Rectangle {
+    in property <length> taille: 15px;
+    width: root.taille;
+    height: root.taille;
+    border-radius: root.taille / 2;
+    background: #1D9BF0;
+    IconeNuit { nom: "check"; taille: root.taille * 0.68; couleur: white; }
+}
+
+/// Un nom, suivi de la coche bleue pour l'équipe Mistly.
+component NomAmi inherits HorizontalLayout {
+    in property <string> text;
+    in property <bool> staff;
+    in property <length> font-size: 14px;
+    in property <int> font-weight: 500;
+    in property <length> letter-spacing: 0px;
+    in property <color> color: Theme.ink;
+    alignment: start;
+    spacing: 6px;
+    Text {
+        text: root.text;
+        font-family: Theme.sans-font;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        letter-spacing: root.letter-spacing;
+        color: root.color;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    if root.staff: VerticalLayout {
+        alignment: center;
+        CocheStaff { taille: max(14px, root.font-size * 0.8); }
+    }
+}
+
 /// Une bulle de la conversation : à droite (accent) pour ses messages, à gauche pour l'ami.
 component Bulle inherits VerticalLayout {
     in property <ChatMessage> m;
@@ -142,6 +178,17 @@ component Bulle inherits VerticalLayout {
     }
     HorizontalLayout {
         alignment: root.m.mine ? end : start;
+        spacing: 6px;
+        // ses messages : une coche (envoyé), deux coches bleues (lu)
+        if root.m.status > 0: VerticalLayout {
+            alignment: end;
+            padding-bottom: 4px;
+            IconeNuit {
+                nom: root.m.status == 2 ? "double-check" : "check";
+                taille: 15px;
+                couleur: root.m.status == 2 ? #1D9BF0 : Theme.ink-4;
+            }
+        }
         Rectangle {
             width: min(root.largeur * 0.72, texte.preferred-width + 28px);
             height: texte.preferred-height + 18px;
@@ -181,13 +228,9 @@ component LigneDemande inherits HorizontalLayout {
         horizontal-stretch: 1;
         alignment: center;
         spacing: 2px;
-        Text {
+        NomAmi {
             text: root.d.name;
-            font-family: Theme.sans-font;
-            font-size: 14px;
-            font-weight: 500;
-            color: Theme.ink;
-            overflow: elide;
+            staff: root.d.staff;
         }
         Text {
             text: root.d.incoming ? Tr.t("Amis_Demande_Recue") : Tr.t("Amis_Demande_Envoyee");
@@ -275,13 +318,9 @@ component LigneAmi inherits Rectangle {
             horizontal-stretch: 1;
             alignment: center;
             spacing: 2px;
-            Text {
+            NomAmi {
                 text: root.ami.name;
-                font-family: Theme.sans-font;
-                font-size: 14px;
-                font-weight: 500;
-                color: Theme.ink;
-                overflow: elide;
+                staff: root.ami.staff;
             }
             Text {
                 text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? root.ami.activity : Tr.t("Amis_HorsLigne");
@@ -613,14 +652,13 @@ export component FriendsPage inherits Rectangle {
                         horizontal-stretch: 1;
                         alignment: center;
                         spacing: 4px;
-                        Text {
+                        NomAmi {
                             text: root.ami.name;
-                            font-family: Theme.sans-font;
+                            staff: root.ami.staff;
                             font-size: 24px;
                             font-weight: 600;
                             letter-spacing: -0.6px;
                             color: Theme.ink-strong;
-                            overflow: elide;
                         }
                         Text {
                             text: !FriendsState.status-known ? Tr.t("Amis_Inconnu") : root.ami.online ? root.ami.activity : Tr.t("Amis_HorsLigne");

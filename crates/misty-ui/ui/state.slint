@@ -652,6 +652,12 @@ export global SettingsState {
     in property <bool> background-available;
     in-out property <bool> background: true;
     callback background-toggled(bool);
+    /// Notification quand un ami écrit
+    in-out property <bool> message-notifications: true;
+    callback message-notifications-toggled(bool);
+    /// Confirmations de lecture (« Vu », deux coches bleues)
+    in-out property <bool> read-receipts: true;
+    callback read-receipts-toggled(bool);
     /// Serveurs et barres d'objets partagés entre les versions et les profils
     in-out property <bool> share-game-data: true;
     callback share-game-data-toggled(bool);
@@ -775,6 +781,8 @@ export struct FriendCard {
     activity: string,
     /// messages pas encore lus de cet ami
     unread: int,
+    /// équipe Mistly (coche bleue, donnée depuis le tableau de bord du site)
+    staff: bool,
 }
 
 /// Un message de la conversation avec un ami.
@@ -786,6 +794,8 @@ export struct ChatMessage {
     time: string,
     /// premier d'une suite du même auteur (on n'y répète pas l'heure)
     first: bool,
+    /// ses messages : 1 envoyé, 2 lu par l'ami (deux coches bleues) ; 0 : de l'ami
+    status: int,
 }
 
 /// Une demande d'ami en attente : reçue (accepter, refuser) ou envoyée (annuler).
@@ -795,6 +805,7 @@ export struct FriendRequest {
     head: image,
     has-head: bool,
     incoming: bool,
+    staff: bool,
 }
 
 export global FriendsState {
