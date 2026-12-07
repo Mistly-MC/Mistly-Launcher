@@ -87,6 +87,10 @@ export global DialogState {
     in property <string> icon;
     /// Mode « choix dans une liste »
     in property <[string]> choices;
+    /// Mode « saisie » : un champ de texte (code de partage…), lu à la validation
+    in property <bool> input;
+    in-out property <string> input-text;
+    in property <string> input-placeholder;
     callback ok();
     callback cancel();
     callback choose(int);
@@ -287,6 +291,8 @@ export global HomeState {
     callback ms-selected(int);
     /// Tous les comptes : Microsoft d'abord, puis hors ligne
     in property <[string]> all-accounts;
+    /// tête de chaque compte de `all-accounts` (image vide tant qu'elle n'est pas chargée)
+    in property <[image]> all-heads;
     in-out property <int> all-index: -1;
     callback all-selected(int);
     callback reload();
@@ -618,6 +624,15 @@ export global SettingsState {
     in-out property <bool> rich;
     in property <string> about-text;
     in property <bool> checking-update;
+    /// Réseau Mistly (Paramètres → À propos) : état, connecté ou non, journal (une ligne par
+    /// événement, le plus récent en haut), journal déplié
+    in property <string> network-status;
+    in property <bool> network-ok;
+    in property <string> network-log;
+    in-out property <bool> network-log-open;
+    callback network-refresh();
+    callback network-reconnect();
+    callback network-copy();
 
     callback add-pseudo();
     callback remove-pseudo(string);

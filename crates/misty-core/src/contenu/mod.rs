@@ -14,6 +14,7 @@
 //! Contenu des profils : recherche Modrinth et CurseForge, mods, modpacks, export, partage.
 
 pub mod catalogue;
+pub mod code;
 pub mod content;
 pub mod curseforge;
 pub mod erreur;

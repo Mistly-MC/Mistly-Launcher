@@ -17,9 +17,9 @@
 use super::{dialogs, lancer, modele, App};
 use crate::{LangItem, PseudoRow, SettingResult, SettingsState, StoragePart, StorageRow};
 use misty_core::{
-    auth::account, minecraft::client, social::discord, social::pseudos, systeme::app_info,
-    systeme::loc, systeme::paths, systeme::reglages, systeme::shortcut, systeme::storage,
-    systeme::system_info,
+    auth::account, minecraft::client, social::discord, social::pseudos, social::reseau,
+    systeme::app_info, systeme::loc, systeme::paths, systeme::reglages, systeme::shortcut,
+    systeme::storage, systeme::system_info,
 };
 use slint::ComponentHandle;
 use std::path::Path;
@@ -422,6 +422,27 @@ pub fn installer(app: &Rc<App>) {
 
     st.on_github(|| system_info::ouvrir(&format!("https://github.com/{}", app_info::GITHUB_REPO)));
 
+    // Réseau Mistly : état et journal (rafraîchis toutes les 3 secondes sur À propos)
+    let a = app.clone();
+    st.on_network_refresh(move || rafraichir_reseau(&a));
+    let a = app.clone();
+    st.on_network_reconnect(move || {
+        reseau::reconnecter();
+        s(&a).set_network_log_open(true);
+        rafraichir_reseau(&a);
+    });
+    st.on_network_copy(|| {
+        let r = reseau::statut();
+        let mut texte = format!(
+            "Mistly Launcher {}\n{}\n\n{}",
+            app_info::VERSION,
+            texte_reseau(&r),
+            texte_journal(&r)
+        );
+        texte.push('\n');
+        system_info::copier_texte(&texte);
+    });
+
     // Mistly Client : relire sa dernière release et télécharger le mod tout de suite
     let a = app.clone();
     st.on_misty_client_update(move || {
@@ -527,6 +548,50 @@ pub fn installer(app: &Rc<App>) {
     });
 }
 
+/// L'état du réseau Mistly, en une phrase traduite.
+fn texte_reseau(r: &reseau::Statut) -> String {
+    use reseau::Connexion;
+    let etat = match &r.connexion {
+        Connexion::SansCompteMicrosoft => loc::t("Reseau_SansCompte"),
+        Connexion::AccueilEnCours => loc::t("Reseau_Accueil"),
+        Connexion::EnAttente(s) => loc::tf("Reseau_Attente", &[s]),
+        Connexion::Connecte(s) => loc::tf(
+            "Reseau_Connecte",
+            &[&r.pseudo.clone().unwrap_or_default(), s],
+        ),
+        Connexion::Erreur(e) => loc::tf("Reseau_Erreur", &[e]),
+        Connexion::Demarrage => loc::t("Reseau_Demarrage"),
+    };
+    if r.telemetrie || r.connexion == Connexion::SansCompteMicrosoft {
+        etat
+    } else {
+        format!("{etat} · {}", loc::t("Reseau_SansTelemetrie"))
+    }
+}
+
+/// Le journal du réseau, une ligne par événement (heure locale), le plus récent en haut.
+fn texte_journal(r: &reseau::Statut) -> String {
+    let maintenant = chrono::Local::now();
+    r.journal
+        .iter()
+        .map(|(il_y_a, ligne)| {
+            let heure = maintenant - chrono::Duration::seconds(*il_y_a as i64);
+            format!("{}  {ligne}", heure.format("%H:%M:%S"))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn rafraichir_reseau(app: &Rc<App>) {
+    let r = reseau::statut();
+    let st = s(app);
+    st.set_network_ok(matches!(r.connexion, reseau::Connexion::Connecte(_)));
+    st.set_network_status(texte_reseau(&r).into());
+    if st.get_network_log_open() {
+        st.set_network_log(texte_journal(&r).into());
+    }
+}
+
 /// Ouvre les options, dans la zone centrale de la fenêtre (à la place de la page et du choix de
 /// version), avec des réglages à jour.
 pub fn ouvrir(app: &Rc<App>) {
@@ -620,6 +685,7 @@ fn infos_debug() -> String {
 /// Recharge l'affichage depuis les fichiers de config (appelé à chaque ouverture de la page).
 pub fn rafraichir(app: &Rc<App>) {
     let st = s(app);
+    rafraichir_reseau(app);
 
     // Langues
     let langues = loc::disponibles();

@@ -85,7 +85,7 @@ pub fn installer(app: &Rc<App>) {
     st.on_become_sponsor(|| system_info::ouvrir(app_info::DISCORD_INVITE));
     st.on_open_link(|lien| {
         if lien.starts_with("https://") {
-            system_info::ouvrir(&lien);
+            system_info::ouvrir_lien(&lien);
         }
     });
 }

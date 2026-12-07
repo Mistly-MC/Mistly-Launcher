@@ -62,6 +62,50 @@ pub(super) fn maj_liste_comptes(app: &Rc<App>) {
     };
     h(app).set_all_accounts(modele_textes(&noms));
     h(app).set_all_index(index);
+    charger_tetes(app, &ms, &hors_ligne);
+}
+
+/// Têtes du menu rapide des comptes, chargées en arrière-plan (case vide en attendant) : dernier
+/// skin connu pour un compte Microsoft, tête servie par mistly.cc pour un pseudo hors ligne.
+fn charger_tetes(app: &Rc<App>, ms: &[account::CompteInfo], hors_ligne: &[String]) {
+    let total = ms.len() + hors_ligne.len();
+    let modele = Rc::new(slint::VecModel::from(vec![slint::Image::default(); total]));
+    h(app).set_all_heads(slint::ModelRc::from(modele.clone()));
+    app.home.borrow_mut().tetes = modele.clone();
+    let sources: Vec<(bool, String)> = ms
+        .iter()
+        .map(|c| (true, c.uuid.clone()))
+        .chain(hors_ligne.iter().map(|p| (false, p.clone())))
+        .collect();
+    let a = app.clone();
+    lancer(async move {
+        for (i, (microsoft, cle)) in sources.into_iter().enumerate() {
+            let image = if microsoft {
+                a.bg(async move {
+                    let p = misty_core::media::skins::profil_en_cache(&cle)?;
+                    if p.skin_url.is_empty() {
+                        return None;
+                    }
+                    let png = misty_core::media::skins::telecharger(&p.skin_url)
+                        .await
+                        .ok()?;
+                    misty_core::media::skins::rendre_tete(&png)
+                })
+                .await
+                .map(|t| slint::Image::from_rgba8(images::tampon(&t)))
+            } else {
+                let url = format!("https://mistly.cc/head/{}.png", urlencoding::encode(&cle));
+                images::depuis_url(&a, &url).await
+            };
+            // la liste a été reconstruite entre-temps : ce modèle n'est plus affiché
+            if !Rc::ptr_eq(&modele, &a.home.borrow().tetes) {
+                return;
+            }
+            if let Some(image) = image {
+                modele.set_row_data(i, images::rond(&image));
+            }
+        }
+    });
 }
 
 /// Ajoute un compte Microsoft de plus (fenêtre de connexion), qui devient le compte utilisé.

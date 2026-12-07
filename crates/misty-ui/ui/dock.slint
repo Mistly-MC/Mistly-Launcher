@@ -269,10 +269,18 @@ component BoutonCompte inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             Rectangle {
-                                width: 8px;
-                                height: 8px;
-                                border-radius: 4px;
-                                background: i == HomeState.all-index ? Theme.online : Theme.border-strong;
+                                width: 26px;
+                                height: 26px;
+                                border-radius: 13px;
+                                background: Theme.surface-2;
+                                border-width: i == HomeState.all-index ? 2px : 0px;
+                                border-color: Theme.online;
+                                Image {
+                                    width: 22px;
+                                    height: 22px;
+                                    source: HomeState.all-heads[i];
+                                    image-rendering: pixelated;
+                                }
                             }
                         }
                         Text {

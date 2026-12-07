@@ -1,4 +1,15 @@
 # Changelog
+## 0.5.2-beta.2
+### Launcher
+- Share a profile with a code: Export → Share code gives an 8-character code (copied for you) that works for 24 hours. A friend types it in Profiles → Import modpack → With a share code and gets the same Minecraft version, loader and mods. Only the list is sent to Mistly, never the mods: a personal mod that is not on Modrinth or CurseForge is listed as not available
+- Modpacks: a mod shipped inside a modpack that is not on Modrinth or CurseForge is flagged as unknown (it could contain a virus), and you choose to remove it (recommended) or keep it before playing
+- Modpacks only download their files from Modrinth, GitHub, GitLab and CurseForge: a file hosted anywhere else is skipped and listed
+- Settings → About: a Mistly network panel shows whether the launcher is connected (and as who), when it last synced, the errors, and a log you can copy, to find out why a friend does not see you online
+- Friends: the online count is a small badge next to the title, and is hidden when none of your friends is online
+- Account menu (top right): each account shows its skin's head
+- Links from the news, the server list and CurseForge only open in the browser when they are web links
+- Updated libraries (Slint 1.19 and others)
+
 ## 0.5.2-beta.1
 ### Launcher
 - Mistly Client on NeoForge 1.21.1, 26.1.2 and 26.2: tick Mistly Client in a NeoForge profile and the launcher adds the mod with Sinytra Connector, which runs it on NeoForge (with Forgified Fabric API, and Launchpad on 26.x). Mods you already have are not added twice, and the box starts unticked so your NeoForge modpacks stay as they are

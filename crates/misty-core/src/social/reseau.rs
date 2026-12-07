@@ -26,8 +26,9 @@
 
 use crate::auth::account;
 use crate::systeme::{contexte::Contexte, http, paths, reglages};
+use std::collections::VecDeque;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 pub const API: &str = "https://mistly.cc/api/client";
 const MOJANG_JOIN: &str = "https://sessionserver.mojang.com/session/minecraft/join";
@@ -92,6 +93,134 @@ impl PageLauncher {
     }
 }
 
+// ───────────────────────── État, pour Paramètres → À propos ─────────────────────────
+
+/// Lignes gardées dans le journal du réseau.
+const LIGNES_MAX: usize = 40;
+
+struct Journal {
+    lignes: VecDeque<(SystemTime, String)>,
+    /// dernier signe de vie : quand, et le code HTTP du site (ou l'erreur)
+    presence: Option<(SystemTime, Result<u16, String>)>,
+    /// dernière preuve du compte : quand, et son résultat
+    preuve: Option<(SystemTime, Result<(), String>)>,
+}
+
+static JOURNAL: Mutex<Journal> = Mutex::new(Journal {
+    lignes: VecDeque::new(),
+    presence: None,
+    preuve: None,
+});
+
+/// Ajoute une ligne au journal du réseau (et au journal du launcher). En anglais : c'est un journal
+/// technique, copié tel quel dans les demandes d'aide. Jamais de jeton dedans.
+fn noter(ligne: impl Into<String>) {
+    let ligne = ligne.into();
+    crate::systeme::journal::info(&format!("Mistly network: {ligne}"));
+    let mut j = JOURNAL.lock().unwrap();
+    // la même ligne à la suite (un signe de vie par minute) : seule l'heure change
+    if j.lignes.back().is_some_and(|(_, l)| *l == ligne) {
+        j.lignes.pop_back();
+    }
+    j.lignes.push_back((SystemTime::now(), ligne));
+    while j.lignes.len() > LIGNES_MAX {
+        j.lignes.pop_front();
+    }
+}
+
+/// Ce que voit le joueur dans Paramètres → À propos → Réseau Mistly.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Connexion {
+    /// compte hors ligne ou aucun compte : pas de réseau Mistly
+    SansCompteMicrosoft,
+    /// accueil pas encore terminé
+    AccueilEnCours,
+    /// en attente avant une nouvelle preuve (secondes restantes)
+    EnAttente(u64),
+    /// le dernier signe de vie est passé (il y a tant de secondes)
+    Connecte(u64),
+    /// le dernier signe de vie a échoué (message)
+    Erreur(String),
+    /// rien d'envoyé encore
+    Demarrage,
+}
+
+#[derive(Clone, Debug)]
+pub struct Statut {
+    pub connexion: Connexion,
+    /// pseudo du compte Microsoft actif
+    pub pseudo: Option<String>,
+    /// un jeton Mistly est enregistré pour ce compte
+    pub jeton: bool,
+    pub telemetrie: bool,
+    /// journal, du plus récent au plus ancien : (secondes écoulées, ligne)
+    pub journal: Vec<(u64, String)>,
+}
+
+fn ecoule(t: SystemTime) -> u64 {
+    SystemTime::now()
+        .duration_since(t)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// L'état du réseau Mistly, pour le diagnostic.
+pub fn statut() -> Statut {
+    let session = account::session();
+    let moi = compte();
+    let jeton = moi
+        .as_ref()
+        .is_some_and(|m| lire_fichier().is_some_and(|(u, _)| u == *m));
+    let attente = ATTENTE
+        .lock()
+        .unwrap()
+        .prochaine
+        .and_then(|p| p.checked_duration_since(Instant::now()))
+        .map(|d| d.as_secs());
+    let r = reglages::lire();
+    let j = JOURNAL.lock().unwrap();
+    let connexion = if moi.is_none() {
+        Connexion::SansCompteMicrosoft
+    } else if !r.accueil_fait {
+        Connexion::AccueilEnCours
+    } else {
+        match (&j.presence, attente) {
+            (Some((t, Ok(c))), _) if (200..300).contains(c) => Connexion::Connecte(ecoule(*t)),
+            (_, Some(a)) if !jeton => Connexion::EnAttente(a),
+            (Some((_, Ok(c))), _) => Connexion::Erreur(format!("HTTP {c}")),
+            (Some((_, Err(e))), _) => Connexion::Erreur(e.clone()),
+            (None, _) => match &j.preuve {
+                Some((_, Err(e))) => Connexion::Erreur(e.clone()),
+                _ => Connexion::Demarrage,
+            },
+        }
+    };
+    Statut {
+        connexion,
+        pseudo: session.map(|s| s.pseudo),
+        jeton,
+        telemetrie: r.telemetrie == Some(true),
+        journal: j
+            .lignes
+            .iter()
+            .rev()
+            .map(|(t, l)| (ecoule(*t), l.clone()))
+            .collect(),
+    }
+}
+
+/// « Se reconnecter » : oublie le jeton et l'attente, puis refait une preuve et un signe de vie.
+pub fn reconnecter() {
+    let _ = std::fs::remove_file(fichier());
+    {
+        let mut a = ATTENTE.lock().unwrap();
+        a.prochaine = None;
+        a.delai = ATTENTE_MIN;
+    }
+    noter("reconnect requested");
+    REVEIL.notify_one();
+}
+
 fn fichier() -> std::path::PathBuf {
     paths::data_dir().join("misty-network.json")
 }
@@ -153,11 +282,19 @@ pub async fn jeton() -> Option<String> {
             let mut a = ATTENTE.lock().unwrap();
             a.prochaine = None;
             a.delai = ATTENTE_MIN;
+            drop(a);
+            noter("connected (account proven with Mojang)");
+            JOURNAL.lock().unwrap().preuve = Some((SystemTime::now(), Ok(())));
             Some(jeton)
         }
         Err(e) => {
-            crate::systeme::journal::info(&format!("Réseau Mistly : connexion impossible ({e})"));
             echec();
+            let delai = ATTENTE.lock().unwrap().delai / 2;
+            noter(format!(
+                "cannot connect ({e:#}), next try in {} s",
+                delai.as_secs()
+            ));
+            JOURNAL.lock().unwrap().preuve = Some((SystemTime::now(), Err(format!("{e:#}"))));
             None
         }
     }
@@ -176,7 +313,7 @@ async fn prouver() -> anyhow::Result<String> {
         .await
         .ok_or_else(|| anyhow::anyhow!("pas de compte Microsoft"))?;
     let serveur = hex::encode(rand::random::<[u8; 20]>());
-    crate::systeme::journal::info("Réseau Mistly : preuve du compte chez Mojang (join)");
+    noter("proving the account with Mojang (join)");
     let r = http::client()
         .post(MOJANG_JOIN)
         .timeout(Duration::from_secs(10))
@@ -254,7 +391,25 @@ pub fn definir_page(page: PageLauncher) {
 }
 
 async fn signaler(corps: serde_json::Value) {
-    let _ = requete(|_| http::client().post(format!("{API}/presence")).json(&corps)).await;
+    let page = corps["page"].as_str().unwrap_or("").to_string();
+    let resultat = requete(|_| http::client().post(format!("{API}/presence")).json(&corps)).await;
+    let (ligne, etat) = match resultat {
+        Ok(Some(r)) if r.status().is_success() => (
+            format!("presence sent (page {page})"),
+            Ok(r.status().as_u16()),
+        ),
+        Ok(Some(r)) => (
+            format!("presence refused by mistly.cc: HTTP {}", r.status()),
+            Ok(r.status().as_u16()),
+        ),
+        Ok(None) => (
+            "presence not sent: no Mistly token".to_string(),
+            Err("no Mistly token".to_string()),
+        ),
+        Err(e) => (format!("presence failed: {e}"), Err(e.to_string())),
+    };
+    noter(ligne);
+    JOURNAL.lock().unwrap().presence = Some((SystemTime::now(), etat));
 }
 
 /// Synchronisation immédiate avec le réseau Mistly (signe de vie du launcher), par exemple quand
@@ -275,11 +430,26 @@ pub fn demarrer(contexte: &Contexte) {
         return;
     };
     rt.spawn(async {
-        if !synchro_immediate() {
+        if synchro_immediate() {
+            noter("start: syncing now (telemetry on)");
+        } else {
+            noter("start: first presence in one minute (telemetry off)");
             let _ = tokio::time::timeout(Duration::from_secs(60), REVEIL.notified()).await;
         }
+        let mut raison_notee = "";
         loop {
-            let pret = compte().is_some() && reglages::lire().accueil_fait;
+            let raison = if compte().is_none() {
+                "waiting for a Microsoft account (offline accounts have no Mistly network)"
+            } else if !reglages::lire().accueil_fait {
+                "waiting for the welcome screens to be finished"
+            } else {
+                ""
+            };
+            if raison != raison_notee && !raison.is_empty() {
+                noter(raison);
+            }
+            raison_notee = raison;
+            let pret = raison.is_empty();
             if pret {
                 let page = *PAGE.lock().unwrap();
                 signaler(serde_json::json!({ "page": page.code() })).await;

@@ -544,6 +544,39 @@ export component MainWindow inherits Window {
                         color: Theme.ink-3;
                         wrap: word-wrap;
                     }
+                    // mode « saisie » : un champ, Entrée valide
+                    if DialogState.input: Rectangle {
+                        height: 48px;
+                        border-radius: 24px;
+                        background: Theme.surface-2;
+                        border-width: 1.5px;
+                        border-color: saisie-dialogue.has-focus ? Theme.border-strong : Theme.border-field;
+                        animate border-color { duration: Theme.fast; }
+                        HorizontalLayout {
+                            padding-left: 20px;
+                            padding-right: 20px;
+                            saisie-dialogue := TextInput {
+                                text <=> DialogState.input-text;
+                                font-family: Theme.mono-font;
+                                font-size: 17px;
+                                letter-spacing: 2px;
+                                color: Theme.ink;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accepted => { DialogState.ok(); }
+                                init => { self.focus(); }
+                            }
+                        }
+                        if DialogState.input-text == "": Text {
+                            x: 22px;
+                            text: DialogState.input-placeholder;
+                            font-family: Theme.mono-font;
+                            font-size: 17px;
+                            letter-spacing: 2px;
+                            color: Theme.ink-4;
+                            vertical-alignment: center;
+                        }
+                    }
                     // options (mode « choix dans une liste ») : une ligne par choix
                     if DialogState.choices.length > 0: Rectangle {
                         height: min(300px, DialogState.choices.length * 60px + 8px);

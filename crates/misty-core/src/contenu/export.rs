@@ -39,7 +39,7 @@ const FICHIERS: &[&str] = &["options.txt"];
 
 /// Version du loader à écrire dans le pack : celle du profil, sinon celle installée par Misty pour
 /// cette version de Minecraft (la plus récente). None : le profil n'a encore jamais été lancé.
-fn version_loader(instance: &Instance) -> Option<String> {
+pub(crate) fn version_loader(instance: &Instance) -> Option<String> {
     if let Some(v) = &instance.loader_version {
         return Some(v.clone());
     }
@@ -78,7 +78,7 @@ fn version_loader(instance: &Instance) -> Option<String> {
         .max_by(|a, b| crate::systeme::update::comparer_versions(a, b))
 }
 
-fn cle_loader(loader: &str) -> Option<&'static str> {
+pub(crate) fn cle_loader(loader: &str) -> Option<&'static str> {
     match loader {
         loaders::FABRIC => Some("fabric-loader"),
         loaders::QUILT => Some("quilt-loader"),

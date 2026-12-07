@@ -2118,6 +2118,74 @@ export component SettingsModal inherits Rectangle {
                                 clicked => { SettingsState.github(); }
                             }
                         }
+                        // réseau Mistly : état, reconnexion et journal (pour comprendre un ami
+                        // qui ne voit pas le joueur en ligne)
+                        Groupe {
+                            Timer {
+                                interval: 3s;
+                                running: SettingsState.open && root.tab == 6;
+                                triggered => { SettingsState.network-refresh(); }
+                            }
+                            Ligne {
+                                trait: false;
+                                titre: Tr.t("Param_Reseau");
+                                texte: SettingsState.network-status;
+                                Rectangle {
+                                    width: 10px;
+                                    height: 10px;
+                                    border-radius: 5px;
+                                    background: SettingsState.network-ok ? #4ADE80 : #F59E0B;
+                                }
+                                MButton {
+                                    text: SettingsState.network-log-open ? Tr.t("Param_Reseau_Masquer") : Tr.t("Param_Reseau_Journal");
+                                    clicked => {
+                                        SettingsState.network-log-open = !SettingsState.network-log-open;
+                                        SettingsState.network-refresh();
+                                    }
+                                }
+                                MButton {
+                                    icon: "\u{E895}";
+                                    text: Tr.t("Param_Reseau_Reconnecter");
+                                    clicked => { SettingsState.network-reconnect(); }
+                                }
+                            }
+                            if SettingsState.network-log-open: VerticalLayout {
+                                padding-left: 24px;
+                                padding-right: 24px;
+                                padding-bottom: 16px;
+                                spacing: 10px;
+                                Rectangle {
+                                    height: 220px;
+                                    border-radius: 14px;
+                                    background: Theme.control;
+                                    border-width: 1.5px;
+                                    border-color: Theme.border;
+                                    clip: true;
+                                    Flickable {
+                                        x: 14px;
+                                        y: 10px;
+                                        width: parent.width - 28px;
+                                        height: parent.height - 20px;
+                                        content-height: journal.preferred-height;
+                                        journal := Text {
+                                            width: parent.width;
+                                            text: SettingsState.network-log != "" ? SettingsState.network-log : Tr.t("Param_Reseau_Vide");
+                                            font-family: Theme.mono-font;
+                                            font-size: 11.5px;
+                                            color: Theme.ink-3;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                                HorizontalLayout {
+                                    alignment: end;
+                                    MButton {
+                                        text: Tr.t("Param_Reseau_Copier");
+                                        clicked => { SettingsState.network-copy(); }
+                                    }
+                                }
+                            }
+                        }
                         // canal des mises à jour, puis dépannage
                         Groupe {
                             Ligne {

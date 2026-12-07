@@ -43,6 +43,11 @@ pub enum ContenuErreur {
     // ── Modpacks ──
     #[error("{}", loc::t("Erreur_ModpackIllisible"))]
     ModpackIllisible,
+    /// Code de partage mal écrit / expiré ou inconnu du site
+    #[error("{}", loc::t("Code_Invalide"))]
+    CodeInvalide,
+    #[error("{}", loc::t("Code_Inconnu"))]
+    CodeInconnu,
     #[error("{}", loc::t("Erreur_ModpackFormat"))]
     ModpackFormat,
     #[error("{}", loc::t("Erreur_PasUnModpack"))]
@@ -93,6 +98,8 @@ impl ContenuErreur {
             CleCF => "Erreur_CleCF",
             JamaisLance => "Export_JamaisLance",
             ModpackIllisible => "Erreur_ModpackIllisible",
+            CodeInvalide => "Code_Invalide",
+            CodeInconnu => "Code_Inconnu",
             ModpackFormat => "Erreur_ModpackFormat",
             PasUnModpack => "Erreur_PasUnModpack",
             PasUnMonde => "Erreur_PasUnMonde",
