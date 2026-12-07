@@ -7,7 +7,8 @@
 //
 //  Mistly Launcher · https://mistly.cc
 //  Code : https://github.com/Mistly-MC/Mistly-Launcher
-//  Discord : https://discord.gg/rdQJUgvUh3
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
 //! LiteLoader (Minecraft 1.5.2 à 1.12.2) : liste officielle versions.json, lancement via launchwrapper.

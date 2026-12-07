@@ -2,7 +2,7 @@
 
 Mistly is made by a small team and a community of players, translators and contributors. We want everyone to feel welcome here, whatever their age, experience, background or the language they speak.
 
-This code applies to the Mistly-MC GitHub repositories (issues, pull requests, discussions, reviews) and to the [Mistly Discord server](https://discord.gg/rdQJUgvUh3).
+This code applies to the Mistly-MC GitHub repositories (issues, pull requests, discussions, reviews) and to the [Mistly Discord server](https://discord.mistly.cc).
 
 ## What we expect
 
@@ -23,7 +23,7 @@ This code applies to the Mistly-MC GitHub repositories (issues, pull requests, d
 
 ## Reporting
 
-If someone breaks this code, or if you feel unsafe, tell the team privately: send a direct message to a team member on [Discord](https://discord.gg/rdQJUgvUh3). Please include links or screenshots when you can. Reports are kept confidential.
+If someone breaks this code, or if you feel unsafe, tell the team privately: send a direct message to a team member on [Discord](https://discord.mistly.cc). Please include links or screenshots when you can. Reports are kept confidential.
 
 Do not report security issues in a public issue: contact the team privately on Discord.
 
