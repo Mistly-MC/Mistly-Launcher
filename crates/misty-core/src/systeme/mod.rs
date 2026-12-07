@@ -19,6 +19,7 @@ pub mod download;
 pub mod erreur;
 pub mod fichiers;
 pub mod http;
+pub mod instance;
 pub mod journal;
 pub mod lanceur;
 pub mod loc;

@@ -28,7 +28,7 @@
 use super::reseau::{self, PageLauncher, API};
 use crate::{media::skins, systeme::http, systeme::paths};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 /// Le site n'accepte pas plus de joueurs par demande (comme Misty Client).
@@ -278,6 +278,21 @@ pub struct Demandes {
     pub amis: Vec<Ami>,
     /// messages non lus, par ami (UUID avec tirets)
     pub non_lus: HashMap<String, u32>,
+    /// dernier message non lu de chaque ami (id, texte), pour la notification
+    pub derniers: HashMap<String, (u64, String)>,
+    /// joueurs de l'équipe Mistly (coche bleue), parmi ceux de la liste et des demandes
+    pub staff: HashSet<String>,
+}
+
+/// Les joueurs marqués `"staff": true` par le site.
+fn staff_du_json(listes: &[&serde_json::Value]) -> HashSet<String> {
+    listes
+        .iter()
+        .filter_map(|l| l.as_array())
+        .flatten()
+        .filter(|a| a.get("staff").and_then(|s| s.as_bool()) == Some(true))
+        .filter_map(|a| tirets(a.get("uuid")?.as_str()?))
+        .collect()
 }
 
 fn amis_du_json(v: &serde_json::Value) -> Vec<Ami> {
@@ -323,6 +338,20 @@ pub async fn demandes() -> anyhow::Result<Option<Demandes>> {
                     .collect()
             })
             .unwrap_or_default(),
+        derniers: v["latest"]
+            .as_object()
+            .map(|o| {
+                o.iter()
+                    .filter_map(|(u, m)| {
+                        Some((
+                            tirets(u)?,
+                            (m.get("id")?.as_u64()?, m.get("text")?.as_str()?.to_string()),
+                        ))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default(),
+        staff: staff_du_json(&[&v["incoming"], &v["outgoing"], &v["friends"]]),
     }))
 }
 
@@ -438,12 +467,24 @@ pub enum EnvoiChat {
     Refuse,
 }
 
+/// Une conversation lue sur le site.
+pub struct Conversation {
+    pub messages: Vec<MessageChat>,
+    /// dernier message que l'ami a lu (0 : inconnu, ou confirmations de lecture coupées)
+    pub vu: u64,
+}
+
 /// Les messages avec cet ami, après `apres` (0 : les derniers). La lecture les marque comme lus.
 /// None : pas de jeton, ou plus amis.
-pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Vec<MessageChat>>> {
-    let Some(r) =
-        reseau::requete(|_| http::client().get(format!("{API}/messages/{uuid}?after={apres}")))
-            .await?
+pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Conversation>> {
+    // confirmations de lecture coupées : l'ami ne voit pas qu'on a lu, et on ne voit pas les siennes
+    let confirmations = u8::from(crate::systeme::reglages::lire().confirmations_lecture);
+    let Some(r) = reseau::requete(|_| {
+        http::client().get(format!(
+            "{API}/messages/{uuid}?after={apres}&receipts={confirmations}"
+        ))
+    })
+    .await?
     else {
         return Ok(None);
     };
@@ -451,7 +492,10 @@ pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Vec<Messa
         return Ok(None);
     }
     let v: serde_json::Value = r.error_for_status()?.json().await?;
-    Ok(Some(messages_du_json(&v["messages"])))
+    Ok(Some(Conversation {
+        messages: messages_du_json(&v["messages"]),
+        vu: v["seen"].as_u64().unwrap_or(0),
+    }))
 }
 
 fn messages_du_json(v: &serde_json::Value) -> Vec<MessageChat> {

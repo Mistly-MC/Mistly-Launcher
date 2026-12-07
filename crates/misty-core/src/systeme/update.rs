@@ -563,7 +563,9 @@ pub async fn installer(
     }
 
     avancement(Etape::Lancement);
+    // elle attend que celle-ci soit fermée (instance unique)
     std::process::Command::new(nouveau_dossier.join(paths::NOM_EXE))
+        .arg(crate::systeme::instance::ARG_APRES_MAJ)
         .current_dir(&nouveau_dossier)
         .spawn()?;
     Ok(())

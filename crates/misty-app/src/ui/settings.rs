@@ -65,7 +65,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 26] = [
+const REGLAGES: [(&str, i32); 28] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -81,6 +81,8 @@ const REGLAGES: [(&str, i32); 26] = [
     ("Param_Discord", 9),
     ("Param_Console", 5),
     ("Param_Telemetrie", 9),
+    ("Param_NotifMessages", 9),
+    ("Param_ConfirmationsLecture", 9),
     ("Param_Stockage", 6),
     ("Param_Dossier", 6),
     ("Param_Telechargements", 6),
@@ -386,6 +388,8 @@ pub fn installer(app: &Rc<App>) {
     });
     st.on_console_auto_toggled(|actif| reglages::modifier(|r| r.console = actif));
     st.on_background_toggled(|actif| reglages::modifier(|r| r.arriere_plan = actif));
+    st.on_message_notifications_toggled(|actif| reglages::modifier(|r| r.notif_messages = actif));
+    st.on_read_receipts_toggled(|actif| reglages::modifier(|r| r.confirmations_lecture = actif));
     st.on_share_game_data_toggled(|actif| reglages::modifier(|r| r.partage = actif));
     st.on_misty_client_toggled(|actif| reglages::modifier(|r| r.misty_client = actif));
     let a = app.clone();
@@ -662,6 +666,8 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_console_auto(reglages::lire().console);
     st.set_background_available(cfg!(windows));
     st.set_background(reglages::lire().arriere_plan);
+    st.set_message_notifications(reglages::lire().notif_messages);
+    st.set_read_receipts(reglages::lire().confirmations_lecture);
     st.set_share_game_data(misty_core::contenu::partage::active());
     st.set_misty_client_available(client::disponible());
     st.set_misty_client_mc(client::versions_texte().into());

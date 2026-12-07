@@ -379,6 +379,7 @@ pub fn installer(app: &Rc<App>) {
                                     head: Default::default(),
                                     has_head: false,
                                     incoming: *recue,
+                                    staff: false,
                                 })
                                 .collect();
                         let b = a.clone();

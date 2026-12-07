@@ -2003,6 +2003,22 @@ export component SettingsModal inherits Rectangle {
                                 toggled(v) => { SettingsState.rich-toggled(v); }
                             }
                         }
+                        // messages des amis
+                        Groupe {
+                            LigneInterrupteur {
+                                trait: false;
+                                titre: Tr.t("Param_NotifMessages");
+                                texte: Tr.t("Param_NotifMessages_Texte");
+                                checked <=> SettingsState.message-notifications;
+                                toggled(v) => { SettingsState.message-notifications-toggled(v); }
+                            }
+                            LigneInterrupteur {
+                                titre: Tr.t("Param_ConfirmationsLecture");
+                                texte: Tr.t("Param_ConfirmationsLecture_Texte");
+                                checked <=> SettingsState.read-receipts;
+                                toggled(v) => { SettingsState.read-receipts-toggled(v); }
+                            }
+                        }
                         CarteInfo {
                             text: Tr.t("Param_Politique_Texte");
                             bouton: Tr.t("Param_Politique");
