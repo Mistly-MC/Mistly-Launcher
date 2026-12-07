@@ -15,10 +15,10 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 [![Slint](https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square)](https://slint.dev)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows)](https://mistly.cc/#download)
 [![Linux](https://img.shields.io/badge/Linux-x86__64-FCC624?style=flat-square&logo=linux&logoColor=black)](https://mistly.cc/#download)
-[![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/rdQJUgvUh3)
+[![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.mistly.cc)
 [![License](https://img.shields.io/badge/license-Misty%20(no%20resale)-blue?style=flat-square)](LICENSE.txt)
 
-[**Download**](https://mistly.cc/#download) · [**Docs**](https://mistly.cc/docs) · [**Patch notes**](https://mistly.cc/patch-notes) · [**Releases**](https://github.com/Mistly-MC/Mistly-Launcher/releases) · [**Discord**](https://discord.gg/rdQJUgvUh3) · [**Website source**](https://github.com/Mistly-MC/Mistly-Web)
+[**Download**](https://mistly.cc/#download) · [**Docs**](https://mistly.cc/docs) · [**Patch notes**](https://mistly.cc/patch-notes) · [**Releases**](https://github.com/Mistly-MC/Mistly-Launcher/releases) · [**Discord**](https://discord.mistly.cc) · [**Contact**](mailto:hi@mistly.cc) · [**Website source**](https://github.com/Mistly-MC/Mistly-Web)
 
 <img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/home.png" alt="Mistly home screen" width="800" />
 
@@ -29,7 +29,7 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 
 ## 📥 Installation
 
-Download `Mistly-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it.
+Download `Mistly-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it, or in PowerShell: `irm https://mistly.cc/install.ps1 | iex` (downloads the installer and starts it).
 
 - No admin rights needed: Mistly installs into `%LOCALAPPDATA%\Programs\Misty`.
 - Nothing else to install: Java is downloaded automatically when the game needs it.
@@ -44,7 +44,7 @@ Updates install themselves afterwards.
 Mistly runs natively on Linux since 0.4.0, from the same code as the Windows version.
 
 - **Systems:** x86_64 with glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21 and later, and the distributions based on them.
-- **Install:** download `Misty-<version>-linux-x86_64.tar.gz` from [mistly.cc](https://mistly.cc/#download) or the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), extract it where you want to keep it (`tar -xzf Misty-<version>-linux-x86_64.tar.gz`) and run `Misty-<version>/Misty`. On first start it adds itself to your applications menu.
+- **Install:** run `curl -fsSL https://mistly.cc/install.sh | sh` (it checks the archive's SHA-256 and extracts it in `~/.local/share/Mistly-Launcher`), or download `Misty-<version>-linux-x86_64.tar.gz` from [mistly.cc](https://mistly.cc/#download) or the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), extract it where you want to keep it (`tar -xzf Misty-<version>-linux-x86_64.tar.gz`) and run `Misty-<version>/Misty`. On first start it adds itself to your applications menu.
 - **Needs:** GTK 3 for the file dialogs, and a keyring (GNOME Keyring or KWallet) to keep your Microsoft sign-in safe. Without one, the sign-in is kept in `msa.json` in the data folder, like before 0.4.0.
 - **Microsoft sign-in:** Mistly shows a short code; type it on [microsoft.com/link](https://www.microsoft.com/link) in your browser, and Mistly signs in on its own (same on Windows).
 - **Data:** `~/.local/share/Misty` (versions, profiles, settings). Java is downloaded for Linux automatically, like on Windows.

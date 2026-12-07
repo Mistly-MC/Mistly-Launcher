@@ -7,7 +7,8 @@
 //
 //  Mistly Launcher · https://mistly.cc
 //  Code : https://github.com/Mistly-MC/Mistly-Launcher
-//  Discord : https://discord.gg/rdQJUgvUh3
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
 //! Ce que tout le launcher partage : le dossier de données, le client HTTP et le runtime tokio.

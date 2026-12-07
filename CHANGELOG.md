@@ -18,6 +18,8 @@
 - Profiles: the Mistly Client tick is visible again (it was white on white)
 - A modpack on Forge, NeoForge or Quilt no longer deletes Mistly Client: it is turned off in the profile's mods, and comes back on Fabric
 - Linux: after moving the window, the launcher no longer keeps the move cursor everywhere and its buttons can be clicked again
+- The Discord button opens discord.mistly.cc, which always leads to the current Mistly server invite
+- Install in one command: `curl -fsSL https://mistly.cc/install.sh | sh` on Linux, `irm https://mistly.cc/install.ps1 | iex` in PowerShell on Windows
 - Friends: a request sent to a player who never opened Mistly shows their name instead of a number
 - Profiles → Install a modpack: the page is called Modpacks, has a back button, and no longer shows a lone Modpacks tab
 - Settings → Home background: the first block hides the landscape (Hidden), the next ones go from 10 to 100%, and the value next to the blocks is no longer cut off
