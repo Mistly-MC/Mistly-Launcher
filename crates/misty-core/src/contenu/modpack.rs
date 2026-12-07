@@ -99,6 +99,102 @@ fn ranger_un(dossier: &Path, b: &FichierBloque) -> bool {
 pub struct Resultat {
     pub instance: Instance,
     pub bloques: Vec<FichierBloque>,
+    /// Mods (.jar) livrés dans le pack lui-même et introuvables sur Modrinth comme sur
+    /// CurseForge (chemins dans le profil) : rien ne dit d'où ils viennent, ils peuvent contenir
+    /// un virus. Le joueur choisit de les garder ou de les supprimer avant de jouer.
+    pub inconnus: Vec<String>,
+    /// Fichiers du pack qui n'ont pas été installés : ni sur Modrinth ni sur CurseForge (mods
+    /// personnels d'un code de partage), ou à télécharger depuis un site qui n'est pas reconnu.
+    pub indisponibles: Vec<String>,
+}
+
+/// Sites d'où un modpack peut faire télécharger des fichiers (ceux qu'autorise le format .mrpack
+/// de Modrinth, plus le CDN de CurseForge). Un fichier ailleurs n'est pas téléchargé.
+const SITES_DE_CONFIANCE: &[&str] = &[
+    "cdn.modrinth.com",
+    "github.com",
+    "raw.githubusercontent.com",
+    "gitlab.com",
+    "edge.forgecdn.net",
+    "mediafilez.forgecdn.net",
+];
+
+/// Adresse en https sur un des `SITES_DE_CONFIANCE`.
+pub fn source_de_confiance(url: &str) -> bool {
+    let Ok(u) = reqwest::Url::parse(url) else {
+        return false;
+    };
+    u.scheme() == "https"
+        && u.host_str()
+            .is_some_and(|h| SITES_DE_CONFIANCE.contains(&h.to_ascii_lowercase().as_str()))
+}
+
+/// Mods du pack copiés tels quels (dossier overrides) : ceux qu'on ne retrouve ni sur Modrinth
+/// (SHA-1) ni sur CurseForge (empreinte). Hors ligne, rien n'est signalé.
+async fn mods_inconnus(racine: &Path, chemins: Vec<String>) -> Vec<String> {
+    let jars: Vec<String> = chemins
+        .into_iter()
+        .filter(|c| {
+            let c = c.to_ascii_lowercase();
+            c.ends_with(".jar")
+                && !c
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or("")
+                    .starts_with("misty-client")
+        })
+        .collect();
+    if jars.is_empty() {
+        return Vec::new();
+    }
+    let racine = racine.to_path_buf();
+    let liste = jars.clone();
+    // (chemin, sha1, empreinte CurseForge)
+    let Ok(empreintes) = tokio::task::spawn_blocking(move || {
+        liste
+            .into_iter()
+            .filter_map(|c| {
+                let f = racine.join(&c);
+                let sha1 = download::sha1_fichier(&f).ok()?;
+                let cf = curseforge::empreinte(&f).ok();
+                Some((c, sha1, cf))
+            })
+            .collect::<Vec<_>>()
+    })
+    .await
+    else {
+        return Vec::new();
+    };
+    let sha1: Vec<String> = empreintes.iter().map(|e| e.1.clone()).collect();
+    let Ok(sur_modrinth) = modrinth::versions_par_hash(&sha1).await else {
+        return Vec::new();
+    };
+    let mut restants: Vec<(String, Option<u32>)> = empreintes
+        .into_iter()
+        .filter(|(_, h, _)| !sur_modrinth.contains_key(h))
+        .map(|(c, _, cf)| (c, cf))
+        .collect();
+    if !restants.is_empty() && curseforge::disponible() {
+        let liste: Vec<u32> = restants.iter().filter_map(|r| r.1).collect();
+        match curseforge::empreintes(&liste).await {
+            Ok(trouves) => {
+                let connues: std::collections::HashSet<i64> =
+                    trouves.iter().map(|t| t.file.file_fingerprint).collect();
+                restants.retain(|(_, cf)| !cf.is_some_and(|e| connues.contains(&(e as i64))));
+            }
+            Err(_) => return Vec::new(),
+        }
+    }
+    restants.into_iter().map(|r| r.0).collect()
+}
+
+/// Supprime du profil les mods inconnus que le joueur ne veut pas garder.
+pub fn supprimer_inconnus(instance: &Instance, chemins: &[String]) {
+    for c in chemins {
+        if let Ok(f) = chemin_sur(&instance.dossier(), c) {
+            let _ = std::fs::remove_file(f);
+        }
+    }
 }
 
 /// Version d'un modpack proposée à l'utilisateur.
@@ -497,6 +593,62 @@ async fn importer_fichier_interne(
     }
 }
 
+/// Importe un pack décrit par un index .mrpack seul (code de partage, voir `code`) : un nouveau
+/// profil nommé `nom`, sans lien avec un modpack publié.
+pub async fn importer_index(
+    index: &serde_json::Value,
+    nom: &str,
+    progression: Progress,
+) -> anyhow::Result<Resultat> {
+    // une archive .mrpack sans overrides, pour suivre exactement le chemin d'un import de fichier
+    let chemin = std::env::temp_dir().join(format!(
+        "misty-code-{}.mrpack",
+        uuid::Uuid::new_v4().simple()
+    ));
+    {
+        use std::io::Write;
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&chemin)?);
+        zip.start_file(
+            "modrinth.index.json",
+            zip::write::SimpleFileOptions::default(),
+        )?;
+        zip.write_all(&serde_json::to_vec(index)?)?;
+        zip.finish()?;
+    }
+    let origine = Origine {
+        titre: if nom.trim().is_empty() {
+            "Modpack".into()
+        } else {
+            nom.trim().chars().take(64).collect()
+        },
+        icone_url: None,
+        projet: None,
+        version_id: None,
+        depuis_fichier: true,
+    };
+    let mut instance: Option<Instance> = None;
+    let resultat = async {
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(&chemin)?)
+            .map_err(|_| crate::contenu::ContenuErreur::ModpackIllisible)?;
+        appliquer_modrinth(
+            &mut zip,
+            Cible::Nouveau(&origine),
+            None,
+            &progression,
+            &mut instance,
+        )
+        .await
+    }
+    .await;
+    let _ = std::fs::remove_file(&chemin);
+    if resultat.is_err() {
+        if let Some(i) = &instance {
+            let _ = instances::supprimer(i);
+        }
+    }
+    resultat
+}
+
 // ───────────────────────── Mise à jour ─────────────────────────
 
 /// Versions disponibles pour le modpack d'un profil (None : profil qui n'est pas un modpack connu).
@@ -842,11 +994,22 @@ async fn appliquer_modrinth(
         retirer_anciens(&instance, anciens, &chemins);
     }
     let mut taches = Vec::new();
+    let mut indisponibles = Vec::new();
     for f in fichiers {
         let destination = chemin_sur(&instance.dossier(), &f.path)?;
         let sha1 = f.hashes.get("sha1").cloned();
+        let urls: Vec<String> = f
+            .downloads
+            .iter()
+            .filter(|u| source_de_confiance(u))
+            .cloned()
+            .collect();
+        if urls.is_empty() {
+            indisponibles.push(f.path.clone());
+            continue;
+        }
         if let Some(destination) = destination_utile(&destination, sha1.as_deref()) {
-            taches.push((f.downloads.clone(), destination, sha1, f.path.clone()));
+            taches.push((urls, destination, sha1, f.path.clone()));
         }
     }
     en_parallele(
@@ -870,13 +1033,17 @@ async fn appliquer_modrinth(
     .await?;
 
     progression(loc::t("Progres_Config"));
-    extraire(zip, "overrides/", &instance.dossier())?;
-    extraire(zip, "client-overrides/", &instance.dossier())?;
+    let mut copies = extraire(zip, "overrides/", &instance.dossier())?;
+    copies.extend(extraire(zip, "client-overrides/", &instance.dossier())?);
     ecrire_fichiers_pack(&instance, &chemins);
+    progression(loc::t("Progres_Reconnaissance"));
+    let inconnus = mods_inconnus(&instance.dossier(), copies).await;
 
     Ok(Resultat {
         instance,
         bloques: Vec::new(),
+        inconnus,
+        indisponibles,
     })
 }
 
@@ -1259,12 +1426,16 @@ async fn appliquer_curseforge(
         .map(|o| o.trim_matches('/'))
         .filter(|o| !o.is_empty())
         .unwrap_or("overrides");
-    extraire(zip, &format!("{overrides}/"), &instance.dossier())?;
+    let copies = extraire(zip, &format!("{overrides}/"), &instance.dossier())?;
     ecrire_fichiers_pack(&instance, &chemins);
+    progression(loc::t("Progres_Reconnaissance"));
+    let inconnus = mods_inconnus(&instance.dossier(), copies).await;
 
     Ok(Resultat {
         instance,
         bloques: restants,
+        inconnus,
+        indisponibles: Vec::new(),
     })
 }
 
@@ -1336,11 +1507,14 @@ where
 }
 
 /// Extrait les fichiers de l'archive qui commencent par `prefixe` dans `racine`.
+/// Copie dans `racine` ce qui est sous `prefixe` dans l'archive. Renvoie les chemins copiés
+/// (relatifs à `racine`, avec des `/`).
 fn extraire(
     zip: &mut zip::ZipArchive<std::fs::File>,
     prefixe: &str,
     racine: &Path,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<Vec<String>> {
+    let mut copies = Vec::new();
     let prefixe_min = prefixe.to_lowercase();
     for i in 0..zip.len() {
         let mut entree = zip.by_index(i)?;
@@ -1354,8 +1528,9 @@ fn extraire(
         }
         let mut sortie = std::fs::File::create(&destination)?;
         std::io::copy(&mut entree, &mut sortie)?;
+        copies.push(nom[prefixe.len()..].to_string());
     }
-    Ok(())
+    Ok(copies)
 }
 
 /// Refuse les chemins qui sortiraient du dossier du profil ("../", chemins absolus…).

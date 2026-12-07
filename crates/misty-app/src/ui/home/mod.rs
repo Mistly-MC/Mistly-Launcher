@@ -111,6 +111,8 @@ pub struct Etat {
     versions: Vec<String>,
     modes: Vec<String>,
     pseudos: Vec<String>,
+    /// têtes du menu rapide des comptes (même ordre que `all-accounts`)
+    tetes: Rc<slint::VecModel<slint::Image>>,
     /// Toutes les versions de Mojang (type, année), pour la fenêtre de choix
     toutes: Vec<super::picker::Entree>,
     /// Builds d'Horizon publiés sur GitHub

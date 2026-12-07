@@ -1112,8 +1112,55 @@ async fn changer_icone(app: &Rc<App>) {
 }
 
 /// Exporte le profil en modpack .mrpack, avec Misty Client si sa case est cochée.
+/// Partage du profil avec un code de 8 caractères, valable 24 heures (copié tout de suite).
+async fn partager_code(app: &Rc<App>, i: Instance) {
+    s(app).set_status(loc::t("Code_Creation").into());
+    let resultat = app
+        .bg(async move { misty_core::contenu::code::creer(&i).await })
+        .await;
+    s(app).set_status("".into());
+    match resultat {
+        Ok(p) => {
+            let affiche = format!("{}-{}", &p.code[..4], &p.code[4..]);
+            system_info::copier_texte(&affiche);
+            let mut texte = loc::tf("Code_Cree_Texte", &[&affiche]);
+            if !p.indisponibles.is_empty() {
+                let liste: Vec<String> = p
+                    .indisponibles
+                    .iter()
+                    .take(12)
+                    .map(|c| format!("• {}", misty_core::contenu::code::nom_fichier(c)))
+                    .collect();
+                texte.push_str("\n\n");
+                texte.push_str(&loc::tf(
+                    "Code_Cree_Indisponibles",
+                    &[&p.indisponibles.len(), &liste.join("\n")],
+                ));
+            }
+            dialogs::info(app, &loc::t("Code_Cree_Titre"), &texte).await;
+        }
+        Err(e) => {
+            dialogs::erreur(app, &loc::t("Code_Creation_Impossible"), &format!("{e:#}")).await;
+        }
+    }
+}
+
 async fn exporter(app: &Rc<App>) {
     let Some(i) = instance(app) else { return };
+    let Some(choix) = dialogs::choisir(
+        app,
+        &loc::t("Export_Titre"),
+        &loc::t("Code_Export_Texte"),
+        &[loc::t("Code_VersFichier"), loc::t("Code_VersCode")],
+    )
+    .await
+    else {
+        return;
+    };
+    if choix == 1 {
+        partager_code(app, i).await;
+        return;
+    }
     let nom_fichier: String = i
         .nom
         .chars()

@@ -25,6 +25,11 @@ const ICONE_INFO: &str = "\u{E946}";
 const ICONE_QUESTION: &str = "\u{E9CE}";
 const ICONE_DANGER: &str = "\u{E7BA}";
 
+thread_local! {
+    /// La prochaine boîte ouverte est en mode saisie (voir `saisir`)
+    static SAISIE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
 /// Réponse : Some(-1) = OK, Some(i) = choix i, None = Annuler / Échap.
 fn repondre(app: &App, reponse: Option<i32>) {
     app.ui.global::<DialogState>().set_visible(false);
@@ -76,6 +81,8 @@ async fn ouvrir(
         .into(),
     );
     d.set_choices(modele_textes(choix));
+    // mode saisie seulement pour la boîte demandée par `saisir`
+    d.set_input(SAISIE.replace(false));
     d.set_visible(true);
 
     rx.await.unwrap_or(None)
@@ -112,6 +119,32 @@ pub async fn confirmer(
     ouvrir(app, titre, message, &oui, Some(&non), danger, &[])
         .await
         .is_some()
+}
+
+/// Demande un texte (code de partage…). Renvoie None si annulé.
+pub async fn saisir(
+    app: &App,
+    titre: &str,
+    message: &str,
+    exemple: &str,
+    ok: &str,
+) -> Option<String> {
+    let d = app.ui.global::<DialogState>();
+    d.set_input_text("".into());
+    d.set_input_placeholder(exemple.into());
+    SAISIE.set(true);
+    let reponse = ouvrir(
+        app,
+        titre,
+        message,
+        ok,
+        Some(&loc::t("Commun_Annuler")),
+        false,
+        &[],
+    )
+    .await;
+    reponse?;
+    Some(d.get_input_text().trim().to_string())
 }
 
 /// Choix dans une liste. Renvoie l'index choisi, ou None si annulé.

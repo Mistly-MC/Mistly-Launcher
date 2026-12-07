@@ -78,7 +78,7 @@ fn fichier_cache() -> std::path::PathBuf {
 pub fn installer(app: &Rc<App>) {
     app.ui
         .global::<ChangelogState>()
-        .on_open_url(|url| system_info::ouvrir(&url));
+        .on_open_url(|url| system_info::ouvrir_lien(&url));
     let depuis_cache = std::fs::read_to_string(fichier_cache())
         .ok()
         .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())

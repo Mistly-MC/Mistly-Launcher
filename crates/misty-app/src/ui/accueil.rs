@@ -52,7 +52,7 @@ pub fn installer(app: &Rc<App>) {
         if let Some(ui) = faible.upgrade() {
             let adresse = ui.global::<ConnexionState>().get_adresse().to_string();
             if !adresse.is_empty() {
-                system_info::ouvrir(&adresse);
+                system_info::ouvrir_lien(&adresse);
             }
         }
     });

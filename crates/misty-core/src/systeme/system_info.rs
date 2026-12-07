@@ -201,6 +201,22 @@ pub fn ouvrir(cible: &str) {
     let _ = open::that_detached(cible);
 }
 
+/// Ouvre une adresse venue d'Internet (news, liste des serveurs, pages CurseForge…) dans le
+/// navigateur, seulement si c'est un lien http(s) : un « lien » `file:`, un chemin ou un
+/// programme ne sont jamais ouverts (ils pourraient lancer un fichier de l'ordinateur).
+pub fn ouvrir_lien(url: &str) {
+    if lien_web(url) {
+        ouvrir(url);
+    } else {
+        crate::systeme::journal::info(&format!("Link not opened (not http/https): {url}"));
+    }
+}
+
+pub fn lien_web(url: &str) -> bool {
+    reqwest::Url::parse(url.trim())
+        .is_ok_and(|u| matches!(u.scheme(), "http" | "https") && u.host_str().is_some())
+}
+
 /// Windows est en mode sombre pour les applications (Paramètres → Personnalisation → Couleurs).
 #[cfg(windows)]
 pub fn windows_sombre() -> bool {
@@ -250,4 +266,19 @@ pub fn version_windows() -> String {
                 .map(|v| v.trim_matches('"').to_string())
         })
         .unwrap_or_else(|| std::env::consts::OS.to_string())
+}
+
+#[cfg(test)]
+mod tests_liens {
+    #[test]
+    fn seulement_le_web() {
+        assert!(super::lien_web(
+            "https://www.curseforge.com/minecraft/mc-mods/x/download/1"
+        ));
+        assert!(super::lien_web("http://example.com"));
+        assert!(!super::lien_web("file:///C:/Windows/System32/calc.exe"));
+        assert!(!super::lien_web("C:\\Windows\\System32\\calc.exe"));
+        assert!(!super::lien_web("ms-settings:"));
+        assert!(!super::lien_web("javascript:alert(1)"));
+    }
 }

@@ -478,9 +478,7 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
     match resultat {
         Ok(r) => {
             super::instance::ouvrir(app, r.instance.clone());
-            if !r.bloques.is_empty() {
-                proposer_telechargements_manuels(app, &r).await;
-            }
+            apres_import(app, &r).await;
             true
         }
         Err(e) if e.to_string() == modpack::ANNULEE => false,
@@ -616,6 +614,7 @@ pub async fn mettre_a_jour_modpack(app: &Rc<App>, inst: Instance) {
     match resultat {
         Ok(r) => {
             super::instance::ouvrir(app, r.instance.clone());
+            avertir_inconnus(app, &r).await;
             if !r.bloques.is_empty() {
                 proposer_telechargements_manuels(app, &r).await;
             } else {
@@ -646,8 +645,23 @@ pub async fn mettre_a_jour_modpack(app: &Rc<App>, inst: Instance) {
     }
 }
 
-/// Import d'un modpack depuis un fichier (.mrpack Modrinth ou .zip CurseForge) choisi par l'utilisateur.
+/// Import d'un modpack : depuis un fichier (.mrpack Modrinth ou .zip CurseForge) ou depuis un
+/// code de partage.
 async fn importer_modpack(app: &Rc<App>) {
+    let Some(choix) = dialogs::choisir(
+        app,
+        &loc::t("Profil_ImporterModpack"),
+        &loc::t("Code_Choix_Texte"),
+        &[loc::t("Code_DepuisFichier"), loc::t("Code_DepuisCode")],
+    )
+    .await
+    else {
+        return;
+    };
+    if choix == 1 {
+        importer_code(app).await;
+        return;
+    }
     let Some(fichier) = dialogs::choisir_fichier(
         &loc::t("Profil_ImporterTitre"),
         &loc::t("Profil_ImporterFiltre"),
@@ -657,11 +671,11 @@ async fn importer_modpack(app: &Rc<App>) {
     else {
         return;
     };
-    let s = p(app);
     let nom = fichier
         .file_stem()
         .map(|n| n.to_string_lossy().to_uppercase())
         .unwrap_or_default();
+    let s = p(app);
     s.set_wait_title(nom.into());
     s.set_wait_text(loc::t("Commun_Preparation").into());
     s.set_waiting(true);
@@ -672,17 +686,118 @@ async fn importer_modpack(app: &Rc<App>) {
         .bg(async move { modpack::importer_fichier(&fichier, progression).await })
         .await;
     s.set_waiting(false);
+    fin_import(app, resultat).await;
+}
 
+/// Import d'un profil partagé par un ami avec un code (valable 24 h).
+async fn importer_code(app: &Rc<App>) {
+    let mut message = loc::t("Code_Saisie_Texte");
+    let code = loop {
+        let Some(texte) = dialogs::saisir(
+            app,
+            &loc::t("Code_Saisie_Titre"),
+            &message,
+            "AB3K-7MNP",
+            &loc::t("Code_Importer"),
+        )
+        .await
+        else {
+            return;
+        };
+        match misty_core::contenu::code::normaliser(&texte) {
+            Some(c) => break c,
+            None => message = loc::t("Code_Invalide"),
+        }
+    };
+    let s = p(app);
+    s.set_wait_title(code.clone().into());
+    s.set_wait_text(loc::t("Commun_Preparation").into());
+    s.set_waiting(true);
+    let progression =
+        app.progression(|ui, texte| ui.global::<ProfilesState>().set_wait_text(texte.into()));
+    let resultat = app
+        .bg(async move { misty_core::contenu::code::importer(&code, progression).await })
+        .await;
+    s.set_waiting(false);
+    fin_import(app, resultat).await;
+}
+
+async fn fin_import(app: &Rc<App>, resultat: anyhow::Result<modpack::Resultat>) {
     match resultat {
         Ok(r) => {
             super::instance::ouvrir(app, r.instance.clone());
-            if !r.bloques.is_empty() {
-                proposer_telechargements_manuels(app, &r).await;
-            }
+            apres_import(app, &r).await;
         }
         Err(e) => {
             dialogs::erreur(app, &loc::t("Profil_ModpackImpossible"), &format!("{e:#}")).await;
         }
+    }
+}
+
+/// Après l'installation d'un modpack : mods inconnus, fichiers qui manquent, téléchargements
+/// manuels.
+pub async fn apres_import(app: &Rc<App>, r: &modpack::Resultat) {
+    avertir_inconnus(app, r).await;
+    if !r.indisponibles.is_empty() {
+        dialogs::info(
+            app,
+            &loc::t("Code_Indisponibles_Titre"),
+            &loc::tf(
+                "Code_Indisponibles_Texte",
+                &[&r.indisponibles.len(), &liste_courte(&r.indisponibles)],
+            ),
+        )
+        .await;
+    }
+    if !r.bloques.is_empty() {
+        proposer_telechargements_manuels(app, r).await;
+    }
+}
+
+/// « • a.jar » par ligne, 12 au plus.
+fn liste_courte(chemins: &[String]) -> String {
+    let mut l: Vec<String> = chemins
+        .iter()
+        .take(12)
+        .map(|c| format!("• {}", misty_core::contenu::code::nom_fichier(c)))
+        .collect();
+    if chemins.len() > 12 {
+        l.push(loc::tf("Manuel_Autres", &[&(chemins.len() - 12)]));
+    }
+    l.join("\n")
+}
+
+/// Des mods du pack ne sont ni sur Modrinth ni sur CurseForge : on prévient (ils peuvent contenir
+/// un virus) et on propose de les supprimer avant de jouer.
+async fn avertir_inconnus(app: &Rc<App>, r: &modpack::Resultat) {
+    if r.inconnus.is_empty() {
+        return;
+    }
+    let supprimer = dialogs::confirmer(
+        app,
+        &loc::t("Inconnus_Titre"),
+        &loc::tf(
+            "Inconnus_Texte",
+            &[&r.inconnus.len(), &liste_courte(&r.inconnus)],
+        ),
+        Some(&loc::t("Inconnus_Supprimer")),
+        Some(&loc::t("Inconnus_Garder")),
+        true,
+    )
+    .await;
+    if supprimer {
+        modpack::supprimer_inconnus(&r.instance, &r.inconnus);
+        misty_core::systeme::journal::info(&format!(
+            "Unknown mods removed from {}: {}",
+            r.instance.nom,
+            r.inconnus.join(", ")
+        ));
+    } else {
+        misty_core::systeme::journal::info(&format!(
+            "Unknown mods kept in {}: {}",
+            r.instance.nom,
+            r.inconnus.join(", ")
+        ));
     }
 }
 
@@ -718,7 +833,7 @@ pub async fn proposer_telechargements_manuels(app: &Rc<App>, r: &modpack::Result
     }
     let Some(telechargements) = dirs::download_dir() else {
         for b in &r.bloques {
-            system_info::ouvrir(&b.page);
+            system_info::ouvrir_lien(&b.page);
         }
         system_info::ouvrir_dossier(&r.instance.dossier());
         return;
@@ -769,7 +884,7 @@ async fn suivre_telechargements_manuels(
     let pages: Vec<String> = bloques.iter().map(|b| b.page.clone()).collect();
     s.on_manual_open_page(move |i| {
         if let Some(page) = pages.get(i as usize) {
-            system_info::ouvrir(page);
+            system_info::ouvrir_lien(page);
         }
     });
     let d = telechargements.clone();
@@ -779,7 +894,7 @@ async fn suivre_telechargements_manuels(
     let ouvrir_suivante = |etats: &mut [i32], a_ouvrir: &mut std::collections::VecDeque<usize>| {
         while let Some(i) = a_ouvrir.pop_front() {
             if etats[i] == 0 {
-                system_info::ouvrir(&bloques[i].page);
+                system_info::ouvrir_lien(&bloques[i].page);
                 etats[i] = 1;
                 break;
             }

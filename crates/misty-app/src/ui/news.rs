@@ -50,7 +50,7 @@ pub fn installer(app: &Rc<App>) {
         if url.is_empty() {
             super::nav_clicked(&a, super::page::NOTES);
         } else {
-            system_info::ouvrir(&url);
+            system_info::ouvrir_lien(&url);
         }
     });
 }
