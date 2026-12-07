@@ -1,5 +1,5 @@
 # Changelog
-## 0.5.2
+## 0.5.2-beta.1
 ### Launcher
 - Mistly Client on NeoForge 1.21.1, 26.1.2 and 26.2: tick Mistly Client in a NeoForge profile and the launcher adds the mod with Sinytra Connector, which runs it on NeoForge (with Forgified Fabric API, and Launchpad on 26.x). Mods you already have are not added twice, and the box starts unticked so your NeoForge modpacks stay as they are
 - Bedrock Edition: Play starts the game again instead of opening the Documents folder (the Xbox app version uses another app name)
