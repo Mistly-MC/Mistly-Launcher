@@ -29,13 +29,11 @@ use std::sync::{Mutex, OnceLock};
 const LOGO: &str = "https://mistly.cc/assets/icone.png";
 const SITE: &str = "https://mistly.cc";
 
-/// Tête du joueur en petite image : Discord la télécharge lui-même depuis mc-heads.net (le service
-/// de skins déjà utilisé par le site), par UUID pour un compte Microsoft, par pseudo sinon.
-fn tete(id: &str) -> String {
-    format!(
-        "https://mc-heads.net/avatar/{}/128",
-        urlencoding::encode(id)
-    )
+/// Tête du joueur en petite image : Discord la télécharge lui-même depuis le site de Mistly
+/// (`/head/<pseudo>`), qui garde les skins en cache. mc-heads.net, utilisé avant, renvoyait
+/// parfois Steve pour un joueur (sa propre limite chez Mojang), et Discord gardait ce Steve.
+fn tete(pseudo: &str) -> String {
+    format!("{SITE}/head/{}.png", urlencoding::encode(pseudo))
 }
 
 /// Page du launcher affichée dans le statut (la même que celle que voient les amis).
@@ -176,9 +174,9 @@ fn boucle(rx: mpsc::Receiver<Message>) {
                     (Statut::EnJeu { pseudo, .. }, _) => Some((pseudo.clone(), None)),
                     (Statut::Launcher(_), j) => j.clone(),
                 };
-                let petite = compte.as_ref().map(|(pseudo, uuid)| {
-                    (tete(uuid.as_deref().unwrap_or(pseudo)), pseudo.clone())
-                });
+                let petite = compte
+                    .as_ref()
+                    .map(|(pseudo, _)| (tete(pseudo), pseudo.clone()));
                 let texte_logo = format!("Mistly {}", app_info::VERSION);
                 let bouton = loc::t("Discord_Bouton");
                 let mut images = activity::Assets::new()

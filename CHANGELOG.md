@@ -1,5 +1,5 @@
 # Changelog
-## 0.5.2
+## 0.5.2-beta.1
 ### Launcher
 - Mistly Client on NeoForge 1.21.1, 26.1.2 and 26.2: tick Mistly Client in a NeoForge profile and the launcher adds the mod with Sinytra Connector, which runs it on NeoForge (with Forgified Fabric API, and Launchpad on 26.x). Mods you already have are not added twice, and the box starts unticked so your NeoForge modpacks stay as they are
 - Bedrock Edition: Play starts the game again instead of opening the Documents folder (the Xbox app version uses another app name)
@@ -32,6 +32,13 @@
 - Friends: a Windows notification when a friend writes to you, while Mistly is in the background or on another page (Settings → Privacy to turn it off)
 - Friends: read receipts, with two blue checks under your messages once your friend has read them (Settings → Privacy to turn them off; then you don't see theirs either)
 - Friends: members of the Mistly team have a blue check next to their name
+- Discord: every friend's head shows in your status again (some showed Steve), taken from mistly.cc
+- With telemetry on, the launcher joins the Mistly network as soon as it opens: friends see you online right away
+- Friends: conversations load reliably, even when you switch quickly from one friend to another
+- Wardrobe: the Early player cape can be equipped by everyone
+- Home: the sponsor card is gone (it stays in Servers), leaving room for a third profile
+- Profiles: pin a profile to Home (pin button on its line) so it always stays there
+- New Windows installer: pick your language, then Release, Beta or Dev build, then the folder and the desktop / Start menu shortcuts. It downloads the latest version of the chosen channel from mistly.cc and checks its signature, so the same installer always installs the newest launcher
 
 ## 0.5.1
 ### Launcher

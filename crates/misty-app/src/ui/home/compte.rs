@@ -157,6 +157,8 @@ pub(super) fn maj_avatar(app: &Rc<App>) {
     // petite image du statut Discord : la tête de ce compte
     let uuid = account::session().map(|s| s.uuid);
     discord::definir_joueur(&pseudo, uuid.as_deref());
+    // compte Microsoft chargé : amis et présence synchronisés tout de suite (télémétrie acceptée)
+    crate::ui::amis::synchroniser(app);
     lancer(async move {
         // Compte Microsoft : tête tirée du dernier skin connu (disque), sans interroger Mojang.
         // L'onglet Skin la met à jour dès qu'il a reçu le vrai skin ; mc-heads renverrait Steve.
@@ -185,8 +187,9 @@ pub(super) fn maj_avatar(app: &Rc<App>) {
             }
             return;
         }
+        // tête servie par le site de Mistly (gardée en cache : pas de limite de mc-heads/Mojang)
         let url = format!(
-            "https://mc-heads.net/avatar/{}/64",
+            "https://mistly.cc/head/{}.png",
             urlencoding::encode(&pseudo)
         );
         let image = images::depuis_url(&a, &url).await;

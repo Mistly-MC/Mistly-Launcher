@@ -427,20 +427,6 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         attendre(1200).await;
         photo(&app, "0g1-versions-misty", &dossier);
         accueil.set_picker_misty(false);
-        // promotion du serveur sponsor sur l'accueil (sans réseau : texte seul)
-        accueil.set_promo_name("Elyzium".into());
-        accueil.set_promo_text("123 / 500 players".into());
-        accueil.set_promo_address("5.180.34.39:27248".into());
-        accueil.set_promo_has_link(true);
-        accueil.set_promo_visible(true);
-        accueil.set_promo_soon(true);
-        accueil.set_promo_text(misty_core::systeme::loc::t("Serveurs_BientotTexte").into());
-        if let Some(logo) = std::env::var_os("MISTY_CAPTURE_LOGO")
-            .and_then(|c| ui::images::depuis_fichier(std::path::Path::new(&c), 96))
-        {
-            accueil.set_promo_icon(ui::images::rond(&logo));
-            accueil.set_promo_has_icon(true);
-        }
         // filtre Fabric : seules les versions compatibles restent
         accueil.set_picker_loader(1);
         accueil.invoke_picker_changed();

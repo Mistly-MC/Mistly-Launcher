@@ -19,6 +19,7 @@ use crate::{AppState, ChatMessage, FriendCard, FriendRequest, FriendsState};
 use misty_core::social::amis::{
     self, Activite, Ajout, Ami, Demandes, EnvoiChat, Etat as EtatReseau, MessageChat,
 };
+use misty_core::social::reseau;
 use misty_core::systeme::{loc, reglages};
 use slint::{ComponentHandle, Image, Model, SharedString};
 use std::collections::{HashMap, HashSet};
@@ -152,9 +153,25 @@ pub fn installer(app: &Rc<App>) {
         lancer(async move { maj_demandes(&a).await });
     });
     app.amis.borrow_mut().minuterie_notif = Some(notif);
-    // les messages déjà là au démarrage
+    // au démarrage : les messages déjà là, et avec la télémétrie acceptée, toute la synchro
+    // (liste, demandes et qui est en ligne) sans attendre d'ouvrir la page Amis
     let a = app.clone();
-    lancer(async move { maj_demandes(&a).await });
+    if reseau::synchro_immediate() {
+        lancer(async move { maj_en_ligne(&a).await });
+    } else {
+        lancer(async move { maj_demandes(&a).await });
+    }
+}
+
+/// Le compte Microsoft vient d'être chargé (ou a changé) : synchro immédiate avec le réseau Mistly,
+/// si la télémétrie est acceptée.
+pub fn synchroniser(app: &Rc<App>) {
+    if !reseau::synchro_immediate() || reseau::compte().is_none() {
+        return;
+    }
+    reseau::synchroniser_maintenant();
+    let a = app.clone();
+    lancer(async move { maj_en_ligne(&a).await });
 }
 
 /// La fenêtre est à l'écran (ni cachée dans la zone de notification, ni réduite).
@@ -611,8 +628,12 @@ async fn charger_chat(app: &Rc<App>) {
     let st = s(app);
     let mut etat = app.amis.borrow_mut();
     etat.chat_en_cours = false;
-    // une autre conversation a été ouverte entre-temps
+    // une autre conversation a été ouverte entre-temps : son chargement attendait celui-ci (il
+    // était refusé tant que celui-ci n'était pas fini), on le lance tout de suite
     if etat.chat.as_deref() != Some(uuid.as_str()) {
+        drop(etat);
+        let a = app.clone();
+        lancer(async move { Box::pin(charger_chat(&a)).await });
         return;
     }
     st.set_chat_loading(false);
@@ -640,8 +661,14 @@ async fn charger_chat(app: &Rc<App>) {
             }
         }
         Ok(None) => st.set_chat_ready(false),
-        // site injoignable : on réessaie au prochain tour
-        Err(e) => eprintln!("Amis : messages indisponibles ({e})"),
+        // site injoignable : on réessaie au prochain tour (4 s) ; la conversation vide reste en
+        // chargement plutôt que d'afficher « aucun message »
+        Err(e) => {
+            if etat.fil.is_empty() {
+                st.set_chat_loading(true);
+            }
+            eprintln!("Amis : messages indisponibles ({e})");
+        }
     }
 }
 

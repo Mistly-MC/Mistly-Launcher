@@ -55,8 +55,9 @@ misty-ui/           l'interface Slint : à part, pour qu'une modification du cod
     state.slint     état de chaque page, partagé avec Rust (les « globals »)
     main.slint      fenêtre, barre latérale, boîte de dialogue
     home / profiles / instance / browser / settings / changelog / friends / console .slint
-misty-setup/        l'installateur Windows (Mistly-Setup.exe) : installation, mise à jour,
-                    réparation et désinstallation, avec Misty.exe compressé dedans
+misty-setup/        l'installateur Windows universel (Mistly-Setup.exe) : langue, canal (Release,
+                    Bêta, Dev build), dossier ; il télécharge et vérifie la version choisie,
+                    l'installe, la met à jour, la répare ou la désinstalle
 misty-app/          l'application : produit Misty.exe
   build.rs          icône et infos de l'exe
   assets/           polices, drapeaux, icône, curseurs

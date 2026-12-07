@@ -18,7 +18,7 @@ use crate::{AppState, PackVersion, ProfileCard, ProfilesState};
 use misty_core::contenu::catalogue::ProjetDistant;
 use misty_core::minecraft::instances::{self, Instance};
 use misty_core::minecraft::{install, loaders};
-use misty_core::{contenu::modpack, systeme::loc, systeme::system_info};
+use misty_core::{contenu::modpack, systeme::loc, systeme::reglages, systeme::system_info};
 use slint::{ComponentHandle, ModelRc, SharedString};
 use std::rc::Rc;
 
@@ -83,6 +83,12 @@ pub fn installer(app: &Rc<App>) {
         browser::configurer_modpacks(&a, !decouvrir);
     });
     let a = app.clone();
+    s.on_pin(move |id| {
+        epingler(&id);
+        rafraichir_liste(&a);
+        super::home::rafraichir(&a, false);
+    });
+    let a = app.clone();
     s.on_back(move || rafraichir(&a));
     let a = app.clone();
     s.on_filter_changed(move || rafraichir_liste(&a));
@@ -95,6 +101,17 @@ pub fn installer(app: &Rc<App>) {
     s.on_create(move || creer(&a));
     let a = app.clone();
     s.on_cancel_create(move || p(&a).set_creating(false));
+}
+
+/// Épingle ce profil sur l'accueil, ou le détache s'il l'était déjà.
+fn epingler(id: &str) {
+    reglages::modifier(|r| {
+        if r.profils_epingles.iter().any(|e| e == id) {
+            r.profils_epingles.retain(|e| e != id);
+        } else {
+            r.profils_epingles.push(id.to_string());
+        }
+    });
 }
 
 fn trouver(app: &App, id: &str) -> Option<Instance> {
@@ -142,9 +159,11 @@ pub fn rafraichir_liste(app: &Rc<App>) {
     ));
     p(app).set_filter_index(choisi as i32);
 
+    let epingles = reglages::lire().profils_epingles;
     let cartes: Vec<ProfileCard> = liste
         .iter()
         .map(|i| ProfileCard {
+            pinned: epingles.contains(&i.id),
             id: i.id.clone().into(),
             name: i.nom.clone().into(),
             summary: i.resume().into(),

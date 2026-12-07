@@ -836,16 +836,6 @@ pub fn equiper_chapeau(chapeau: &str) {
     ecrire_lien();
 }
 
-/// Ce compte a-t-il droit à la cape early player ? (le site le sait : comptes vus avant une date)
-pub async fn early(uuid: &str) -> bool {
-    let url = format!("https://mistly.cc/api/client/early/{uuid}");
-    crate::systeme::http::get_json::<serde_json::Value>(&url)
-        .await
-        .ok()
-        .and_then(|v| v["early"].as_bool())
-        .unwrap_or(false)
-}
-
 /// Les cosmétiques Mistly que ce compte peut porter, d'après le site (cosmétiques pour tous,
 /// cape early player, ceux donnés depuis le tableau de bord ; aucun pour un compte banni).
 /// None : le site n'a pas répondu.
