@@ -83,8 +83,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Compilation, zip et installateur (installer/build.ps1)
-        run: powershell -ExecutionPolicy Bypass -File installer\build.ps1
+      - name: Compilation, zip et installateur (scripts/build.ps1)
+        run: powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -123,8 +123,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Compilation et archive (installer/build-linux.sh)
-        run: bash installer/build-linux.sh
+      - name: Compilation et archive (scripts/build-linux.sh)
+        run: bash scripts/build-linux.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -27,7 +27,7 @@
     La version est lue dans Cargo.toml à la racine ([workspace.package], seule source de la version).
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File installer\build.ps1
+    powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 #>
 param(
     # Ne génère que le dossier et le zip

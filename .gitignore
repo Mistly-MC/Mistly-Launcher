@@ -1,4 +1,4 @@
-# Sorties de installer/build.ps1 (exe, zip, installateur)
+# Sorties de scripts/build.ps1 (exe, zip, installateur)
 publish/
 # Fichiers d'éditeurs
 .vs/

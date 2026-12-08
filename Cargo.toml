@@ -6,12 +6,12 @@
 resolver = "2"
 members = ["crates/misty-core", "crates/misty-ui", "crates/misty-app"]
 # L'installateur Windows (Mistly-Setup.exe) est son propre projet, dans le sous-module
-# mistly-installer (repo Mistly-MC/Mistly-Installer) : installer/build.ps1 le compile à part
+# mistly-installer (repo Mistly-MC/Mistly-Installer) : scripts/build.ps1 le compile à part
 exclude = ["mistly-installer"]
 default-members = ["crates/misty-app", "crates/misty-core"]
 
 [workspace.package]
-# Seule source de la version du launcher (app_info::VERSION, installer/build.ps1, release.yml).
+# Seule source de la version du launcher (app_info::VERSION, scripts/build.ps1, release.yml).
 # Le tag de la release GitHub (sans « v ») doit être identique.
 version = "0.5.2-beta.2"
 edition = "2021"

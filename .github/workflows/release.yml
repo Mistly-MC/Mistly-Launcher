@@ -1,6 +1,6 @@
 # Release : pousser un tag « x.y.z » (sans v, ou « x.y.z-beta.n » pour une pré-release), ou lancer
 # ce workflow à la main depuis main (Actions › Release › Run workflow, avec la version), compile le
-# launcher pour Windows (installer/build.ps1) et pour Linux (installer/build-linux.sh), signe les
+# launcher pour Windows (scripts/build.ps1) et pour Linux (scripts/build-linux.sh), signe les
 # deux archives puis publie la release GitHub avec :
 #   Misty-x.y.z.zip, Mistly-Setup-x.y.z.exe                 Windows
 #   Misty-x.y.z-linux-x86_64.tar.gz                          Linux
@@ -96,7 +96,7 @@ jobs:
         run: |
           # lue par crates/misty-core/build.rs, ignorée par git
           [IO.File]::WriteAllText("$PWD/curseforge.key", $env:CURSEFORGE_KEY.Trim())
-          # certificat de signature de code, cherché par installer/build.ps1 (sinon l'exe n'est pas signé)
+          # certificat de signature de code, cherché par scripts/build.ps1 (sinon l'exe n'est pas signé)
           if ($env:CODESIGN_PFX) {
             $pfx = Join-Path $env:RUNNER_TEMP "signature.pfx"
             [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODESIGN_PFX))
@@ -111,8 +111,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Compilation, zip et installateur (installer/build.ps1)
-        run: powershell -ExecutionPolicy Bypass -File installer\build.ps1
+      - name: Compilation, zip et installateur (scripts/build.ps1)
+        run: powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -145,8 +145,8 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Compilation et archive (installer/build-linux.sh)
-        run: bash installer/build-linux.sh
+      - name: Compilation et archive (scripts/build-linux.sh)
+        run: bash scripts/build-linux.sh
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
