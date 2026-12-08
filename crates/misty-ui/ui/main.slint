@@ -15,7 +15,7 @@
 // dialogue et les boutons de la fenêtre.
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { AppState, DialogState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState, ServersState } from "state.slint";
+import { AppState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState, ServersState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, ChromeButton, MButton, SlimProgress, Spinner, OutlinedText, IconeNuit, IconeAuto } from "widgets.slint";
 import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
@@ -26,6 +26,7 @@ import { InstancePage } from "instance.slint";
 import { SettingsModal } from "settings.slint";
 import { ChangelogPage } from "changelog.slint";
 import { FriendsPage } from "friends.slint";
+import { Nouveautes } from "nouveautes.slint";
 import { ServersPage } from "servers.slint";
 import { SkinState } from "skin.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
@@ -34,7 +35,7 @@ import { ConsoleOverlay, ConsoleState, LogLine, LogPane } from "console.slint";
 
 export { ConsoleState, LogLine, LogPane }
 export { BienvenueState, ConnexionState }
-export { Theme, Tr, Assets, Bulle, AppState, DialogState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState, ServersState }
+export { Theme, Tr, Assets, Bulle, AppState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState, ServersState }
 
 /// Bouton rond de la fenêtre (réduire, agrandir, fermer) : 30 px, rouge au survol pour fermer.
 component BoutonFenetre inherits Rectangle {
@@ -152,9 +153,18 @@ component Chargement inherits Rectangle {
         }
     }
 
-    // la barre de blocs se remplit pendant le chargement, puis d'un coup quand le launcher est prêt
-    property <float> avance: AppState.ready ? 1 : root.lance ? 0.85 : 0;
-    animate avance { duration: AppState.ready ? 240ms : 2200ms; easing: ease-out; }
+    // la barre suit les vraies étapes du démarrage (loading-progress), et avance doucement en
+    // continu entre deux étapes (jusqu'à 1,5 bloc d'avance) : elle ne reste jamais figée
+    property <float> glisse: 0;
+    Timer {
+        interval: 40ms;
+        running: root.lance && !AppState.ready && root.visible;
+        triggered => {
+            root.glisse = min(root.glisse + 0.0045, AppState.loading-progress + 0.095);
+        }
+    }
+    property <float> avance: AppState.ready ? 1 : max(root.glisse, AppState.loading-progress);
+    animate avance { duration: 180ms; easing: linear; }
     HorizontalLayout {
         x: (root.width - self.preferred-width) / 2;
         y: root.y0 + 78px;
@@ -171,7 +181,7 @@ component Chargement inherits Rectangle {
     Text {
         y: root.y0 + 112px;
         width: root.width;
-        text: AppState.ready ? Tr.t("Charg_Pret") : Tr.t("Charg_Maj");
+        text: AppState.ready ? Tr.t("Charg_Pret") : AppState.loading-step != "" ? AppState.loading-step : Tr.t("Charg_Maj");
         font-family: Theme.sans-font;
         font-size: 14px;
         color: Theme.ink;
@@ -480,6 +490,9 @@ export component MainWindow inherits Window {
 
         // ═══ Connexion Microsoft : le code à saisir sur microsoft.com/link ═══
         if ConnexionState.visible: ConnexionCode { }
+
+        // ═══ Après une mise à jour : quoi de neuf ═══
+        if RecapState.visible: Nouveautes { }
 
         // ═══ Boîte de dialogue ═══
         if DialogState.visible: Rectangle {

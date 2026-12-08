@@ -109,6 +109,10 @@ pub struct Reglages {
     /// Version de Minecraft lancée en dernier en jeu rapide (lastversion)
     #[serde(default)]
     pub derniere_version: String,
+    /// Dernière version du launcher qui a tourné : après une mise à jour, le récapitulatif des
+    /// nouveautés s'affiche une fois
+    #[serde(default)]
+    pub version_vue: String,
     /// Mémoire donnée au jeu, en Mo (ram)
     #[serde(default = "ram_par_defaut")]
     pub ram_mo: u32,
@@ -300,6 +304,12 @@ impl Reglages {
     pub fn choisir_canal_maj(&mut self, canal: CanalMaj) {
         self.maj_prerelease = canal != CanalMaj::Principal;
         self.maj_dev = canal == CanalMaj::Dev;
+    }
+
+    /// Premier lancement terminé. Un joueur d'avant 0.4.1 a déjà choisi sa façon de jouer et ne
+    /// voit jamais le parcours d'accueil : `accueil_fait` reste faux chez lui, mais il a fini.
+    pub fn accueil_termine(&self) -> bool {
+        self.accueil_fait || self.mode_compte != ModeCompte::NonChoisi
     }
 }
 

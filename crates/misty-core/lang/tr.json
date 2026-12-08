@@ -1124,5 +1124,29 @@
   "Code_Creation_Impossible": "Kod oluşturulamadı",
 
   "Chat_Attendre": "Çok hızlı mesaj gönderiyorsun. {0} sn bekle.",
-  "Chat_HorsLigne": "Çevrimdışısın veya Mistly sunucusu yanıt vermiyor. Mesajın gönderilmedi."
+  "Chat_HorsLigne": "Çevrimdışısın veya Mistly sunucusu yanıt vermiyor. Mesajın gönderilmedi.",
+
+  "Reseau_Pastille_Connecte": "Bağlı",
+  "Reseau_Pastille_Attente": "Bağlanıyor",
+  "Reseau_Pastille_Erreur": "Hata",
+  "Reseau_Pastille_Indisponible": "Kullanılamıyor",
+  "Compte_Etat_HorsLigne": "Çevrimdışı hesap",
+  "Compte_AjouterHorsLigne": "Çevrimdışı kullanıcı adı ekle…",
+  "ArrierePlan_EnJeu": "Oyunda",
+  "ArrierePlan_Pret": "Oynamaya hazır",
+  "ArrierePlan_Amis": "Arkadaşlar",
+  "ArrierePlan_Console": "Oyun konsolu",
+  "ArrierePlan_Parametres": "Ayarlar",
+  "ArrierePlan_Notes": "Sürüm notları",
+
+  "Recap_Titre": "Mistly'de neler yeni",
+  "Recap_Texte": "Mistly az önce güncellendi. İşte değişen her şey.",
+  "Recap_Depuis": "önceki",
+  "Recap_Changements": "değişiklik",
+  "Recap_ToutesNotes": "Tüm sürüm notları",
+  "Recap_Continuer": "Haydi",
+  "Charg_Etape_Fichiers": "Dosyalar kontrol ediliyor…",
+  "Charg_Etape_Comptes": "Hesaplar ve profiller yükleniyor…",
+  "Charg_Etape_Versions": "Minecraft sürümleri yükleniyor…",
+  "Charg_Etape_Fin": "Neredeyse hazır…"
 }

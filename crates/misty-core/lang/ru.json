@@ -1154,5 +1154,29 @@
   "Code_Creation_Impossible": "Не удалось создать код",
 
   "Chat_Attendre": "Вы отправляете сообщения слишком быстро. Подождите {0} с.",
-  "Chat_HorsLigne": "Нет подключения или сервер Mistly не отвечает. Сообщение не отправлено."
+  "Chat_HorsLigne": "Нет подключения или сервер Mistly не отвечает. Сообщение не отправлено.",
+
+  "Reseau_Pastille_Connecte": "Подключено",
+  "Reseau_Pastille_Attente": "Подключение",
+  "Reseau_Pastille_Erreur": "Ошибка",
+  "Reseau_Pastille_Indisponible": "Недоступно",
+  "Compte_Etat_HorsLigne": "Офлайн-аккаунт",
+  "Compte_AjouterHorsLigne": "Добавить офлайн-ник…",
+  "ArrierePlan_EnJeu": "В игре",
+  "ArrierePlan_Pret": "Готов к игре",
+  "ArrierePlan_Amis": "Друзья",
+  "ArrierePlan_Console": "Консоль игры",
+  "ArrierePlan_Parametres": "Настройки",
+  "ArrierePlan_Notes": "Список изменений",
+
+  "Recap_Titre": "Что нового в Mistly",
+  "Recap_Texte": "Mistly только что обновился. Вот всё, что изменилось.",
+  "Recap_Depuis": "с",
+  "Recap_Changements": "изменений",
+  "Recap_ToutesNotes": "Все изменения",
+  "Recap_Continuer": "Поехали",
+  "Charg_Etape_Fichiers": "Проверка файлов…",
+  "Charg_Etape_Comptes": "Загрузка аккаунтов и профилей…",
+  "Charg_Etape_Versions": "Загрузка версий Minecraft…",
+  "Charg_Etape_Fin": "Почти готово…"
 }

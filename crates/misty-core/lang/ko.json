@@ -1124,5 +1124,29 @@
   "Code_Creation_Impossible": "공유 코드를 만들 수 없음",
 
   "Chat_Attendre": "메시지를 너무 빠르게 보내고 있습니다. {0}초 기다리세요.",
-  "Chat_HorsLigne": "오프라인이거나 Mistly 서버가 응답하지 않습니다. 메시지를 보내지 못했습니다."
+  "Chat_HorsLigne": "오프라인이거나 Mistly 서버가 응답하지 않습니다. 메시지를 보내지 못했습니다.",
+
+  "Reseau_Pastille_Connecte": "연결됨",
+  "Reseau_Pastille_Attente": "연결 중",
+  "Reseau_Pastille_Erreur": "오류",
+  "Reseau_Pastille_Indisponible": "사용 불가",
+  "Compte_Etat_HorsLigne": "오프라인 계정",
+  "Compte_AjouterHorsLigne": "오프라인 닉네임 추가…",
+  "ArrierePlan_EnJeu": "게임 중",
+  "ArrierePlan_Pret": "플레이 준비 완료",
+  "ArrierePlan_Amis": "친구",
+  "ArrierePlan_Console": "게임 콘솔",
+  "ArrierePlan_Parametres": "설정",
+  "ArrierePlan_Notes": "패치 노트",
+
+  "Recap_Titre": "Mistly의 새로운 기능",
+  "Recap_Texte": "Mistly가 방금 업데이트되었습니다. 바뀐 내용은 다음과 같습니다.",
+  "Recap_Depuis": "이전",
+  "Recap_Changements": "개 변경",
+  "Recap_ToutesNotes": "전체 패치 노트",
+  "Recap_Continuer": "시작하기",
+  "Charg_Etape_Fichiers": "파일 확인 중…",
+  "Charg_Etape_Comptes": "계정과 프로필 불러오는 중…",
+  "Charg_Etape_Versions": "Minecraft 버전 불러오는 중…",
+  "Charg_Etape_Fin": "거의 다 됐어요…"
 }

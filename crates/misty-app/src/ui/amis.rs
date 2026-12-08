@@ -29,6 +29,9 @@ use std::time::Duration;
 /// Le site oublie un joueur après 3 minutes sans signe de vie : on redemande chaque minute tant que
 /// la page est ouverte.
 const RAFRAICHIR: Duration = Duration::from_secs(60);
+/// Page Amis à l'écran : la liste et les demandes sont redemandées toutes les 5 secondes (un ami
+/// retiré disparaît, une demande acceptée ouvre la conversation, des deux côtés).
+const RAFRAICHIR_LISTE: Duration = Duration::from_secs(5);
 /// Conversation ouverte : les nouveaux messages sont demandés toutes les 4 secondes.
 const RAFRAICHIR_CHAT: Duration = Duration::from_secs(4);
 /// Deux messages du même auteur à moins de 5 minutes d'écart restent groupés (sans heure).
@@ -78,6 +81,9 @@ pub struct Etat {
     /// les messages déjà là au démarrage sont connus (pas de notification pour eux)
     notif_pret: bool,
     minuterie_notif: Option<slint::Timer>,
+    minuterie_liste: Option<slint::Timer>,
+    /// une demande de la liste est en cours (pas deux à la fois)
+    liste_en_cours: bool,
     /// derniers envois (anti-spam), et pas d'envoi avant cet instant (demandé par le site)
     envois: Vec<std::time::Instant>,
     attendre_jusqua: Option<std::time::Instant>,
@@ -150,6 +156,16 @@ pub fn installer(app: &Rc<App>) {
     });
     app.amis.borrow_mut().minuterie = Some(minuterie);
 
+    let faible = Rc::downgrade(app);
+    let liste = slint::Timer::default();
+    liste.start(slint::TimerMode::Repeated, RAFRAICHIR_LISTE, move || {
+        let Some(a) = faible.upgrade() else { return };
+        if a.ui.global::<AppState>().get_page() == page::AMIS && fenetre_visible(&a) {
+            lancer(async move { maj_liste(&a).await });
+        }
+    });
+    app.amis.borrow_mut().minuterie_liste = Some(liste);
+
     // nouveaux messages sur les autres pages, ou fenêtre cachée : une notification
     let faible = Rc::downgrade(app);
     let notif = slint::Timer::default();
@@ -162,7 +178,9 @@ pub fn installer(app: &Rc<App>) {
         if a.ui.global::<AppState>().get_page() == page::AMIS && fenetre_visible(&a) {
             return;
         }
-        lancer(async move { maj_demandes(&a).await });
+        lancer(async move {
+            maj_demandes(&a).await;
+        });
     });
     app.amis.borrow_mut().minuterie_notif = Some(notif);
     // au démarrage : les messages déjà là, et avec la télémétrie acceptée, toute la synchro
@@ -171,7 +189,9 @@ pub fn installer(app: &Rc<App>) {
     if reseau::synchro_immediate() {
         lancer(async move { maj_en_ligne(&a).await });
     } else {
-        lancer(async move { maj_demandes(&a).await });
+        lancer(async move {
+            maj_demandes(&a).await;
+        });
     }
 }
 
@@ -444,16 +464,29 @@ fn charger_noms(app: &Rc<App>, uuids: Vec<String>) {
 }
 
 /// Les demandes d'ami du site. Avec un jeton Mistly, la liste locale devient celle du site : un ami
-/// retiré ailleurs, ou une demande jamais acceptée, n'y reste pas.
-async fn maj_demandes(app: &Rc<App>) {
+/// retiré ailleurs, ou une demande jamais acceptée, n'y reste pas. true : un ami est arrivé ou
+/// parti.
+async fn maj_demandes(app: &Rc<App>) -> bool {
+    let mut change = false;
     match app.bg(async { amis::demandes().await }).await {
         Ok(Some(d)) => {
             let liste = amis::synchroniser(&d.amis);
             {
                 let mut etat = app.amis.borrow_mut();
+                change = uuids(&etat.amis) != uuids(&liste);
+                // la conversation d'un ami parti se ferme (la page ouvre celle d'un autre)
+                let parti = etat
+                    .chat
+                    .as_ref()
+                    .is_some_and(|c| !liste.iter().any(|a| a.uuid == *c));
+                if parti {
+                    etat.chat = None;
+                    etat.fil.clear();
+                }
                 etat.amis = liste;
                 etat.demandes = d;
             }
+            s(app).set_status_known(true);
             notifier(app);
         }
         // sans jeton : la liste locale reste telle quelle
@@ -462,6 +495,27 @@ async fn maj_demandes(app: &Rc<App>) {
         Err(e) => eprintln!("Amis : demandes indisponibles ({e})"),
     }
     afficher(app);
+    change
+}
+
+fn uuids(amis: &[Ami]) -> HashSet<&str> {
+    amis.iter().map(|a| a.uuid.as_str()).collect()
+}
+
+/// La liste et les demandes (toutes les 5 s, page Amis ouverte). Un nouvel ami : qui est en ligne.
+async fn maj_liste(app: &Rc<App>) {
+    {
+        let mut etat = app.amis.borrow_mut();
+        if etat.liste_en_cours {
+            return;
+        }
+        etat.liste_en_cours = true;
+    }
+    let change = maj_demandes(app).await;
+    app.amis.borrow_mut().liste_en_cours = false;
+    if change {
+        maj_en_ligne(app).await;
+    }
 }
 
 fn repondre(app: &Rc<App>, uuid: String, accepter: bool) {
@@ -550,20 +604,32 @@ async fn ajouter(app: &Rc<App>) {
     st.set_adding(false);
     match resultat {
         Ok(Ajout::Ajoute(ami)) => {
-            // une demande d'ami part aussi sur le site (sans jeton Mistly : liste locale seulement)
-            let u = ami.uuid.clone();
-            let demande = app.bg(async move { amis::demander(&u).await }).await;
+            // une demande d'ami part sur le site ; il rejoint la liste quand il accepte (avant, sa
+            // conversation s'ouvrait et répondait « indisponible »)
+            let b = ami.clone();
+            let demande = app.bg(async move { amis::demander(&b).await }).await;
             st.set_name(SharedString::new());
-            if matches!(demande, Ok(true)) {
-                // il devient ami quand il accepte : en attendant, il est dans les demandes
-                message(
-                    app,
-                    &loc::t("Amis_DemandeEnvoyee").replace("{0}", &ami.nom),
-                    false,
-                );
-                st.set_tab(1);
-            } else {
-                message(app, &loc::t("Amis_Ajoute").replace("{0}", &ami.nom), false);
+            match demande {
+                Ok(amis::Demande::Envoyee) => {
+                    message(
+                        app,
+                        &loc::t("Amis_DemandeEnvoyee").replace("{0}", &ami.nom),
+                        false,
+                    );
+                    st.set_tab(1);
+                }
+                Ok(amis::Demande::Amis) => {
+                    message(app, &loc::t("Amis_Ajoute").replace("{0}", &ami.nom), false);
+                }
+                // pas de jeton Mistly : la liste de ce PC seulement
+                Ok(amis::Demande::SansJeton) => {
+                    amis::ajouter_ami(ami.clone());
+                    message(app, &loc::t("Amis_Ajoute").replace("{0}", &ami.nom), false);
+                }
+                Err(e) => {
+                    message(app, &format!("{} ({e})", loc::t("Amis_Erreur")), true);
+                    return;
+                }
             }
             app.amis.borrow_mut().amis = amis::lire();
             afficher(app);
@@ -679,7 +745,13 @@ async fn charger_chat(app: &Rc<App>) {
                 afficher(app);
             }
         }
-        Ok(None) => st.set_chat_ready(false),
+        // plus amis (retiré par l'autre) ou pas de jeton : la liste se met à jour tout de suite
+        Ok(None) => {
+            st.set_chat_ready(false);
+            drop(etat);
+            let a = app.clone();
+            lancer(async move { maj_liste(&a).await });
+        }
         // site injoignable : on réessaie au prochain tour (4 s) ; la conversation vide reste en
         // chargement plutôt que d'afficher « aucun message »
         Err(e) => {

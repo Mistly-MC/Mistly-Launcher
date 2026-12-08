@@ -17,41 +17,11 @@
 // séparés par un trait.
 
 import { Theme, Tr, Bulle } from "theme.slint";
-import { SettingsState, StorageRow, AppState, SettingResult, StoragePart } from "state.slint";
+import { SettingsState, StorageRow, AppState, SettingResult, StoragePart, HomeState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, MButton, GlassInput, ToggleSwitch, GlassSlider, ChromeButton, OutlinedText, IconeNuit, IconeAuto, GlassCombo } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
 // ───────────────────────── Petits éléments ─────────────────────────
-
-/// Un pseudo hors ligne, avec sa croix.
-component Pseudo inherits Rectangle {
-    in property <string> text;
-    callback remove();
-    height: 36px;
-    width: t.preferred-width + 52px;
-    border-radius: 18px;
-    background: Theme.surface-2;
-    border-width: 1.5px;
-    border-color: Theme.border-field;
-    t := Text {
-        x: 14px;
-        text: root.text;
-        font-family: Theme.sans-font;
-        font-weight: 500;
-        font-size: 13px;
-        color: Theme.ink;
-        vertical-alignment: center;
-    }
-    ChromeButton {
-        x: parent.width - 32px;
-        y: 4px;
-        width: 28px;
-        height: 28px;
-        icon: "\u{E8BB}";
-        close: true;
-        clicked => { root.remove(); }
-    }
-}
 
 /// Titre de réglage + description, en gris dessous.
 component Entete inherits VerticalLayout {
@@ -382,6 +352,10 @@ component LigneCompte inherits Rectangle {
     in property <string> pseudo;
     in property <bool> active;
     in property <bool> trait: true;
+    /// tête du skin (vide tant qu'elle n'est pas chargée : l'icône à la place)
+    in property <image> tete;
+    /// pseudo sans compte Microsoft : pas de « Sign out »
+    in property <bool> hors-ligne;
     callback use();
     callback forget();
     callback sign-out();
@@ -399,13 +373,20 @@ component LigneCompte inherits Rectangle {
                 width: 52px;
                 height: 52px;
                 border-radius: 26px;
-                background: root.active ? Theme.active : Theme.control;
-                border-width: 1.5px;
-                border-color: Theme.border-strong;
-                IconeNuit {
+                background: Theme.control;
+                border-width: root.active ? 2px : 1.5px;
+                border-color: root.active ? Theme.online : Theme.border-strong;
+                clip: true;
+                if root.tete.width == 0: IconeNuit {
                     nom: "garde-robe";
                     taille: 20px;
-                    couleur: root.active ? Theme.on-active : Theme.icon;
+                    couleur: Theme.icon;
+                }
+                if root.tete.width > 0: Image {
+                    width: 44px;
+                    height: 44px;
+                    source: root.tete;
+                    image-rendering: pixelated;
                 }
             }
         }
@@ -422,7 +403,7 @@ component LigneCompte inherits Rectangle {
                 overflow: elide;
             }
             Text {
-                text: root.active ? Tr.t("Compte_Etat_Connecte") : Tr.t("Compte_Etat_Enregistre");
+                text: root.hors-ligne ? Tr.t("Compte_Etat_HorsLigne") : root.active ? Tr.t("Compte_Etat_Connecte") : Tr.t("Compte_Etat_Enregistre");
                 font-family: Theme.sans-font;
                 font-size: 12.5px;
                 color: Theme.ink-3;
@@ -445,7 +426,7 @@ component LigneCompte inherits Rectangle {
                 }
             }
         }
-        if root.active: VerticalLayout {
+        if root.active && !root.hors-ligne: VerticalLayout {
             alignment: center;
             MButton {
                 text: Tr.t("Compte_SeDeconnecter");
@@ -1361,14 +1342,53 @@ export component SettingsModal inherits Rectangle {
 
                     // ══════════ Account ══════════
                     if SettingsState.search == "" && root.tab == 1: Volet {
-                        if SettingsState.ms-accounts.length > 0: Groupe {
+                        // tous les comptes dans une seule liste : Microsoft, puis hors ligne (même
+                        // ordre et mêmes têtes que le menu rapide des comptes)
+                        Groupe {
                             for c[i] in SettingsState.ms-accounts: LigneCompte {
                                 trait: i > 0;
                                 pseudo: c.pseudo;
                                 active: c.active && SettingsState.ms-connected;
+                                tete: HomeState.all-heads[i];
                                 use => { SettingsState.ms-switch(c.uuid); }
                                 forget => { SettingsState.ms-forget(c.uuid); }
                                 sign-out => { SettingsState.disconnect(); }
+                            }
+                            for p[j] in HomeState.accounts: LigneCompte {
+                                trait: SettingsState.ms-accounts.length + j > 0;
+                                pseudo: p;
+                                hors-ligne: true;
+                                active: !SettingsState.ms-connected && HomeState.all-index == SettingsState.ms-accounts.length + j;
+                                tete: HomeState.all-heads[SettingsState.ms-accounts.length + j];
+                                use => {
+                                    HomeState.all-index = SettingsState.ms-accounts.length + j;
+                                    HomeState.all-selected(SettingsState.ms-accounts.length + j);
+                                }
+                                forget => { SettingsState.remove-pseudo(p); }
+                            }
+                            // ajouter un pseudo hors ligne, en bas de la liste
+                            Rectangle {
+                                min-height: ajout-pseudo.preferred-height;
+                                if SettingsState.ms-accounts.length + HomeState.accounts.length > 0: Trait { }
+                                ajout-pseudo := HorizontalLayout {
+                                    padding-left: 24px;
+                                    padding-right: 24px;
+                                    padding-top: 14px;
+                                    padding-bottom: 14px;
+                                    spacing: 10px;
+                                    GlassInput {
+                                        horizontal-stretch: 1;
+                                        placeholder: Tr.t("Compte_AjouterHorsLigne");
+                                        text <=> SettingsState.new-pseudo;
+                                        accepted => { SettingsState.add-pseudo(); }
+                                    }
+                                    MButton {
+                                        horizontal-stretch: 0;
+                                        icon: "\u{E710}";
+                                        text: Tr.t("Options_bouton_ajout");
+                                        clicked => { SettingsState.add-pseudo(); }
+                                    }
+                                }
                             }
                         }
                         Groupe {
@@ -1415,40 +1435,6 @@ export component SettingsModal inherits Rectangle {
                                         enabled: !SettingsState.ms-busy;
                                         clicked => { SettingsState.connect(); }
                                     }
-                                }
-                            }
-                        }
-                        // comptes hors ligne
-                        Carte {
-                            spacing: 14px;
-                            Entete {
-                                titre: Tr.t("Param_HorsLigne");
-                                texte: Tr.t("Options_hors_ligne_text");
-                            }
-                            if SettingsState.pseudo-rows.length > 0: VerticalLayout {
-                                spacing: 8px;
-                                for ligne in SettingsState.pseudo-rows: HorizontalLayout {
-                                    spacing: 8px;
-                                    alignment: start;
-                                    for p in ligne.items: Pseudo {
-                                        text: p;
-                                        remove => { SettingsState.remove-pseudo(p); }
-                                    }
-                                }
-                            }
-                            HorizontalLayout {
-                                spacing: 10px;
-                                GlassInput {
-                                    horizontal-stretch: 1;
-                                    placeholder: Tr.t("Param_Pseudo_Placeholder");
-                                    text <=> SettingsState.new-pseudo;
-                                    accepted => { SettingsState.add-pseudo(); }
-                                }
-                                MButton {
-                                    horizontal-stretch: 0;
-                                    icon: "\u{E710}";
-                                    text: Tr.t("Options_bouton_ajout");
-                                    clicked => { SettingsState.add-pseudo(); }
                                 }
                             }
                         }
@@ -2133,13 +2119,48 @@ export component SettingsModal inherits Rectangle {
                                 trait: false;
                                 titre: Tr.t("Param_Reseau");
                                 texte: SettingsState.network-status;
-                                Rectangle {
-                                    width: 10px;
-                                    height: 10px;
-                                    border-radius: 5px;
-                                    background: SettingsState.network-ok ? #4ADE80 : #F59E0B;
+                                // pastille d'état, comme « Active » des comptes
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        height: 30px;
+                                        width: pastille.preferred-width;
+                                        border-radius: 15px;
+                                        background: SettingsState.network-state == 0 ? Theme.online-bg
+                                            : SettingsState.network-state == 1 ? (Theme.dark ? #2A2112 : #FEF3C7)
+                                            : SettingsState.network-state == 2 ? (Theme.dark ? #2A1416 : #FEE2E2)
+                                            : Theme.control;
+                                        pastille := HorizontalLayout {
+                                            padding-left: 12px;
+                                            padding-right: 12px;
+                                            spacing: 8px;
+                                            VerticalLayout {
+                                                alignment: center;
+                                                Rectangle {
+                                                    width: 8px;
+                                                    height: 8px;
+                                                    border-radius: 4px;
+                                                    background: SettingsState.network-state == 0 ? Theme.online
+                                                        : SettingsState.network-state == 1 ? #F59E0B
+                                                        : SettingsState.network-state == 2 ? Theme.danger
+                                                        : Theme.ink-3;
+                                                }
+                                            }
+                                            Text {
+                                                text: SettingsState.network-badge;
+                                                vertical-alignment: center;
+                                                font-size: 12px;
+                                                font-weight: 600;
+                                                color: SettingsState.network-state == 0 ? Theme.online-text
+                                                    : SettingsState.network-state == 1 ? (Theme.dark ? #FBBF24 : #B45309)
+                                                    : SettingsState.network-state == 2 ? (Theme.dark ? Theme.danger-text : #B91C1C)
+                                                    : Theme.ink-3;
+                                            }
+                                        }
+                                    }
                                 }
                                 MButton {
+                                    horizontal-stretch: 0;
                                     text: SettingsState.network-log-open ? Tr.t("Param_Reseau_Masquer") : Tr.t("Param_Reseau_Journal");
                                     clicked => {
                                         SettingsState.network-log-open = !SettingsState.network-log-open;
@@ -2147,6 +2168,7 @@ export component SettingsModal inherits Rectangle {
                                     }
                                 }
                                 MButton {
+                                    horizontal-stretch: 0;
                                     icon: "\u{E895}";
                                     text: Tr.t("Param_Reseau_Reconnecter");
                                     clicked => { SettingsState.network-reconnect(); }

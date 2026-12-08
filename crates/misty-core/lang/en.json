@@ -1154,5 +1154,29 @@
   "Code_Creation_Impossible": "Cannot create the share code",
 
   "Chat_Attendre": "You're sending messages too fast. Wait {0} s.",
-  "Chat_HorsLigne": "You're offline or the Mistly server can't be reached. Your message wasn't sent."
+  "Chat_HorsLigne": "You're offline or the Mistly server can't be reached. Your message wasn't sent.",
+
+  "Reseau_Pastille_Connecte": "Connected",
+  "Reseau_Pastille_Attente": "Connecting",
+  "Reseau_Pastille_Erreur": "Error",
+  "Reseau_Pastille_Indisponible": "Unavailable",
+  "Compte_Etat_HorsLigne": "Offline account",
+  "Compte_AjouterHorsLigne": "Add an offline username…",
+  "ArrierePlan_EnJeu": "In game",
+  "ArrierePlan_Pret": "Ready to play",
+  "ArrierePlan_Amis": "Friends",
+  "ArrierePlan_Console": "Game console",
+  "ArrierePlan_Parametres": "Settings",
+  "ArrierePlan_Notes": "Patch notes",
+
+  "Recap_Titre": "What's new in Mistly",
+  "Recap_Texte": "Mistly just updated. Here is everything that changed.",
+  "Recap_Depuis": "from",
+  "Recap_Changements": "changes",
+  "Recap_ToutesNotes": "All patch notes",
+  "Recap_Continuer": "Let's go",
+  "Charg_Etape_Fichiers": "Checking your files…",
+  "Charg_Etape_Comptes": "Loading your accounts and profiles…",
+  "Charg_Etape_Versions": "Loading Minecraft versions…",
+  "Charg_Etape_Fin": "Almost ready…"
 }

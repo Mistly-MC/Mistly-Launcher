@@ -15,7 +15,7 @@
 //! comportement, ressources, dépannage.
 
 use super::{dialogs, lancer, modele, App};
-use crate::{LangItem, PseudoRow, SettingResult, SettingsState, StoragePart, StorageRow};
+use crate::{LangItem, SettingResult, SettingsState, StoragePart, StorageRow};
 use misty_core::{
     auth::account, minecraft::client, social::discord, social::pseudos, social::reseau,
     systeme::app_info, systeme::loc, systeme::paths, systeme::reglages, systeme::shortcut,
@@ -168,7 +168,6 @@ pub fn installer(app: &Rc<App>) {
         }
         pseudos::ajouter(&pseudo);
         s(&a).set_new_pseudo("".into());
-        charger_pseudos(&a);
         super::home::comptes_hors_ligne_changes(&a);
     });
     let a = app.clone();
@@ -186,7 +185,6 @@ pub fn installer(app: &Rc<App>) {
             .await;
             if ok {
                 pseudos::supprimer(&pseudo);
-                charger_pseudos(&a);
                 super::home::comptes_hors_ligne_changes(&a);
             }
         });
@@ -585,7 +583,14 @@ fn texte_journal(r: &reseau::Statut) -> String {
 fn rafraichir_reseau(app: &Rc<App>) {
     let r = reseau::statut();
     let st = s(app);
-    st.set_network_ok(matches!(r.connexion, reseau::Connexion::Connecte(_)));
+    let (etat, pastille) = match r.connexion {
+        reseau::Connexion::Connecte(_) => (0, "Reseau_Pastille_Connecte"),
+        reseau::Connexion::Erreur(_) => (2, "Reseau_Pastille_Erreur"),
+        reseau::Connexion::SansCompteMicrosoft => (3, "Reseau_Pastille_Indisponible"),
+        _ => (1, "Reseau_Pastille_Attente"),
+    };
+    st.set_network_state(etat);
+    st.set_network_badge(loc::t(pastille).into());
     st.set_network_status(texte_reseau(&r).into());
     if st.get_network_log_open() {
         st.set_network_log(texte_journal(&r).into());
@@ -719,8 +724,6 @@ pub fn rafraichir(app: &Rc<App>) {
         repartition(app);
     }
 
-    charger_pseudos(app);
-
     let ram_max = system_info::ram_max_proposee_mo();
     st.set_ram_max(ram_max as f32);
     st.set_ram_value(reglages::lire().ram_mo.clamp(1024, ram_max) as f32);
@@ -820,17 +823,6 @@ pub fn maj_textes(app: &Rc<App>) {
     maj_microsoft(app);
     afficher_ram(app);
     calculer_taille(app);
-}
-
-fn charger_pseudos(app: &Rc<App>) {
-    // Trois pseudos par ligne
-    let lignes: Vec<PseudoRow> = pseudos::lire()
-        .chunks(3)
-        .map(|c| PseudoRow {
-            items: super::modele_textes(c),
-        })
-        .collect();
-    s(app).set_pseudo_rows(modele(lignes));
 }
 
 // ───────────────────────── Microsoft ─────────────────────────

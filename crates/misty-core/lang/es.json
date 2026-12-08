@@ -1154,5 +1154,29 @@
   "Code_Creation_Impossible": "No se puede crear el código",
 
   "Chat_Attendre": "Estás enviando mensajes demasiado rápido. Espera {0} s.",
-  "Chat_HorsLigne": "Estás sin conexión o el servidor de Mistly no responde. Tu mensaje no se envió."
+  "Chat_HorsLigne": "Estás sin conexión o el servidor de Mistly no responde. Tu mensaje no se envió.",
+
+  "Reseau_Pastille_Connecte": "Conectado",
+  "Reseau_Pastille_Attente": "Conectando",
+  "Reseau_Pastille_Erreur": "Error",
+  "Reseau_Pastille_Indisponible": "No disponible",
+  "Compte_Etat_HorsLigne": "Cuenta sin conexión",
+  "Compte_AjouterHorsLigne": "Añadir un nombre sin conexión…",
+  "ArrierePlan_EnJeu": "En el juego",
+  "ArrierePlan_Pret": "Listo para jugar",
+  "ArrierePlan_Amis": "Amigos",
+  "ArrierePlan_Console": "Consola del juego",
+  "ArrierePlan_Parametres": "Ajustes",
+  "ArrierePlan_Notes": "Notas de la versión",
+
+  "Recap_Titre": "Novedades de Mistly",
+  "Recap_Texte": "Mistly se acaba de actualizar. Esto es todo lo que ha cambiado.",
+  "Recap_Depuis": "desde",
+  "Recap_Changements": "cambios",
+  "Recap_ToutesNotes": "Todas las notas",
+  "Recap_Continuer": "Vamos",
+  "Charg_Etape_Fichiers": "Comprobando tus archivos…",
+  "Charg_Etape_Comptes": "Cargando tus cuentas y perfiles…",
+  "Charg_Etape_Versions": "Cargando versiones de Minecraft…",
+  "Charg_Etape_Fin": "Casi listo…"
 }

@@ -13,6 +13,15 @@
 - Friends chat: sending is limited (5 messages in 5 seconds, 20 per minute, the same message 3 times in a row at most), and the error tells you how many seconds to wait
 - Friends chat: very long words, piles of empty lines and stacked accents no longer stretch or freeze the conversation
 - Friends chat: the error above the message box fits in the panel and says plainly what happened (offline, too fast…)
+- Mistly network: players who installed Mistly before 0.4.1 never connected to it (it waited for welcome screens they never see), so their friends could not see them online; this is fixed
+- Settings → About: the Mistly network state is a coloured badge (Connected, Connecting, Error, Unavailable) instead of a lone dot
+- Settings → Account: every account shows its skin's head, and offline accounts are in the same list as Microsoft accounts (with a field to add one at the bottom)
+- Friends: removing a friend, or accepting a request, shows up on the other side within seconds, and you can message each other right away
+- Friends: sending a request no longer puts the player in your list (with an unavailable chat) before they accept
+- Taskbar icon (Windows): its menu shows the version, your account and whether a game is running, with shortcuts to Friends (unread messages), the game console, Settings and Patch notes
+- After an update, a "What's new" window lists everything that changed since the version you had (once, right after the update), with a shortcut to the full patch notes
+- Loading screen: the bar follows the real start-up steps (files, accounts and profiles, Minecraft versions) and moves smoothly to the end instead of stopping near the last blocks
+- Faster start-up: the update check and the Mistly Client list are read in the background instead of holding the loading screen (up to 10 seconds on a slow connection)
 
 ## 0.5.2-beta.1
 ### Launcher
