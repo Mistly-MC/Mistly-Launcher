@@ -1096,6 +1096,7 @@
   "Code_Creation_Impossible": "Impossibile creare il codice",
 
   "Chat_Attendre": "Stai inviando messaggi troppo in fretta. Aspetta {0} s.",
+  "Chat_Supprimer": "Elimina messaggio",
   "Chat_HorsLigne": "Sei offline o il server Mistly non risponde. Il messaggio non è stato inviato.",
 
   "Reseau_Pastille_Connecte": "Connesso",

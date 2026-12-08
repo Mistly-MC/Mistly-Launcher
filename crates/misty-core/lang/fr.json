@@ -1096,6 +1096,7 @@
   "Code_Creation_Impossible": "Impossible de créer le code de partage",
 
   "Chat_Attendre": "Tu envoies des messages trop vite. Attends {0} s.",
+  "Chat_Supprimer": "Supprimer le message",
   "Chat_HorsLigne": "Tu es hors ligne ou le serveur Mistly ne répond pas. Ton message n'est pas parti.",
 
   "Reseau_Pastille_Connecte": "Connecté",

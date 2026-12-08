@@ -87,6 +87,9 @@ pub struct Etat {
     /// derniers envois (anti-spam), et pas d'envoi avant cet instant (demandé par le site)
     envois: Vec<std::time::Instant>,
     attendre_jusqua: Option<std::time::Instant>,
+    /// excès d'affilée (l'attente double à chacun), et le dernier
+    exces: u32,
+    dernier_exces: Option<std::time::Instant>,
 }
 
 fn s(app: &App) -> FriendsState<'_> {
@@ -130,6 +133,11 @@ pub fn installer(app: &Rc<App>) {
     st.on_send(move || {
         let a = a.clone();
         lancer(async move { envoyer_message(&a).await });
+    });
+    let a = app.clone();
+    st.on_delete_message(move |id| {
+        let a = a.clone();
+        lancer(async move { supprimer_message(&a, id.max(0) as u64).await });
     });
 
     let faible = Rc::downgrade(app);
@@ -725,6 +733,8 @@ async fn charger_chat(app: &Rc<App>) {
         Ok(Some(conversation)) => {
             st.set_chat_ready(true);
             let dernier = etat.fil.last().map_or(0, |m| m.id);
+            // messages supprimés par leur auteur : retirés ici aussi
+            etat.fil.retain(|m| !conversation.supprimes.contains(&m.id));
             let avant = etat.fil.len();
             etat.fil
                 .extend(conversation.messages.into_iter().filter(|m| m.id > dernier));
@@ -737,6 +747,7 @@ async fn charger_chat(app: &Rc<App>) {
             etat.vu = conversation.vu;
             let change = vu_change
                 || etat.fil.len() != avant
+                || st.get_messages().row_count() != avant
                 || st.get_messages().row_count() != etat.fil.len();
             drop(etat);
             if change {
@@ -786,6 +797,7 @@ fn afficher_chat(app: &Rc<App>) {
                     (true, false) => 1,
                     (true, true) => 2,
                 },
+                id: i32::try_from(m.id).unwrap_or(0),
             }
         })
         .collect();
@@ -869,6 +881,46 @@ fn attente_envoi(etat: &mut Etat, maintenant: std::time::Instant) -> u64 {
     attente.as_secs() + u64::from(attente.subsec_nanos() > 0)
 }
 
+/// Secondes entières (arrondies au-dessus) d'une durée.
+fn secondes_restantes(d: Duration) -> u64 {
+    d.as_secs() + u64::from(d.subsec_nanos() > 0)
+}
+
+/// Un excès de plus : l'attente double à chaque excès rapproché (1, 2, 4… s, jusqu'à 5 minutes),
+/// sans descendre sous celle des limites (`base`), comme sur le site. Oublié après 2 minutes calmes.
+fn penaliser(etat: &mut Etat, base: u64, maintenant: std::time::Instant) -> u64 {
+    if etat
+        .dernier_exces
+        .is_none_or(|d| maintenant.duration_since(d) > Duration::from_secs(120))
+    {
+        etat.exces = 0;
+    }
+    etat.exces = etat.exces.saturating_add(1);
+    etat.dernier_exces = Some(maintenant);
+    base.max(1 << (etat.exces - 1).min(20)).min(300)
+}
+
+/// Supprime un de ses messages : il disparaît tout de suite, et chez l'ami à son prochain
+/// rafraîchissement.
+async fn supprimer_message(app: &Rc<App>, id: u64) {
+    let Some(uuid) = app.amis.borrow().chat.clone() else {
+        return;
+    };
+    let resultat = app
+        .bg(async move { amis::supprimer_message(&uuid, id).await })
+        .await;
+    match resultat {
+        Ok(_) => {
+            app.amis.borrow_mut().fil.retain(|m| m.id != id);
+            afficher_chat(app);
+        }
+        Err(e) => {
+            misty_core::systeme::journal::info(&format!("Chat: message not deleted ({e:#})"));
+            s(app).set_chat_error(erreur_lisible(&e).into());
+        }
+    }
+}
+
 /// Message d'erreur lisible pour un échec d'envoi (plus d'adresse ni de détail technique).
 fn erreur_lisible(e: &anyhow::Error) -> String {
     if amis::hors_ligne(e) {
@@ -908,7 +960,22 @@ async fn envoyer_message(app: &Rc<App>) {
         );
         return;
     }
-    let attente = attente_envoi(&mut app.amis.borrow_mut(), std::time::Instant::now());
+    let maintenant = std::time::Instant::now();
+    let attente = {
+        let mut etat = app.amis.borrow_mut();
+        match etat.attendre_jusqua.filter(|fin| *fin > maintenant) {
+            // déjà en attente : on rappelle le temps qui reste, sans l'allonger
+            Some(fin) => secondes_restantes(fin.duration_since(maintenant)),
+            None => match attente_envoi(&mut etat, maintenant) {
+                0 => 0,
+                base => {
+                    let s = penaliser(&mut etat, base, maintenant);
+                    etat.attendre_jusqua = Some(maintenant + Duration::from_secs(s));
+                    s
+                }
+            },
+        }
+    };
     if attente > 0 {
         st.set_chat_error(loc::tf("Chat_Attendre", &[&attente]).into());
         return;
@@ -930,8 +997,12 @@ async fn envoyer_message(app: &Rc<App>) {
             charger_chat(app).await;
         }
         Ok(EnvoiChat::TropVite(secondes)) => {
-            app.amis.borrow_mut().attendre_jusqua =
-                Some(std::time::Instant::now() + Duration::from_secs(secondes));
+            // le site a déjà doublé l'attente si besoin : on la reprend telle quelle
+            let mut etat = app.amis.borrow_mut();
+            etat.attendre_jusqua = Some(std::time::Instant::now() + Duration::from_secs(secondes));
+            etat.exces = etat.exces.saturating_add(1);
+            etat.dernier_exces = Some(std::time::Instant::now());
+            drop(etat);
             st.set_chat_error(loc::tf("Chat_Attendre", &[&secondes]).into());
         }
         Ok(EnvoiChat::Refuse) => {
@@ -982,5 +1053,21 @@ mod tests {
         assert_eq!(attente_envoi(&mut etat, t0 + Duration::from_secs(6)), 0);
         etat.attendre_jusqua = Some(t0 + Duration::from_secs(30));
         assert_eq!(attente_envoi(&mut etat, t0 + Duration::from_secs(10)), 20);
+    }
+
+    #[test]
+    fn attente_exponentielle() {
+        let mut etat = Etat::default();
+        let t0 = std::time::Instant::now();
+        let attentes: Vec<u64> = (0..5)
+            .map(|i| penaliser(&mut etat, 1, t0 + Duration::from_secs(i * 10)))
+            .collect();
+        assert_eq!(attentes, [1, 2, 4, 8, 16]);
+        // jamais moins que la limite, jamais plus de 5 minutes
+        assert_eq!(penaliser(&mut etat, 90, t0 + Duration::from_secs(60)), 90);
+        etat.exces = 30;
+        assert_eq!(penaliser(&mut etat, 1, t0 + Duration::from_secs(70)), 300);
+        // oublié après un moment calme
+        assert_eq!(penaliser(&mut etat, 1, t0 + Duration::from_secs(400)), 1);
     }
 }

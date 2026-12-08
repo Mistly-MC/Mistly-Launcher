@@ -1096,6 +1096,7 @@
   "Code_Creation_Impossible": "Cannot create the share code",
 
   "Chat_Attendre": "You're sending messages too fast. Wait {0} s.",
+  "Chat_Supprimer": "Delete message",
   "Chat_HorsLigne": "You're offline or the Mistly server can't be reached. Your message wasn't sent.",
 
   "Reseau_Pastille_Connecte": "Connected",

@@ -1066,6 +1066,7 @@
   "Code_Creation_Impossible": "Kod oluşturulamadı",
 
   "Chat_Attendre": "Çok hızlı mesaj gönderiyorsun. {0} sn bekle.",
+  "Chat_Supprimer": "Mesajı sil",
   "Chat_HorsLigne": "Çevrimdışısın veya Mistly sunucusu yanıt vermiyor. Mesajın gönderilmedi.",
 
   "Reseau_Pastille_Connecte": "Bağlı",

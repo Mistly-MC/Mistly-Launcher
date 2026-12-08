@@ -1,4 +1,10 @@
 # Changelog
+## 0.5.3-beta.1
+### Launcher
+- Wardrobe: the 3D character no longer freezes after the PC sleeps or locks (the launcher thought it was still in the background and stopped drawing it until restarted); it also keeps drawing whenever the mouse is over it
+- Friends chat: right-click one of your messages to delete it, for you and your friend
+- Friends chat: sending too fast now doubles the wait each time (1, 2, 4, 8 s… up to 5 minutes) instead of asking for 1 second again and again, and messages sent during the wait are refused
+
 ## 0.5.2
 ### Launcher
 - Settings → Behavior: a "Patch notes at startup" switch turns off the "What's new" window shown after an update (the patch notes stay in the top bar)

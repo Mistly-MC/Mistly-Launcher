@@ -1066,6 +1066,7 @@
   "Code_Creation_Impossible": "Kan de code niet aanmaken",
 
   "Chat_Attendre": "Je stuurt te snel berichten. Wacht {0} s.",
+  "Chat_Supprimer": "Bericht verwijderen",
   "Chat_HorsLigne": "Je bent offline of de Mistly-server reageert niet. Je bericht is niet verstuurd.",
 
   "Reseau_Pastille_Connecte": "Verbonden",

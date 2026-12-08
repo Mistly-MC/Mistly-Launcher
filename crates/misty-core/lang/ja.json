@@ -1066,6 +1066,7 @@
   "Code_Creation_Impossible": "共有コードを作成できません",
 
   "Chat_Attendre": "メッセージの送信が速すぎます。{0} 秒待ってください。",
+  "Chat_Supprimer": "メッセージを削除",
   "Chat_HorsLigne": "オフラインか、Mistly サーバーが応答しません。メッセージは送信されませんでした。",
 
   "Reseau_Pastille_Connecte": "接続済み",

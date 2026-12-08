@@ -468,9 +468,7 @@ fn suivre_agrandissement(app: &App) {
 fn suivre_decor(app: &App) {
     let capture = cfg!(debug_assertions) && std::env::var_os("MISTY_CAPTURE").is_some();
     let mut regarde = true;
-    fenetre(app, |w| {
-        regarde = w.has_focus() && !w.is_minimized().unwrap_or(false)
-    });
+    fenetre(app, |w| regarde = au_premier_plan(w));
     let en_jeu = journal::partie_en_cours();
     let anime = capture || (regarde && !en_jeu);
     let etat = app.ui.global::<AppState>();
@@ -484,6 +482,29 @@ fn suivre_decor(app: &App) {
     if EN_JEU.with(|j| j.replace(en_jeu)) != en_jeu && en_jeu {
         system_info::liberer_memoire();
     }
+}
+
+/// La fenêtre est celle qu'on regarde : au premier plan et pas réduite. Sous Windows, on demande
+/// à Windows quelle fenêtre est au premier plan : après une mise en veille ou un verrouillage de
+/// session, winit peut ne jamais renvoyer « focus retrouvé », et le launcher se croyait alors en
+/// arrière-plan pour de bon (studio de la garde-robe figé, décor arrêté) jusqu'au redémarrage.
+fn au_premier_plan(w: &slint::winit_030::winit::window::Window) -> bool {
+    if w.is_minimized().unwrap_or(false) {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        if let Ok(h) = w.window_handle() {
+            if let RawWindowHandle::Win32(h) = h.as_raw() {
+                // SAFETY : GetForegroundWindow ne prend rien et rend un HWND (ou nul)
+                let devant = unsafe { GetForegroundWindow() };
+                return devant as isize == h.hwnd.get();
+            }
+        }
+    }
+    w.has_focus()
 }
 
 thread_local! {
