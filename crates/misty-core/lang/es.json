@@ -1151,5 +1151,8 @@
   "Code_Cree_Titre": "Código listo",
   "Code_Cree_Texte": "Tu código: {0}\n\nSe ha copiado. Tu amigo lo escribe en Perfiles → Importar modpack → Con un código para compartir. Funciona durante 24 horas.",
   "Code_Cree_Indisponibles": "{0} archivo(s) no están en Modrinth ni en CurseForge y no se pueden compartir (Mistly solo guarda la lista, no los mods). Tu amigo tendrá que pedírtelos:\n{1}",
-  "Code_Creation_Impossible": "No se puede crear el código"
+  "Code_Creation_Impossible": "No se puede crear el código",
+
+  "Chat_Attendre": "Estás enviando mensajes demasiado rápido. Espera {0} s.",
+  "Chat_HorsLigne": "Estás sin conexión o el servidor de Mistly no responde. Tu mensaje no se envió."
 }

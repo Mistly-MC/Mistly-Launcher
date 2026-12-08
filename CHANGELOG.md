@@ -9,6 +9,10 @@
 - Account menu (top right): each account shows its skin's head
 - Links from the news, the server list and CurseForge only open in the browser when they are web links
 - Updated libraries (Slint 1.19 and others)
+- Friends chat: receiving a message while the Friends page was open could close the launcher; this is fixed
+- Friends chat: sending is limited (5 messages in 5 seconds, 20 per minute, the same message 3 times in a row at most), and the error tells you how many seconds to wait
+- Friends chat: very long words, piles of empty lines and stacked accents no longer stretch or freeze the conversation
+- Friends chat: the error above the message box fits in the panel and says plainly what happened (offline, too fast…)
 
 ## 0.5.2-beta.1
 ### Launcher

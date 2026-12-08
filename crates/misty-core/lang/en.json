@@ -1151,5 +1151,8 @@
   "Code_Cree_Titre": "Share code ready",
   "Code_Cree_Texte": "Your code: {0}\n\nIt has been copied. Your friend types it in Profiles → Import modpack → With a share code. It works for 24 hours.",
   "Code_Cree_Indisponibles": "{0} file(s) are not on Modrinth or CurseForge and cannot be shared (Mistly only stores the list, not the mods). Your friend will have to get them from you:\n{1}",
-  "Code_Creation_Impossible": "Cannot create the share code"
+  "Code_Creation_Impossible": "Cannot create the share code",
+
+  "Chat_Attendre": "You're sending messages too fast. Wait {0} s.",
+  "Chat_HorsLigne": "You're offline or the Mistly server can't be reached. Your message wasn't sent."
 }

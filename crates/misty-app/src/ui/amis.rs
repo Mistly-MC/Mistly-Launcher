@@ -38,6 +38,15 @@ const GROUPE: u64 = 5 * 60;
 const RAFRAICHIR_NOTIF: Duration = Duration::from_secs(20);
 /// Longueur du texte d'un message dans sa notification.
 const APERCU: usize = 200;
+/// Messages gardés à l'écran pour la conversation ouverte (le site en garde 200).
+const FIL_MAX: usize = 200;
+/// Anti-spam côté launcher (le site a les mêmes limites) : 5 messages en 5 secondes, 20 par minute.
+const RAFALE: (usize, Duration) = (5, Duration::from_secs(5));
+const PAR_MINUTE: (usize, Duration) = (20, Duration::from_secs(60));
+/// Un mot plus long est coupé à l'affichage (sinon la bulle déborde du panneau).
+const MOT_MAX: usize = 28;
+/// Lignes affichées au plus par message (les suivantes sont mises bout à bout).
+const LIGNES_MAX: usize = 12;
 
 #[derive(Default)]
 pub struct Etat {
@@ -69,6 +78,9 @@ pub struct Etat {
     /// les messages déjà là au démarrage sont connus (pas de notification pour eux)
     notif_pret: bool,
     minuterie_notif: Option<slint::Timer>,
+    /// derniers envois (anti-spam), et pas d'envoi avant cet instant (demandé par le site)
+    envois: Vec<std::time::Instant>,
+    attendre_jusqua: Option<std::time::Instant>,
 }
 
 fn s(app: &App) -> FriendsState<'_> {
@@ -196,7 +208,7 @@ fn regarde(app: &App, uuid: &str) -> bool {
 /// Une notification pour chaque ami qui vient d'écrire (pas pour les messages déjà là au
 /// démarrage, ni pour la conversation que le joueur lit).
 fn notifier(app: &Rc<App>) {
-    let a_montrer: Vec<(String, String)> = {
+    let nouveaux = {
         let mut etat = app.amis.borrow_mut();
         let derniers: Vec<(String, u64, String)> = etat
             .demandes
@@ -226,15 +238,20 @@ fn notifier(app: &Rc<App>) {
             }
         }
         liste
-            .into_iter()
-            .filter(|(u, _, _)| !regarde(app, u))
-            .map(|(_, nom, texte)| (nom, texte))
-            .collect()
     };
+    // `regarde` relit l'état des amis : l'emprunt ci-dessus doit être fini (sinon le launcher
+    // plantait en recevant un message pendant que la page Amis était ouverte)
+    let a_montrer: Vec<(String, String)> = nouveaux
+        .into_iter()
+        .filter(|(u, _, _)| !regarde(app, u))
+        .map(|(_, nom, texte)| (nom, texte))
+        .collect();
     if !reglages::lire().notif_messages {
         return;
     }
     for (nom, texte) in a_montrer {
+        // une seule ligne dans la notification
+        let texte = texte.split_whitespace().collect::<Vec<_>>().join(" ");
         let mut apercu: String = texte.chars().take(APERCU).collect();
         if texte.chars().count() > APERCU {
             apercu.push('…');
@@ -644,6 +661,8 @@ async fn charger_chat(app: &Rc<App>) {
             let avant = etat.fil.len();
             etat.fil
                 .extend(conversation.messages.into_iter().filter(|m| m.id > dernier));
+            let trop = etat.fil.len().saturating_sub(FIL_MAX);
+            etat.fil.drain(..trop);
             let lus = etat.demandes.non_lus.remove(&uuid).is_some();
             etat.demandes.derniers.remove(&uuid);
             // les deux coches bleues avancent quand l'ami lit
@@ -685,7 +704,7 @@ fn afficher_chat(app: &Rc<App>) {
                 precedent.is_none_or(|p| p.de != m.de || m.date.saturating_sub(p.date) > GROUPE);
             let mien = etat.moi.as_deref() == Some(m.de.as_str());
             ChatMessage {
-                text: m.texte.as_str().into(),
+                text: affichable(&m.texte).into(),
                 mine: mien,
                 time: heure(m.date, aujourd_hui).into(),
                 first: premier,
@@ -699,6 +718,91 @@ fn afficher_chat(app: &Rc<App>) {
         .collect();
     drop(etat);
     s(app).set_messages(modele(bulles));
+}
+
+/// Texte d'une bulle : les mots trop longs coupés (espace invisible), pas plus de deux lignes
+/// vides de suite, `LIGNES_MAX` lignes au plus. Un message spammé ne déforme plus la conversation.
+fn affichable(texte: &str) -> String {
+    let mut lignes: Vec<String> = Vec::new();
+    let mut vides = 0;
+    for ligne in texte.lines() {
+        let ligne = ligne.trim_end();
+        if ligne.is_empty() {
+            vides += 1;
+            if vides > 1 || lignes.is_empty() {
+                continue;
+            }
+        } else {
+            vides = 0;
+        }
+        let mut sortie = String::with_capacity(ligne.len());
+        let mut mot = 0;
+        let mut combines = 0;
+        for c in ligne.chars() {
+            // texte « zalgo » : deux accents combinés au plus par lettre
+            if matches!(c, '\u{0300}'..='\u{036F}' | '\u{0483}'..='\u{0489}' | '\u{1AB0}'..='\u{1AFF}' | '\u{1DC0}'..='\u{1DFF}' | '\u{20D0}'..='\u{20FF}' | '\u{FE20}'..='\u{FE2F}')
+            {
+                combines += 1;
+                if combines <= 2 {
+                    sortie.push(c);
+                }
+                continue;
+            }
+            combines = 0;
+            if c.is_whitespace() {
+                mot = 0;
+            } else {
+                mot += 1;
+                if mot > MOT_MAX {
+                    sortie.push('\u{200B}');
+                    mot = 1;
+                }
+            }
+            sortie.push(c);
+        }
+        lignes.push(sortie);
+    }
+    while lignes.last().is_some_and(|l| l.is_empty()) {
+        lignes.pop();
+    }
+    if lignes.len() > LIGNES_MAX {
+        let reste = lignes.split_off(LIGNES_MAX - 1).join(" ");
+        lignes.push(reste);
+    }
+    lignes.join("\n")
+}
+
+/// Secondes à attendre avant de pouvoir envoyer (0 : maintenant), d'après les derniers envois et
+/// le délai demandé par le site.
+fn attente_envoi(etat: &mut Etat, maintenant: std::time::Instant) -> u64 {
+    etat.envois
+        .retain(|t| maintenant.duration_since(*t) < PAR_MINUTE.1);
+    let mut attente = Duration::ZERO;
+    if let Some(fin) = etat.attendre_jusqua {
+        attente = attente.max(fin.saturating_duration_since(maintenant));
+    }
+    for (n, fenetre) in [RAFALE, PAR_MINUTE] {
+        let recents: Vec<_> = etat
+            .envois
+            .iter()
+            .filter(|t| maintenant.duration_since(**t) < fenetre)
+            .collect();
+        if recents.len() >= n {
+            // le plus ancien de la fenêtre doit en sortir
+            let plus_ancien = recents[recents.len() - n];
+            attente = attente.max(fenetre.saturating_sub(maintenant.duration_since(*plus_ancien)));
+        }
+    }
+    attente.as_secs() + u64::from(attente.subsec_nanos() > 0)
+}
+
+/// Message d'erreur lisible pour un échec d'envoi (plus d'adresse ni de détail technique).
+fn erreur_lisible(e: &anyhow::Error) -> String {
+    if amis::hors_ligne(e) {
+        loc::t("Chat_HorsLigne")
+    } else {
+        loc::t("Chat_Erreur")
+    }
 }
 
 /// « 14:05 » aujourd'hui, « 02/12 14:05 » avant.
@@ -731,6 +835,12 @@ async fn envoyer_message(app: &Rc<App>) {
         );
         return;
     }
+    let attente = attente_envoi(&mut app.amis.borrow_mut(), std::time::Instant::now());
+    if attente > 0 {
+        st.set_chat_error(loc::tf("Chat_Attendre", &[&attente]).into());
+        return;
+    }
+    app.amis.borrow_mut().envois.push(std::time::Instant::now());
     st.set_chat_sending(true);
     st.set_chat_error(SharedString::new());
     let t = texte.clone();
@@ -746,11 +856,58 @@ async fn envoyer_message(app: &Rc<App>) {
             }
             charger_chat(app).await;
         }
-        Ok(EnvoiChat::TropVite) => st.set_chat_error(loc::t("Chat_TropVite").into()),
+        Ok(EnvoiChat::TropVite(secondes)) => {
+            app.amis.borrow_mut().attendre_jusqua =
+                Some(std::time::Instant::now() + Duration::from_secs(secondes));
+            st.set_chat_error(loc::tf("Chat_Attendre", &[&secondes]).into());
+        }
         Ok(EnvoiChat::Refuse) => {
             st.set_chat_error(loc::t("Chat_Refuse").into());
             maj_demandes(app).await;
         }
-        Err(e) => st.set_chat_error(format!("{} ({e})", loc::t("Chat_Erreur")).into()),
+        Err(e) => {
+            misty_core::systeme::journal::info(&format!("Chat: message not sent ({e:#})"));
+            st.set_chat_error(erreur_lisible(&e).into());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn texte_affichable() {
+        assert_eq!(affichable("salut"), "salut");
+        let long = "a".repeat(60);
+        let a = affichable(&long);
+        assert_eq!(a.chars().filter(|c| *c == '\u{200B}').count(), 2);
+        assert_eq!(a.replace('\u{200B}', ""), long);
+        assert_eq!(affichable("a\n\n\n\n\nb\n\n"), "a\n\nb");
+        let zalgo = format!("a{}", "\u{0301}".repeat(40));
+        assert_eq!(affichable(&zalgo).chars().count(), 3);
+        let lignes = (0..50)
+            .map(|i| i.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert_eq!(affichable(&lignes).lines().count(), LIGNES_MAX);
+    }
+
+    #[test]
+    fn anti_spam() {
+        let mut etat = Etat::default();
+        let t0 = std::time::Instant::now();
+        for i in 0..5 {
+            assert_eq!(
+                attente_envoi(&mut etat, t0 + Duration::from_millis(i * 100)),
+                0
+            );
+            etat.envois.push(t0 + Duration::from_millis(i * 100));
+        }
+        // 5 messages en moins d'une seconde : il faut attendre la fin de la rafale
+        assert_eq!(attente_envoi(&mut etat, t0 + Duration::from_secs(1)), 4);
+        assert_eq!(attente_envoi(&mut etat, t0 + Duration::from_secs(6)), 0);
+        etat.attendre_jusqua = Some(t0 + Duration::from_secs(30));
+        assert_eq!(attente_envoi(&mut etat, t0 + Duration::from_secs(10)), 20);
     }
 }

@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "Kode berbagi siap",
   "Code_Cree_Texte": "Kodemu: {0}\n\nSudah disalin. Temanmu mengetiknya di Profil → Impor modpack → Dengan kode berbagi. Berlaku 24 jam.",
   "Code_Cree_Indisponibles": "{0} file tidak ada di Modrinth maupun CurseForge dan tidak bisa dibagikan (Mistly hanya menyimpan daftarnya, bukan modnya). Temanmu harus mendapatkannya darimu:\n{1}",
-  "Code_Creation_Impossible": "Tidak dapat membuat kode berbagi"
+  "Code_Creation_Impossible": "Tidak dapat membuat kode berbagi",
+
+  "Chat_Attendre": "Kamu mengirim pesan terlalu cepat. Tunggu {0} dtk.",
+  "Chat_HorsLigne": "Kamu offline atau server Mistly tidak merespons. Pesanmu tidak terkirim."
 }

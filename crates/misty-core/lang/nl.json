@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "Code klaar",
   "Code_Cree_Texte": "Je code: {0}\n\nHij is gekopieerd. Je vriend typt hem in bij Profielen → Modpack importeren → Met een deelcode. Hij werkt 24 uur.",
   "Code_Cree_Indisponibles": "{0} bestand(en) staan niet op Modrinth of CurseForge en kunnen niet gedeeld worden (Mistly bewaart alleen de lijst, niet de mods). Je vriend moet ze van jou krijgen:\n{1}",
-  "Code_Creation_Impossible": "Kan de code niet aanmaken"
+  "Code_Creation_Impossible": "Kan de code niet aanmaken",
+
+  "Chat_Attendre": "Je stuurt te snel berichten. Wacht {0} s.",
+  "Chat_HorsLigne": "Je bent offline of de Mistly-server reageert niet. Je bericht is niet verstuurd."
 }

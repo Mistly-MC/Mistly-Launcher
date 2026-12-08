@@ -1121,5 +1121,8 @@
   "Code_Cree_Titre": "Kod gotowy",
   "Code_Cree_Texte": "Twój kod: {0}\n\nZostał skopiowany. Znajomy wpisuje go w Profile → Importuj modpack → Kodem udostępniania. Działa przez 24 godziny.",
   "Code_Cree_Indisponibles": "Plików nie ma ani na Modrinth, ani na CurseForge i nie można ich udostępnić: {0} (Mistly przechowuje tylko listę, nie mody). Znajomy musi je dostać od ciebie:\n{1}",
-  "Code_Creation_Impossible": "Nie można utworzyć kodu"
+  "Code_Creation_Impossible": "Nie można utworzyć kodu",
+
+  "Chat_Attendre": "Wysyłasz wiadomości za szybko. Poczekaj {0} s.",
+  "Chat_HorsLigne": "Jesteś offline albo serwer Mistly nie odpowiada. Wiadomość nie została wysłana."
 }
