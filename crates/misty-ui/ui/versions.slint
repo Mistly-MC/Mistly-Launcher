@@ -671,27 +671,67 @@ export component VersionPicker inherits Rectangle {
             // ── Filtres : types de versions, puis Misty Client et Horizon ──
             if !HomeState.picker-misty: HorizontalLayout {
                 spacing: 6px;
-                for i in (HomeState.picker-horizon ? 0 : 4): Puce {
+                // un seul type à la fois, avec une pastille qui glisse (comme Friends / Requests)
+                if !HomeState.picker-horizon: types := Rectangle {
                     property <[string]> noms: [Tr.t("Ver_Releases"), "Snapshots", Tr.t("Ver_Betas"), "Alphas"];
-                    text: self.noms[i];
-                    point: Couleurs.types[i];
-                    checked: !HomeState.picker-horizon && !HomeState.picker-misty && (i == 0 ? HomeState.picker-release : i == 1 ? HomeState.picker-snapshot : i == 2 ? HomeState.picker-beta : HomeState.picker-alpha);
-                    clicked => {
-                        // depuis Misty ou Horizon : on revient aux versions, sans changer les filtres
-                        if (HomeState.picker-horizon || HomeState.picker-misty) {
-                            HomeState.picker-horizon = false;
-                            HomeState.picker-misty = false;
-                            return;
+                    property <length> case: 112px;
+                    property <int> choisi: HomeState.picker-release ? 0 : HomeState.picker-snapshot ? 1 : HomeState.picker-beta ? 2 : HomeState.picker-alpha ? 3 : 0;
+                    width: 4 * self.case + 8px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: Theme.surface;
+                    border-width: 1.5px;
+                    border-color: Theme.border;
+                    Rectangle {
+                        x: 4px + types.choisi * types.case;
+                        y: 4px;
+                        width: types.case;
+                        height: parent.height - 8px;
+                        border-radius: self.height / 2;
+                        background: Theme.active;
+                        animate x { duration: 320ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+                    }
+                    for nom[i] in self.noms: Rectangle {
+                        x: 4px + i * types.case;
+                        y: 4px;
+                        width: types.case;
+                        height: parent.height - 8px;
+                        border-radius: self.height / 2;
+                        background: types.choisi != i && zone-type.has-hover ? Theme.control : transparent;
+                        animate background { duration: Theme.fast; }
+                        HorizontalLayout {
+                            alignment: center;
+                            spacing: 7px;
+                            VerticalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: 7px;
+                                    height: 7px;
+                                    border-radius: 3.5px;
+                                    background: Couleurs.types[i];
+                                }
+                            }
+                            Text {
+                                text: nom;
+                                font-size: 12.5px;
+                                font-weight: 500;
+                                color: types.choisi == i ? Theme.on-active : Theme.ink-2;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                animate color { duration: 240ms; }
+                            }
                         }
-                        // au moins un type reste coché : sinon la liste serait vide
-                        if (self.checked && (HomeState.picker-release ? 1 : 0) + (HomeState.picker-snapshot ? 1 : 0) + (HomeState.picker-beta ? 1 : 0) + (HomeState.picker-alpha ? 1 : 0) <= 1) {
-                            return;
+                        zone-type := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                HomeState.picker-misty = false;
+                                HomeState.picker-release = i == 0;
+                                HomeState.picker-snapshot = i == 1;
+                                HomeState.picker-beta = i == 2;
+                                HomeState.picker-alpha = i == 3;
+                                HomeState.picker-changed();
+                            }
                         }
-                        if (i == 0) { HomeState.picker-release = !HomeState.picker-release; }
-                        if (i == 1) { HomeState.picker-snapshot = !HomeState.picker-snapshot; }
-                        if (i == 2) { HomeState.picker-beta = !HomeState.picker-beta; }
-                        if (i == 3) { HomeState.picker-alpha = !HomeState.picker-alpha; }
-                        HomeState.picker-changed();
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }

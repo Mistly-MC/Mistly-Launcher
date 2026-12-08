@@ -67,11 +67,14 @@ pub(super) fn filtrer_versions(app: &App) {
         s.get_picker_beta(),
         s.get_picker_alpha(),
     ];
-    // aucun type coché : les releases reviennent (une liste vide n'aurait rien à proposer)
-    if !types.iter().any(|&t| t) {
-        s.set_picker_release(true);
-        types[0] = true;
-    }
+    // un seul type à la fois (le sélecteur glisse de l'un à l'autre) : le premier coché, sinon
+    // les releases (une liste vide n'aurait rien à proposer)
+    let premier = types.iter().position(|&t| t).unwrap_or(0);
+    types = [premier == 0, premier == 1, premier == 2, premier == 3];
+    s.set_picker_release(types[0]);
+    s.set_picker_snapshot(types[1]);
+    s.set_picker_beta(types[2]);
+    s.set_picker_alpha(types[3]);
     let loader = s.get_picker_loader();
     let recherche = s.get_picker_search().trim().to_lowercase();
     let (groupes, choisi) = {

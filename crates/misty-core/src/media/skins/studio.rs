@@ -46,7 +46,11 @@ impl Anim {
 }
 
 /// Taille de l'image du rendu en direct (carrée : en vol, le personnage est à l'horizontale).
-pub const LIVE: u32 = 320;
+/// Affichée jusqu'à ~380 px × le zoom, à l'échelle de l'écran : en 320 px, les bords étaient
+/// agrandis 3 à 5 fois et paraissaient pixelisés.
+pub const LIVE: u32 = 576;
+/// Le cadrage reste celui d'une image de 320 px (9 px par unité du modèle) : tout est agrandi d'autant.
+const FACTEUR_LIVE: f32 = LIVE as f32 / 320.0;
 
 /// Orientation d'une partie du corps : bascule avant/arrière (x) et écartement (z) autour d'un
 /// pivot, puis déplacement.
@@ -539,11 +543,12 @@ pub fn rendre_live_modeles(
     let demi = LIVE as f32 / 2.0;
     // des ailes 3D (plus larges que le personnage) : la caméra recule un peu pour les montrer
     // en entier
-    let echelle = if modeles.iter().any(|m| m.attache == Attache::Corps) {
-        ECHELLE * 0.78
-    } else {
-        ECHELLE
-    };
+    let echelle = FACTEUR_LIVE
+        * if modeles.iter().any(|m| m.attache == Attache::Corps) {
+            ECHELLE * 0.78
+        } else {
+            ECHELLE
+        };
     let rectangles: Vec<[u32; 4]> = posees
         .iter()
         .map(|bp| {

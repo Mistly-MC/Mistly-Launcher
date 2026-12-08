@@ -166,14 +166,13 @@ pub fn installer(app: &Rc<App>) {
     });
     app.amis.borrow_mut().minuterie_liste = Some(liste);
 
-    // nouveaux messages sur les autres pages, ou fenêtre cachée : une notification
+    // nouveaux messages sur les autres pages, ou fenêtre cachée : la pastille et une notification
     let faible = Rc::downgrade(app);
     let notif = slint::Timer::default();
     notif.start(slint::TimerMode::Repeated, RAFRAICHIR_NOTIF, move || {
         let Some(a) = faible.upgrade() else { return };
-        if !reglages::lire().notif_messages {
-            return;
-        }
+        // toujours demandé, même sans notifications : la pastille de l'icône Amis en dépend
+        // (`notifier` ne montre rien si les notifications sont coupées)
         // la page Amis ouverte et visible demande déjà la liste chaque minute
         if a.ui.global::<AppState>().get_page() == page::AMIS && fenetre_visible(&a) {
             return;
@@ -344,6 +343,7 @@ fn afficher(app: &Rc<App>) {
         .iter()
         .filter(|a| etat.en_ligne.contains_key(&a.uuid))
         .count();
+    let nb_recues = etat.demandes.recues.len();
     let demandes: Vec<FriendRequest> = etat
         .demandes
         .recues
@@ -394,6 +394,7 @@ fn afficher(app: &Rc<App>) {
     s(app).set_list(modele(cartes));
     s(app).set_online_count(nombre as i32);
     s(app).set_unread_total(non_lus_total as i32);
+    s(app).set_incoming_count(nb_recues as i32);
     if !a_charger.is_empty() {
         charger_tetes(app, a_charger);
     }

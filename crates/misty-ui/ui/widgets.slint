@@ -156,6 +156,8 @@ export component BoutonRond inherits Rectangle {
     in property <string> tooltip;
     in property <length> taille: 48px;
     in property <bool> enabled: true;
+    /// nombre affiché dans une pastille en haut à droite (messages non lus…), rien à 0
+    in property <int> badge;
     callback clicked;
     width: root.taille;
     height: root.taille;
@@ -178,6 +180,26 @@ export component BoutonRond inherits Rectangle {
         clicked => {
             Bulle.visible = false;
             root.clicked();
+        }
+    }
+    if root.badge > 0: Rectangle {
+        // collée au bord en haut à droite, cerclée de la couleur du fond pour se détacher du bouton
+        x: root.width - self.width + 4px;
+        y: -3px;
+        height: 18px;
+        width: max(18px, chiffre.preferred-width + 10px);
+        border-radius: 9px;
+        background: Theme.danger;
+        border-width: 2px;
+        border-color: Theme.bg;
+        chiffre := Text {
+            text: root.badge > 99 ? "99+" : root.badge;
+            font-family: Theme.mono-font;
+            font-size: 10px;
+            font-weight: 700;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
         }
     }
     property <bool> survol: zone.has-hover && root.tooltip != "";
