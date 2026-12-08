@@ -501,7 +501,7 @@ fn libelles_filtres(app: &App) -> Vec<String> {
         }
     };
     let mut libelles = vec![avec_nombre(loc::t("Instance_Tout"), e.contenus.len())];
-    for (t, l) in content::types() {
+    for (t, l) in types_profil() {
         libelles.push(avec_nombre(
             l,
             e.contenus.iter().filter(|c| c.type_ == t).count(),
@@ -510,10 +510,17 @@ fn libelles_filtres(app: &App) -> Vec<String> {
     libelles
 }
 
+/// Types du contenu d'un profil : ceux qu'on installe, plus les maps (dossiers de `saves`).
+fn types_profil() -> Vec<(String, String)> {
+    let mut types = content::types();
+    types.push((content::MONDE.into(), loc::t("Type_Mondes")));
+    types
+}
+
 /// Filtres par type (reconstruits au changement de langue).
 fn construire_filtres(app: &Rc<App>) {
     let mut types = vec![String::new()];
-    for (t, _) in content::types() {
+    for (t, _) in types_profil() {
         types.push(t);
     }
     let libelles = libelles_filtres(app);
@@ -595,6 +602,7 @@ fn appliquer_filtre(app: &Rc<App>) {
                         icon: images::vide(),
                         has_icon: false,
                         active: c.actif(),
+                        world: c.type_ == content::MONDE,
                         side: c.environnement().code(),
                         update: e
                             .majs

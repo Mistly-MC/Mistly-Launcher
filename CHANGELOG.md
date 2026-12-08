@@ -22,6 +22,10 @@
 - After an update, a "What's new" window lists everything that changed since the version you had (once, right after the update), with a shortcut to the full patch notes
 - Loading screen: the bar follows the real start-up steps (files, accounts and profiles, Minecraft versions) and moves smoothly to the end instead of stopping near the last blocks
 - Faster start-up: the update check and the Mistly Client list are read in the background instead of holding the loading screen (up to 10 seconds on a slow connection)
+- Friends chat: the error above the message box is a compact line again instead of filling the chat
+- Friends: the Friends / Requests switch slides smoothly, like the edition selector
+- Profiles: a Maps filter lists the profile's worlds (saves), which you can delete from there
+- Mistly network: when the game and the launcher (or two PCs) connected with the same account, each connection logged the other one out, so you could appear offline in the launcher while being online in game; both now stay connected
 
 ## 0.5.2-beta.1
 ### Launcher

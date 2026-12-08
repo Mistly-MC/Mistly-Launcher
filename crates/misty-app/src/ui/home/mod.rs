@@ -779,7 +779,10 @@ fn maj_mode_profil(app: &Rc<App>) {
 /// "12 mods · 2 shaders"
 fn resume_contenu(instance: &Instance) -> String {
     let mut compte: Vec<(String, usize)> = Vec::new();
-    for c in content::lister(instance).into_iter().filter(|c| c.actif()) {
+    for c in content::lister(instance)
+        .into_iter()
+        .filter(|c| c.actif() && c.type_ != content::MONDE)
+    {
         match compte.iter_mut().find(|(t, _)| *t == c.type_) {
             Some((_, n)) => *n += 1,
             None => compte.push((c.type_.clone(), 1)),

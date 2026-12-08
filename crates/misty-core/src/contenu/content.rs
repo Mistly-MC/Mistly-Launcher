@@ -144,6 +144,9 @@ impl ContenuInstalle {
     }
 
     pub fn titre(&self) -> String {
+        if self.type_ == MONDE {
+            return self.nom_fichier();
+        }
         match &self.meta {
             Some(m) if !m.titre.is_empty() => m.titre.clone(),
             _ => nom_sans_suffixe(&self.nom_fichier()),
@@ -166,11 +169,12 @@ impl ContenuInstalle {
         if let Some(monde) = &self.monde {
             morceaux.push(loc::tf("Contenu_Monde", &[monde]));
         }
-        if self
-            .meta
-            .as_ref()
-            .and_then(|m| m.project_id.as_ref())
-            .is_none()
+        if self.type_ != MONDE
+            && self
+                .meta
+                .as_ref()
+                .and_then(|m| m.project_id.as_ref())
+                .is_none()
         {
             morceaux.push(self.nom_fichier());
         }
@@ -178,10 +182,12 @@ impl ContenuInstalle {
     }
 
     pub fn actif(&self) -> bool {
-        !self
-            .nom_fichier()
-            .to_lowercase()
-            .ends_with(SUFFIXE_DESACTIVE)
+        // une map (dossier de saves) ne se désactive pas
+        self.type_ == MONDE
+            || !self
+                .nom_fichier()
+                .to_lowercase()
+                .ends_with(SUFFIXE_DESACTIVE)
     }
 
     pub fn icone_url(&self) -> Option<String> {
@@ -423,10 +429,20 @@ pub fn lister(instance: &Instance) -> Vec<ContenuInstalle> {
     scanner(base.join("mods"), MOD, &[".jar", ".litemod"], None);
     scanner(base.join("resourcepacks"), PACK_RESSOURCES, &[".zip"], None);
     scanner(base.join("shaderpacks"), SHADER, &[".zip"], None);
-    for monde in mondes(instance) {
-        if let Ok(d) = dossier(instance, DATAPACK, Some(&monde)) {
-            scanner(d, DATAPACK, &[".zip"], Some(monde));
+    let liste_mondes = mondes(instance);
+    for monde in &liste_mondes {
+        if let Ok(d) = dossier(instance, DATAPACK, Some(monde)) {
+            scanner(d, DATAPACK, &[".zip"], Some(monde.clone()));
         }
+    }
+    // les maps elles-mêmes (filtre « Maps » du profil)
+    for monde in liste_mondes {
+        resultat.push(ContenuInstalle {
+            chemin_fichier: base.join("saves").join(&monde),
+            type_: MONDE.to_string(),
+            monde: None,
+            meta: None,
+        });
     }
 
     resultat.sort_by(|a, b| {
@@ -447,6 +463,7 @@ pub fn empreinte(instance: &Instance) -> u64 {
         base.join("mods"),
         base.join("resourcepacks"),
         base.join("shaderpacks"),
+        base.join("saves"),
     ];
     for monde in mondes(instance) {
         dossiers.push(base.join("saves").join(monde).join("datapacks"));
@@ -494,8 +511,9 @@ pub async fn identifier(
     instance: &Instance,
     mut contenus: Vec<ContenuInstalle>,
 ) -> anyhow::Result<Vec<ContenuInstalle>> {
+    // les maps (dossiers) ne s'identifient pas : ni SHA-1 ni empreinte CurseForge
     let inconnus: Vec<usize> = (0..contenus.len())
-        .filter(|&i| contenus[i].meta.is_none())
+        .filter(|&i| contenus[i].meta.is_none() && contenus[i].type_ != MONDE)
         .collect();
     if inconnus.is_empty() {
         return Ok(contenus);
@@ -839,6 +857,10 @@ pub async fn mettre_a_jour(
 
 /// Active / désactive un fichier. Renvoie le nouveau chemin.
 pub fn basculer(contenu: &ContenuInstalle) -> anyhow::Result<PathBuf> {
+    if contenu.type_ == MONDE {
+        // renommer le dossier d'une map la ferait disparaître du jeu : rien à faire
+        return Ok(contenu.chemin_fichier.clone());
+    }
     let chemin = contenu.chemin_fichier.to_string_lossy().to_string();
     let nouveau = if contenu.actif() {
         format!("{chemin}{SUFFIXE_DESACTIVE}")
@@ -850,7 +872,10 @@ pub fn basculer(contenu: &ContenuInstalle) -> anyhow::Result<PathBuf> {
 }
 
 pub fn supprimer(instance: &Instance, contenu: &ContenuInstalle) -> anyhow::Result<()> {
-    if contenu.chemin_fichier.exists() {
+    if contenu.chemin_fichier.is_dir() {
+        // une map : tout son dossier dans saves/
+        fs::remove_dir_all(&contenu.chemin_fichier)?;
+    } else if contenu.chemin_fichier.exists() {
         fs::remove_file(&contenu.chemin_fichier)?;
     }
     let rel = relatif(instance, &contenu.chemin_fichier);
@@ -1303,6 +1328,27 @@ mod tests_reseau {
             .unwrap();
         assert!(mettre_a_jour(&i, &contenu, &maj, None).await.is_err());
         assert!(i.dossier().join(&jei.chemin).exists());
+        instances::supprimer(&i).unwrap();
+    }
+
+    /// Les maps (dossiers de saves) sont listées, ne se désactivent pas et se suppriment en entier.
+    #[test]
+    fn maps_du_profil() {
+        let _garde = dossier_de_test("maps");
+        let i = instances::creer("Test maps", "1.21.1", loaders::VANILLA, None).unwrap();
+        let monde = i.dossier().join("saves").join("Mon.Monde");
+        fs::create_dir_all(monde.join("region")).unwrap();
+        fs::write(monde.join("level.dat"), b"x").unwrap();
+        let map = lister(&i)
+            .into_iter()
+            .find(|c| c.type_ == MONDE)
+            .expect("map absente");
+        assert_eq!(map.titre(), "Mon.Monde");
+        assert!(map.actif());
+        assert_eq!(basculer(&map).unwrap(), monde);
+        assert!(monde.exists());
+        supprimer(&i, &map).unwrap();
+        assert!(!monde.exists());
         instances::supprimer(&i).unwrap();
     }
 
