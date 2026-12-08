@@ -1,0 +1,922 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Fenêtre de l'installateur universel (Mistly-Setup.exe), dans le style du launcher : sombre, sans
+// cadre. Trois diapositives : la langue, la version (Release, Bêta, Dev build, données par le site),
+// puis le dossier, les raccourcis et les conditions ; ensuite le téléchargement et Launch. Déjà
+// installé : la troisième diapositive propose de mettre à jour, réparer ou désinstaller.
+
+import "../../misty-app/assets/fonts/Silkscreen-Bold.ttf";
+import "../../misty-app/assets/fonts/Geist-Regular.ttf";
+import "../../misty-app/assets/fonts/Geist-Medium.ttf";
+import "../../misty-app/assets/fonts/Geist-SemiBold.ttf";
+import "../../misty-app/assets/fonts/GeistMono-Regular.ttf";
+
+global C {
+    out property <color> fond: #0A0B0E;
+    out property <color> surface: #121418;
+    out property <color> controle: #1A1C21;
+    out property <color> bord: #24262C;
+    out property <color> bord-fort: #33363D;
+    out property <color> encre: #ECEDEF;
+    out property <color> encre-forte: #F4F4F5;
+    out property <color> encre-2: #8A8E98;
+    out property <color> encre-3: #7C808A;
+    out property <color> actif: #F1F2F4;
+    out property <color> sur-actif: #0A0B0E;
+    out property <color> danger: #FF7A8A;
+}
+
+/// Nuage de Mistly (tracé, comme dans le launcher).
+component Nuage inherits Path {
+    in property <color> couleur: C.encre;
+    width: 22px;
+    height: 22px;
+    viewbox-width: 24;
+    viewbox-height: 24;
+    commands: "M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z";
+    stroke: root.couleur;
+    stroke-width: 1.8px;
+    fill: transparent;
+}
+
+/// Bouton rond de la barre du haut (réduire, fermer).
+component BoutonFenetre inherits Rectangle {
+    in property <string> trace;
+    callback clicked;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    background: zone.has-hover ? C.bord-fort : C.controle;
+    border-width: 1.5px;
+    border-color: C.bord-fort;
+    animate background { duration: 150ms; }
+    Path {
+        width: 12px;
+        height: 12px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.trace;
+        stroke: C.encre;
+        stroke-width: 1.6px;
+        fill: transparent;
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Bouton plein (blanc) ou discret.
+component Bouton inherits Rectangle {
+    in property <string> texte;
+    in property <bool> plein: true;
+    in property <bool> actif: true;
+    callback clicked;
+    height: 44px;
+    min-width: t.preferred-width + 44px;
+    border-radius: 22px;
+    background: !root.actif ? C.controle : root.plein ? (zone.has-hover ? #FFFFFF : C.actif) : (zone.has-hover ? C.bord-fort : C.controle);
+    border-width: root.plein && root.actif ? 0px : 1.5px;
+    border-color: C.bord-fort;
+    opacity: root.actif ? 1 : 0.55;
+    animate background, opacity { duration: 180ms; }
+    t := Text {
+        text: root.texte;
+        font-family: "Geist";
+        font-size: 14px;
+        font-weight: 500;
+        color: root.plein && root.actif ? C.sur-actif : C.encre;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    zone := TouchArea {
+        enabled: root.actif;
+        mouse-cursor: root.actif ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Lien souligné dans une phrase.
+component Lien inherits Text {
+    in property <string> adresse;
+    callback ouvrir(string);
+    font-family: "Geist";
+    font-size: 13px;
+    color: zone.has-hover ? C.encre-forte : C.encre;
+    vertical-alignment: center;
+    Rectangle {
+        y: parent.height - 3px;
+        height: 1px;
+        background: parent.color;
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.ouvrir(root.adresse); }
+    }
+}
+
+/// Case à cocher avec son texte.
+component Case inherits Rectangle {
+    in-out property <bool> coche;
+    in property <string> texte;
+    height: ligne.preferred-height;
+    // la zone cliquable couvre toute la ligne (case et texte) : dans le layout, elle n'aurait
+    // reçu qu'une cellule vide, et cliquer ne cochait rien
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.coche = !root.coche; }
+    }
+    ligne := HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 20px;
+                height: 20px;
+                border-radius: 6px;
+                background: root.coche ? C.actif : zone.has-hover ? C.controle.brighter(0.15) : C.controle;
+                border-width: 1.5px;
+                border-color: root.coche ? C.actif : C.bord-fort;
+                animate background { duration: 150ms; }
+                if root.coche: Path {
+                    // sans viewbox : la coche est étirée sur toute la taille donnée
+                    width: 11px;
+                    height: 8px;
+                    commands: "M0 4 L4 8 L11 0";
+                    stroke: C.sur-actif;
+                    stroke-width: 2px;
+                    fill: transparent;
+                }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.texte;
+            font-size: 13px;
+            color: C.encre-2;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+}
+
+export struct Langue {
+    code: string,
+    nom: string,
+}
+
+/// Une langue de la première étape.
+component PastilleLangue inherits Rectangle {
+    in property <Langue> langue;
+    in property <bool> choisie;
+    callback clicked;
+    height: 36px;
+    // largeurs égales : la place vient de l'étirement, pas du texte
+    min-width: 0px;
+    preferred-width: 1px;
+    horizontal-stretch: 1;
+    border-radius: 12px;
+    background: root.choisie ? C.actif : zone.has-hover ? C.bord : C.surface;
+    border-width: 1.5px;
+    border-color: root.choisie ? C.actif : C.bord;
+    animate background, border-color { duration: 150ms; }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            text: root.langue.nom;
+            font-size: 13px;
+            font-weight: 500;
+            color: root.choisie ? C.sur-actif : C.encre;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: root.langue.code.to-uppercase();
+            font-family: "Geist Mono";
+            font-size: 10.5px;
+            color: root.choisie ? C.sur-actif : C.encre-3;
+            vertical-alignment: center;
+        }
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Un canal de la deuxième étape (Release, Bêta, Dev build).
+component CarteCanal inherits Rectangle {
+    in property <string> nom;
+    in property <string> version;
+    in property <string> description;
+    in property <string> indisponible;
+    in property <bool> choisie;
+    callback clicked;
+    min-width: 0px;
+    preferred-width: 1px;
+    horizontal-stretch: 1;
+    border-radius: 16px;
+    background: root.choisie ? C.controle : zone.has-hover && root.version != "" ? C.controle : C.surface;
+    border-width: root.choisie ? 2px : 1.5px;
+    border-color: root.choisie ? C.actif : C.bord;
+    opacity: root.version != "" ? 1 : 0.5;
+    animate background, border-color { duration: 150ms; }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                text: root.nom;
+                font-size: 16px;
+                font-weight: 600;
+                color: C.encre-forte;
+            }
+            Rectangle {
+                width: 18px;
+                height: 18px;
+                border-radius: 9px;
+                border-width: 1.5px;
+                border-color: root.choisie ? C.actif : C.bord-fort;
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: root.choisie ? C.actif : transparent;
+                }
+            }
+        }
+        Text {
+            text: root.version != "" ? root.version : root.indisponible;
+            font-family: "Geist Mono";
+            font-size: 12px;
+            color: C.encre-2;
+            overflow: elide;
+        }
+        Text {
+            text: root.description;
+            font-size: 12.5px;
+            color: C.encre-3;
+            wrap: word-wrap;
+            vertical-stretch: 1;
+        }
+    }
+    zone := TouchArea {
+        enabled: root.version != "";
+        mouse-cursor: root.version != "" ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Barre de boutons du bas : un bouton discret à gauche (facultatif), le bouton principal à droite.
+component Navigation inherits HorizontalLayout {
+    in property <string> retour;
+    in property <string> suivant;
+    in property <bool> suivant-actif: true;
+    callback precedent();
+    callback continuer();
+    horizontal-stretch: 1;
+    spacing: 10px;
+    if root.retour != "": VerticalLayout {
+        alignment: center;
+        Bouton {
+            plein: false;
+            texte: root.retour;
+            clicked => { root.precedent(); }
+        }
+    }
+    Rectangle { horizontal-stretch: 1; }
+    if root.suivant != "": VerticalLayout {
+        alignment: center;
+        Bouton {
+            texte: root.suivant;
+            actif: root.suivant-actif;
+            clicked => { root.continuer(); }
+        }
+    }
+}
+
+export component FenetreSetup inherits Window {
+    title: "Mistly Launcher Installer";
+    icon: @image-url("../../misty-app/assets/icone.png");
+    width: 660px;
+    height: 470px;
+    no-frame: true;
+    background: C.fond;
+    default-font-family: "Geist";
+
+    // ── langue ──
+    in property <[Langue]> langues;
+    in-out property <string> langue: "en";
+    /// texte traduit : clé, langue (pour que l'affichage suive le changement de langue), {0}
+    pure callback t(string, string, string) -> string;
+    pure function tr(cle: string) -> string { return root.t(cle, root.langue, ""); }
+    pure function tr1(cle: string, arg: string) -> string { return root.t(cle, root.langue, arg); }
+
+    // ── canaux : 0 release · 1 bêta · 2 dev ──
+    /// version de chaque canal ("" : pas disponible)
+    in property <[string]> versions: ["", "", ""];
+    /// 0 recherche en cours · 1 versions reçues · 2 site injoignable
+    in property <int> canaux-etat;
+    in-out property <int> canal;
+    property <string> version-choisie: root.versions[root.canal];
+    /// comparaison de deux versions : 1 plus récente, 0 identique, -1 plus ancienne
+    pure callback comparer(string, string) -> int;
+    callback charger-canaux();
+
+    /// installation déjà présente sur ce PC, et sa version (vide : inconnue)
+    in property <bool> existante;
+    in property <string> version-installee;
+    /// ouvert par « Désinstaller » de Windows (--uninstall)
+    in property <bool> desinstallation-directe;
+    in-out property <string> dossier;
+    /// 7 langue · 8 version · 0 dossier et conditions · 1 travail en cours · 2 installé · 3 échec
+    /// · 4 déjà installé · 5 confirmer la désinstallation · 6 désinstallé
+    in-out property <int> etape: 7;
+    /// texte du travail en cours (clé de traduction, {0} : la version choisie)
+    in property <string> travail;
+    /// part téléchargée (0 à 1), -1 : pas de barre
+    in property <float> progression: -1;
+    in property <string> erreur;
+    in-out property <bool> accepte;
+    in-out property <bool> garder: true;
+    in-out property <bool> bureau: true;
+    in-out property <bool> menu: true;
+    callback parcourir();
+    callback installer();
+    callback desinstaller();
+    callback lancer();
+    callback ouvrir-lien(string);
+    callback deplacer();
+    callback reduire();
+    callback fermer();
+
+    // horloge de l'animation
+    property <duration> temps;
+    Timer {
+        interval: 50ms;
+        running: root.etape == 1;
+        triggered => { root.temps += 50ms; }
+    }
+
+    /// numéro de la diapositive (1 à 3) des étapes de choix, 0 ailleurs
+    property <int> diapo: root.etape == 7 ? 1 : root.etape == 8 ? 2 : (root.etape == 0 || root.etape == 4) ? 3 : 0;
+
+    Rectangle {
+        border-width: 1px;
+        border-color: C.bord;
+    }
+
+    VerticalLayout {
+        // ── barre du haut : se déplace en la tirant ──
+        Rectangle {
+            height: 56px;
+            TouchArea {
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                        root.deplacer();
+                    }
+                }
+            }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 14px;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 32px;
+                        height: 32px;
+                        border-radius: 10px;
+                        background: C.controle;
+                        border-width: 1.5px;
+                        border-color: C.bord-fort;
+                        Nuage { width: 18px; height: 18px; }
+                    }
+                }
+                Text {
+                    text: root.tr("Setup_Titre");
+                    font-size: 14px;
+                    font-weight: 500;
+                    color: C.encre;
+                    vertical-alignment: center;
+                }
+                Rectangle { horizontal-stretch: 1; }
+                // les trois diapositives
+                if root.diapo > 0: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: center;
+                    for n in 3: VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: n + 1 == root.diapo ? 22px : 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: n + 1 <= root.diapo ? C.actif : C.bord-fort;
+                            animate width, background { duration: 200ms; }
+                        }
+                    }
+                }
+                Rectangle { width: 6px; }
+                VerticalLayout {
+                    alignment: center;
+                    BoutonFenetre {
+                        trace: "M5 12h14";
+                        clicked => { root.reduire(); }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    BoutonFenetre {
+                        trace: "M6 6l12 12 M18 6L6 18";
+                        clicked => { root.fermer(); }
+                    }
+                }
+            }
+        }
+
+        // ── la page ──
+        VerticalLayout {
+            vertical-stretch: 1;
+            padding-left: 30px;
+            padding-right: 30px;
+            padding-top: 10px;
+            spacing: 12px;
+
+            // 1. la langue
+            if root.etape == 7: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.tr("Setup_Langue_Titre");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                }
+                Text {
+                    text: root.tr("Setup_Langue_Sous");
+                    font-size: 13px;
+                    color: C.encre-2;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 4px; }
+                for ligne in Math.ceil(root.langues.length / 3): HorizontalLayout {
+                    spacing: 8px;
+                    for colonne in 3: PastilleLangue {
+                        property <int> i: ligne * 3 + colonne;
+                        opacity: self.i < root.langues.length ? 1 : 0;
+                        langue: root.langues[self.i];
+                        choisie: self.i < root.langues.length && root.langues[self.i].code == root.langue;
+                        clicked => {
+                            if (self.i < root.langues.length) {
+                                root.langue = root.langues[self.i].code;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. la version : Release, Bêta ou Dev build
+            if root.etape == 8: VerticalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.tr("Setup_Canal_Titre");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                }
+                Text {
+                    text: root.canaux-etat == 0 ? root.tr("Setup_Canal_Chargement")
+                        : root.canaux-etat == 2 ? root.tr("Setup_Canal_Erreur")
+                        : root.tr("Setup_Canal_Sous");
+                    font-size: 13px;
+                    color: root.canaux-etat == 2 ? C.danger : C.encre-2;
+                    wrap: word-wrap;
+                }
+                Rectangle { height: 6px; }
+                HorizontalLayout {
+                    spacing: 10px;
+                    height: 170px;
+                    CarteCanal {
+                        nom: root.tr("Setup_Canal_Release");
+                        version: root.versions[0];
+                        description: root.tr("Setup_Canal_Release_Desc");
+                        indisponible: root.canaux-etat == 0 ? "…" : root.tr("Setup_Indisponible");
+                        choisie: root.canal == 0 && root.versions[0] != "";
+                        clicked => { root.canal = 0; }
+                    }
+                    CarteCanal {
+                        nom: root.tr("Setup_Canal_Beta");
+                        version: root.versions[1];
+                        description: root.tr("Setup_Canal_Beta_Desc");
+                        indisponible: root.canaux-etat == 0 ? "…" : root.tr("Setup_Indisponible");
+                        choisie: root.canal == 1 && root.versions[1] != "";
+                        clicked => { root.canal = 1; }
+                    }
+                    CarteCanal {
+                        nom: root.tr("Setup_Canal_Dev");
+                        version: root.versions[2];
+                        description: root.tr("Setup_Canal_Dev_Desc");
+                        indisponible: root.canaux-etat == 0 ? "…" : root.tr("Setup_Indisponible");
+                        choisie: root.canal == 2 && root.versions[2] != "";
+                        clicked => { root.canal = 2; }
+                    }
+                }
+            }
+
+            // 3. le dossier d'installation et les raccourcis
+            if root.etape == 0: VerticalLayout {
+                spacing: 10px;
+                Text {
+                    text: root.tr("Setup_Dossier_Titre");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                }
+                Text {
+                    text: root.tr("Setup_Dossier");
+                    font-size: 13.5px;
+                    font-weight: 500;
+                    color: C.encre-2;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 44px;
+                        border-radius: 14px;
+                        background: C.surface;
+                        border-width: 1.5px;
+                        border-color: champ.has-focus ? C.bord-fort : C.bord;
+                        champ := TextInput {
+                            x: 14px;
+                            width: parent.width - 28px;
+                            height: parent.height;
+                            text <=> root.dossier;
+                            font-family: "Geist Mono";
+                            font-size: 12.5px;
+                            color: C.encre-2;
+                            vertical-alignment: center;
+                            single-line: true;
+                        }
+                    }
+                    Bouton {
+                        plein: false;
+                        texte: root.tr("Setup_Parcourir");
+                        clicked => { root.parcourir(); }
+                    }
+                }
+                Rectangle { height: 2px; }
+                Case {
+                    texte: root.tr("Setup_Bureau");
+                    coche <=> root.bureau;
+                }
+                Case {
+                    texte: root.tr("Setup_Menu");
+                    coche <=> root.menu;
+                }
+                Text {
+                    text: root.tr("Setup_Barre_Note");
+                    font-size: 12px;
+                    color: C.encre-3;
+                    wrap: word-wrap;
+                }
+            }
+
+            // déjà installé : mettre à jour / réparer, ou désinstaller
+            if root.etape == 4 || root.etape == 5: VerticalLayout {
+                spacing: 12px;
+                Text {
+                    text: root.etape == 5 ? root.tr("Setup_Desinstaller_Titre") : root.tr("Setup_Deja_Titre");
+                    font-size: 22px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                }
+                Text {
+                    text: root.etape == 5 ? root.tr1("Setup_Desinstaller_Sous", root.version-installee)
+                        : root.tr1("Setup_Deja_Sous", root.version-installee != "" ? root.version-installee : root.tr("Setup_Version_Inconnue"));
+                    font-size: 13.5px;
+                    color: C.encre-2;
+                    wrap: word-wrap;
+                }
+                Rectangle {
+                    height: 44px;
+                    border-radius: 14px;
+                    background: C.surface;
+                    border-width: 1.5px;
+                    border-color: C.bord;
+                    Text {
+                        x: 14px;
+                        width: parent.width - 28px;
+                        text: root.dossier;
+                        font-family: "Geist Mono";
+                        font-size: 12.5px;
+                        color: C.encre-3;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                if root.etape == 4: Case {
+                    texte: root.tr("Setup_Bureau");
+                    coche <=> root.bureau;
+                }
+                if root.etape == 4: Case {
+                    texte: root.tr("Setup_Menu");
+                    coche <=> root.menu;
+                }
+                if root.etape == 5: Case {
+                    texte: root.tr("Setup_Garder");
+                    coche <=> root.garder;
+                }
+            }
+
+            // en cours, ou terminé
+            if root.etape == 1 || root.etape == 2 || root.etape == 6: VerticalLayout {
+                alignment: center;
+                vertical-stretch: 1;
+                spacing: 16px;
+                HorizontalLayout {
+                    alignment: center;
+                    Text {
+                        text: "MISTLY";
+                        font-family: "Silkscreen";
+                        font-weight: 700;
+                        font-size: 34px;
+                        letter-spacing: 3px;
+                        color: C.encre-forte;
+                    }
+                }
+                // 16 blocs : ils se remplissent avec le téléchargement, défilent pendant le reste
+                // du travail, tous pleins à la fin
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 5px;
+                    for n in 16: Rectangle {
+                        property <int> tete: Math.mod(Math.floor(root.temps / 60ms), 22);
+                        width: 18px;
+                        height: 18px;
+                        border-radius: 2px;
+                        background: root.etape != 1 ? C.actif
+                            : root.progression >= 0 ? (n < Math.round(root.progression * 16) ? C.actif : C.controle)
+                            : (n <= self.tete && n > self.tete - 6) ? C.actif
+                            : (n == self.tete - 6) ? C.encre-3 : C.controle;
+                    }
+                }
+                Text {
+                    text: root.etape == 1 ? root.tr1(root.travail, root.version-choisie)
+                            + (root.progression >= 0 ? "   " + Math.round(root.progression * 100) + " %" : "")
+                        : root.etape == 2 ? root.tr1("Setup_Installe", root.version-choisie)
+                        : root.tr("Setup_Desinstalle");
+                    font-size: 14px;
+                    color: C.encre;
+                    horizontal-alignment: center;
+                }
+            }
+
+            if root.etape == 3: VerticalLayout {
+                alignment: center;
+                vertical-stretch: 1;
+                spacing: 10px;
+                Text {
+                    text: root.tr("Setup_Erreur_Titre");
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: C.encre-forte;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.erreur;
+                    font-size: 13px;
+                    color: C.danger;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+        }
+
+        // ── en bas : les conditions et les boutons ──
+        Rectangle {
+            height: 1px;
+            x: 30px;
+            width: parent.width - 60px;
+            background: C.bord;
+        }
+        HorizontalLayout {
+            height: 86px;
+            padding-left: 30px;
+            padding-right: 30px;
+            spacing: 12px;
+
+            if root.etape == 7: Navigation {
+                suivant: root.tr("Setup_Suivant");
+                continuer => {
+                    root.etape = 8;
+                    if (root.canaux-etat != 1) {
+                        root.charger-canaux();
+                    }
+                }
+            }
+
+            if root.etape == 8: Navigation {
+                retour: root.tr("Setup_Retour");
+                suivant: root.canaux-etat == 2 ? root.tr("Setup_Reessayer") : root.tr("Setup_Suivant");
+                suivant-actif: root.canaux-etat == 2 || root.version-choisie != "";
+                precedent => { root.etape = 7; }
+                continuer => {
+                    if (root.canaux-etat == 2) {
+                        root.charger-canaux();
+                    } else {
+                        root.etape = root.existante ? 4 : 0;
+                    }
+                }
+            }
+
+            if root.etape == 0: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 12px;
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        plein: false;
+                        texte: root.tr("Setup_Retour");
+                        clicked => { root.etape = 8; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Rectangle {
+                        width: 22px;
+                        height: 22px;
+                        border-radius: 6px;
+                        background: root.accepte ? C.actif : C.controle;
+                        border-width: 1.5px;
+                        border-color: root.accepte ? C.actif : C.bord-fort;
+                        animate background { duration: 150ms; }
+                        if root.accepte: Path {
+                            width: 11px;
+                            height: 8px;
+                            commands: "M0 4 L4 8 L11 0";
+                            stroke: C.sur-actif;
+                            stroke-width: 2px;
+                            fill: transparent;
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.accepte = !root.accepte; }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 3px;
+                    Text {
+                        text: root.tr("Setup_Accepte");
+                        font-size: 12.5px;
+                        color: C.encre-2;
+                        wrap: word-wrap;
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.accepte = !root.accepte; }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        Lien { text: root.tr("Setup_Lien_Conditions"); font-size: 12.5px; adresse: "https://mistly.cc/terms"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                        Lien { text: root.tr("Setup_Lien_Confidentialite"); font-size: 12.5px; adresse: "https://mistly.cc/privacy"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                        Lien { text: root.tr("Setup_Lien_Licence"); font-size: 12.5px; adresse: "https://mistly.cc/license"; ouvrir(a) => { root.ouvrir-lien(a); } }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        texte: root.tr("Setup_Installer");
+                        actif: root.accepte && root.dossier != "" && root.version-choisie != "";
+                        clicked => { root.installer(); }
+                    }
+                }
+            }
+
+            if root.etape == 4: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        plein: false;
+                        texte: root.tr("Setup_Retour");
+                        clicked => { root.etape = 8; }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        plein: false;
+                        texte: root.tr("Setup_Desinstaller");
+                        clicked => { root.etape = 5; }
+                    }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        property <int> ordre: root.version-installee == "" ? 1 : root.comparer(root.version-choisie, root.version-installee);
+                        texte: self.ordre > 0 ? root.tr1("Setup_Mettre_A_Jour", root.version-choisie)
+                            : self.ordre == 0 ? root.tr("Setup_Reparer")
+                            : root.tr1("Setup_Installer_Version", root.version-choisie);
+                        actif: root.version-choisie != "";
+                        clicked => { root.installer(); }
+                    }
+                }
+            }
+
+            if root.etape == 5: Navigation {
+                retour: root.tr("Setup_Annuler");
+                suivant: root.tr("Setup_Desinstaller");
+                precedent => {
+                    if (root.desinstallation-directe) {
+                        root.fermer();
+                    } else {
+                        root.etape = 4;
+                    }
+                }
+                continuer => { root.desinstaller(); }
+            }
+
+            if root.etape == 1: Text {
+                horizontal-stretch: 1;
+                text: root.tr("Setup_Patience");
+                font-size: 13px;
+                color: C.encre-3;
+                vertical-alignment: center;
+            }
+
+            if root.etape == 2: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.menu && root.bureau ? root.tr("Setup_Fin_Menu_Bureau")
+                        : root.menu ? root.tr("Setup_Fin_Menu")
+                        : root.bureau ? root.tr("Setup_Fin_Bureau")
+                        : root.tr("Setup_Fin_Aucun");
+                    font-size: 13px;
+                    color: C.encre-3;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        texte: root.tr("Setup_Lancer");
+                        clicked => { root.lancer(); }
+                    }
+                }
+            }
+
+            if root.etape == 6: HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.garder ? root.tr("Setup_Donnees_Gardees") : root.tr("Setup_Donnees_Supprimees");
+                    font-size: 13px;
+                    color: C.encre-3;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Bouton {
+                        texte: root.tr("Setup_Fermer");
+                        clicked => { root.fermer(); }
+                    }
+                }
+            }
+
+            if root.etape == 3: Navigation {
+                retour: root.desinstallation-directe ? "" : root.tr("Setup_Retour");
+                suivant: root.tr("Setup_Fermer");
+                precedent => { root.etape = 8; }
+                continuer => { root.fermer(); }
+            }
+        }
+    }
+}
