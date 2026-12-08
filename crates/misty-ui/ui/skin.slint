@@ -410,7 +410,9 @@ component Scene3D inherits Rectangle {
         y: root.centre-y - self.height / 2;
         source: SkinState.live;
         image-fit: contain;
-        image-rendering: pixelated;
+        // lissé : le rendu est déjà assez fin pour garder les pixels du skin nets, et les bords
+        // agrandis par le zoom ne font plus d'escaliers
+        image-rendering: smooth;
     }
     if !SkinState.live-ready && SkinState.has-figure: Image {
         width: root.cote * 0.7;

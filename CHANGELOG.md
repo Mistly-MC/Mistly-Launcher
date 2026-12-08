@@ -26,6 +26,10 @@
 - Friends: the Friends / Requests switch slides smoothly, like the edition selector
 - Profiles: a Maps filter lists the profile's worlds (saves), which you can delete from there
 - Mistly network: when the game and the launcher (or two PCs) connected with the same account, each connection logged the other one out, so you could appear offline in the launcher while being online in game; both now stay connected
+- Top bar: the Friends icon shows a red badge with your unread messages and received friend requests (even with message notifications turned off)
+- Choose a version: Releases, Snapshots, Betas and Alphas are a sliding switch (one type at a time), like Friends / Requests
+- Wardrobe: the 3D character is drawn at a higher resolution and smoothed, so its edges no longer look pixelated when zoomed in
+- Installer: the "Create a desktop shortcut" and "Add to the Start menu" boxes can be ticked and unticked again (clicking them did nothing), and their check mark is drawn properly
 
 ## 0.5.2-beta.1
 ### Launcher

@@ -17,7 +17,7 @@
 // Toute la barre sert aussi à déplacer la fenêtre (double-clic : agrandir).
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { HomeState, AppState, SettingsState } from "state.slint";
+import { HomeState, AppState, SettingsState, FriendsState } from "state.slint";
 import { SkinState } from "skin.slint";
 import { Icon, Thumb, IconeNuit, BoutonRond } from "widgets.slint";
 
@@ -467,6 +467,8 @@ export component BarreHaut inherits Rectangle {
                     taille: 44px;
                     icone: "amis";
                     tooltip: Tr.t("Onglet_Amis");
+                    // messages non lus et demandes d'ami reçues
+                    badge: FriendsState.unread-total + FriendsState.incoming-count;
                     actif: AppState.nav == 8 && !SettingsState.open;
                     clicked => { AppState.nav-clicked(8); }
                 }

@@ -127,43 +127,47 @@ component Lien inherits Text {
 }
 
 /// Case à cocher avec son texte.
-component Case inherits HorizontalLayout {
+component Case inherits Rectangle {
     in-out property <bool> coche;
     in property <string> texte;
-    spacing: 10px;
-    VerticalLayout {
-        alignment: center;
-        Rectangle {
-            width: 20px;
-            height: 20px;
-            border-radius: 6px;
-            background: root.coche ? C.actif : C.controle;
-            border-width: 1.5px;
-            border-color: root.coche ? C.actif : C.bord-fort;
-            animate background { duration: 150ms; }
-            if root.coche: Path {
-                width: 11px;
-                height: 11px;
-                viewbox-width: 24;
-                viewbox-height: 24;
-                commands: "M5 12l5 5 9-10";
-                stroke: C.sur-actif;
-                stroke-width: 3px;
-                fill: transparent;
-            }
-        }
-    }
-    Text {
-        horizontal-stretch: 1;
-        text: root.texte;
-        font-size: 13px;
-        color: C.encre-2;
-        vertical-alignment: center;
-        wrap: word-wrap;
-    }
-    TouchArea {
+    height: ligne.preferred-height;
+    // la zone cliquable couvre toute la ligne (case et texte) : dans le layout, elle n'aurait
+    // reçu qu'une cellule vide, et cliquer ne cochait rien
+    zone := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.coche = !root.coche; }
+    }
+    ligne := HorizontalLayout {
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 20px;
+                height: 20px;
+                border-radius: 6px;
+                background: root.coche ? C.actif : zone.has-hover ? C.controle.brighter(0.15) : C.controle;
+                border-width: 1.5px;
+                border-color: root.coche ? C.actif : C.bord-fort;
+                animate background { duration: 150ms; }
+                if root.coche: Path {
+                    // sans viewbox : la coche est étirée sur toute la taille donnée
+                    width: 11px;
+                    height: 8px;
+                    commands: "M0 4 L4 8 L11 0";
+                    stroke: C.sur-actif;
+                    stroke-width: 2px;
+                    fill: transparent;
+                }
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.texte;
+            font-size: 13px;
+            color: C.encre-2;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
     }
 }
 
@@ -765,13 +769,11 @@ export component FenetreSetup inherits Window {
                         border-color: root.accepte ? C.actif : C.bord-fort;
                         animate background { duration: 150ms; }
                         if root.accepte: Path {
-                            width: 12px;
-                            height: 12px;
-                            viewbox-width: 24;
-                            viewbox-height: 24;
-                            commands: "M5 12l5 5 9-10";
+                            width: 11px;
+                            height: 8px;
+                            commands: "M0 4 L4 8 L11 0";
                             stroke: C.sur-actif;
-                            stroke-width: 3px;
+                            stroke-width: 2px;
                             fill: transparent;
                         }
                         TouchArea {
