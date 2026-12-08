@@ -571,7 +571,8 @@ pub async fn demarrer(app: Rc<App>) {
 
     // après une mise à jour : quoi de neuf (pas par-dessus le parcours du premier lancement)
     if let Some(avant) = precedente {
-        if !app.ui.global::<BienvenueState>().get_visible() {
+        if !app.ui.global::<BienvenueState>().get_visible() && reglages::lire().nouveautes_demarrage
+        {
             nouveautes::afficher(&app, avant.as_deref());
         }
     }

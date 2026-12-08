@@ -66,7 +66,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 28] = [
+const REGLAGES: [(&str, i32); 29] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -81,6 +81,7 @@ const REGLAGES: [(&str, i32); 28] = [
     ("Param_Partage", 5),
     ("Param_Discord", 9),
     ("Param_Console", 5),
+    ("Param_PatchNotes", 5),
     ("Param_Telemetrie", 9),
     ("Param_NotifMessages", 9),
     ("Param_ConfirmationsLecture", 9),
@@ -386,6 +387,9 @@ pub fn installer(app: &Rc<App>) {
         discord::reappliquer();
     });
     st.on_console_auto_toggled(|actif| reglages::modifier(|r| r.console = actif));
+    st.on_patch_notes_startup_toggled(|actif| {
+        reglages::modifier(|r| r.nouveautes_demarrage = actif)
+    });
     st.on_background_toggled(|actif| reglages::modifier(|r| r.arriere_plan = actif));
     st.on_message_notifications_toggled(|actif| reglages::modifier(|r| r.notif_messages = actif));
     st.on_read_receipts_toggled(|actif| reglages::modifier(|r| r.confirmations_lecture = actif));
@@ -734,6 +738,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_seasonal(reglages::lire().saison);
     st.set_gpu(reglages::lire().acceleration_gpu);
     st.set_console_auto(reglages::lire().console);
+    st.set_patch_notes_startup(reglages::lire().nouveautes_demarrage);
     st.set_background_available(cfg!(windows));
     st.set_background(reglages::lire().arriere_plan);
     st.set_message_notifications(reglages::lire().notif_messages);

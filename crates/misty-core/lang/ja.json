@@ -592,6 +592,8 @@
   "Param_Telemetrie_Texte": "バグ修正に役立ちます：Mistly のバージョン、Windows、RAM、起動したゲーム、ログの最後の行を含むクラッシュ。アカウント、パスワード、メールは送信しません。",
   "Param_NotifMessages": "メッセージ通知",
   "Param_NotifMessages_Texte": "Mistly がバックグラウンドで動いていても、フレンドからメッセージが届くと通知します。",
+  "Param_PatchNotes": "起動時にパッチノートを表示",
+  "Param_PatchNotes_Texte": "アップデート後に Mistly を起動したとき、新機能を表示します。上部バーからいつでも見られます。",
   "Param_ConfirmationsLecture": "既読表示",
   "Param_ConfirmationsLecture_Texte": "フレンドのメッセージを読むと、相手に青いチェックが2つ表示されます。オフにすると、相手の既読も表示されません。",
   "Param_JournalMisty": "Mistly のログ",

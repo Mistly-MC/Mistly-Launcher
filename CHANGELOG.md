@@ -1,4 +1,10 @@
 # Changelog
+## 0.5.2
+### Launcher
+- Settings → Behavior: a "Patch notes at startup" switch turns off the "What's new" window shown after an update (the patch notes stay in the top bar)
+- Wardrobe: clicking Capes, Wings, Hats, Tags or Emotes turns the camera to that part of the character, like clicking on the character; All goes back to the front view
+- Servers: Mistly SMP (play.mistly.cc), the official Mistly server, is in the Mistly recommended list
+
 ## 0.5.2-beta.2
 ### Launcher
 - Share a profile with a code: Export → Share code gives an 8-character code (copied for you) that works for 24 hours. A friend types it in Profiles → Import modpack → With a share code and gets the same Minecraft version, loader and mods. Only the list is sent to Mistly, never the mods: a personal mod that is not on Modrinth or CurseForge is listed as not available

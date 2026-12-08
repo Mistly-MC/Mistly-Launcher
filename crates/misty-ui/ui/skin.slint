@@ -968,7 +968,17 @@ export component SkinPanel inherits Rectangle {
                 for t[k] in [Tr.t("Cos_Tout"), Tr.t("Cos_Capes"), Tr.t("Cos_Ailes"), Tr.t("Cos_Chapeaux"), Tr.t("Cos_Tags"), Tr.t("Cos_Emotes")]: OngletCos {
                     text: t;
                     actif: root.onglet == k;
-                    clicked => { root.onglet = k; }
+                    // la caméra se tourne vers la zone, comme un clic sur le personnage
+                    clicked => {
+                        root.onglet = k;
+                        if (k == 0) {
+                            SkinState.view-reset += 1;
+                        } else {
+                            SkinState.category = k == 1 ? 0 : k == 2 ? 1 : k == 3 ? 2 : k == 4 ? 7 : 6;
+                            SkinState.focus = true;
+                            SkinState.focus-count += 1;
+                        }
+                    }
                 }
                 Rectangle { horizontal-stretch: 1; }
                 for m[k] in [Tr.t("Skin_Classique_Court"), Tr.t("Skin_Fin_Court")]: OngletCos {

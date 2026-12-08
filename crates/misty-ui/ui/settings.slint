@@ -1270,6 +1270,12 @@ export component SettingsModal inherits Rectangle {
                                 checked <=> SettingsState.console-auto;
                                 toggled(v) => { SettingsState.console-auto-toggled(v); }
                             }
+                            LigneInterrupteur {
+                                titre: Tr.t("Param_PatchNotes");
+                                texte: Tr.t("Param_PatchNotes_Texte");
+                                checked <=> SettingsState.patch-notes-startup;
+                                toggled(v) => { SettingsState.patch-notes-startup-toggled(v); }
+                            }
                             if SettingsState.background-available: LigneInterrupteur {
                                 titre: Tr.t("Param_ArrierePlan");
                                 texte: Tr.t("Param_ArrierePlan_Texte");

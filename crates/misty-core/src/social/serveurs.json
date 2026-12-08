@@ -13,6 +13,17 @@
       "coming_soon": true
     },
     {
+      "name": "Mistly SMP",
+      "address": "play.mistly.cc",
+      "category": "recommended",
+      "tags": [
+        "SMP",
+        "Survival"
+      ],
+      "language": "FR",
+      "description": "The official Mistly survival server: build, explore and play with the community."
+    },
+    {
       "name": "BoatLabs",
       "address": "mc.boatlabs.net",
       "category": "recommended",

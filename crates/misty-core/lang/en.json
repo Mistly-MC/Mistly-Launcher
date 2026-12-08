@@ -612,6 +612,8 @@
   "Param_Telemetrie_Texte": "Helps fix bugs: Mistly version, Windows, RAM, games started and crashes with their last log lines. Never your account, password or email.",
   "Param_NotifMessages": "Message notifications",
   "Param_NotifMessages_Texte": "A notification when a friend writes to you, even when Mistly is in the background.",
+  "Param_PatchNotes": "Patch notes at startup",
+  "Param_PatchNotes_Texte": "Show what's new when Mistly starts after an update. They stay available from the top bar.",
   "Param_ConfirmationsLecture": "Read receipts",
   "Param_ConfirmationsLecture_Texte": "Your friends see two blue checks when you have read their messages. Turned off, you don't see theirs either.",
   "Param_JournalMisty": "Mistly log",

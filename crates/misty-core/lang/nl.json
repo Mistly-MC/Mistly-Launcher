@@ -592,6 +592,8 @@
   "Param_Telemetrie_Texte": "Helpt bugs op te lossen: Mistly-versie, Windows, RAM, gestarte spellen en crashes met hun laatste logregels. Nooit je account, wachtwoord of e-mail.",
   "Param_NotifMessages": "Meldingen van berichten",
   "Param_NotifMessages_Texte": "Een melding wanneer een vriend je schrijft, ook als Mistly op de achtergrond draait.",
+  "Param_PatchNotes": "Patchnotes bij het opstarten",
+  "Param_PatchNotes_Texte": "Toont wat er nieuw is wanneer Mistly na een update start. Ze blijven bereikbaar via de bovenste balk.",
   "Param_ConfirmationsLecture": "Leesbevestigingen",
   "Param_ConfirmationsLecture_Texte": "Je vrienden zien twee blauwe vinkjes als je hun berichten hebt gelezen. Uitgeschakeld zie je die van hen ook niet.",
   "Param_JournalMisty": "Mistly-log",

@@ -592,6 +592,8 @@
   "Param_Telemetrie_Texte": "버그 수정에 도움이 됩니다: Mistly 버전, Windows, RAM, 시작한 게임, 마지막 로그 줄이 포함된 충돌. 계정, 비밀번호, 이메일은 절대 보내지 않습니다.",
   "Param_NotifMessages": "메시지 알림",
   "Param_NotifMessages_Texte": "Mistly가 백그라운드에 있어도 친구가 메시지를 보내면 알림을 받습니다.",
+  "Param_PatchNotes": "시작 시 패치 노트",
+  "Param_PatchNotes_Texte": "업데이트 후 Mistly가 시작될 때 새로운 내용을 보여줍니다. 상단 바에서 언제든 볼 수 있습니다.",
   "Param_ConfirmationsLecture": "읽음 확인",
   "Param_ConfirmationsLecture_Texte": "친구의 메시지를 읽으면 친구에게 파란 체크 두 개가 표시됩니다. 끄면 친구의 읽음 확인도 볼 수 없습니다.",
   "Param_JournalMisty": "Mistly 로그",
