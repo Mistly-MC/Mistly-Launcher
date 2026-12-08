@@ -4,7 +4,10 @@
 #   crates/misty-app   l'application : main.rs, fenêtres, code des pages ; produit Misty.exe
 [workspace]
 resolver = "2"
-members = ["crates/misty-core", "crates/misty-ui", "crates/misty-app", "crates/misty-setup"]
+members = ["crates/misty-core", "crates/misty-ui", "crates/misty-app"]
+# L'installateur Windows (Mistly-Setup.exe) est son propre projet, dans le sous-module
+# mistly-installer (repo Mistly-MC/Mistly-Installer) : installer/build.ps1 le compile à part
+exclude = ["mistly-installer"]
 default-members = ["crates/misty-app", "crates/misty-core"]
 
 [workspace.package]
@@ -69,8 +72,6 @@ base64 = "0.23"
 # Windows
 winreg = "0.56"
 mslnk = "0.1"
-# Installateur (crates/misty-setup) : le launcher compressé dans l'exe
-zstd = { version = "0.14", default-features = false }
 windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging"] }
 # Musique en jeu : morceau lu par les contrôles multimédia de Windows (media/musique.rs)
 # + raccourcis et barre des tâches (systeme/lanceur.rs)
@@ -115,7 +116,3 @@ strip = true
 # que décrire les pages (le rendu, dans Slint, garde le niveau 3). Exe plus petit, même fluidité.
 [profile.release.package.misty-ui]
 opt-level = "s"
-
-# L'installateur : le plus petit possible (une fenêtre et une décompression)
-[profile.release.package.misty-setup]
-opt-level = "z"
