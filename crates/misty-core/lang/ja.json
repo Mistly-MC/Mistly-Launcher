@@ -1137,5 +1137,16 @@
   "ArrierePlan_Amis": "フレンド",
   "ArrierePlan_Console": "ゲームコンソール",
   "ArrierePlan_Parametres": "設定",
-  "ArrierePlan_Notes": "パッチノート"
+  "ArrierePlan_Notes": "パッチノート",
+
+  "Recap_Titre": "Mistly の新機能",
+  "Recap_Texte": "Mistly が更新されました。変更点は次のとおりです。",
+  "Recap_Depuis": "以前",
+  "Recap_Changements": "件の変更",
+  "Recap_ToutesNotes": "すべてのパッチノート",
+  "Recap_Continuer": "はじめる",
+  "Charg_Etape_Fichiers": "ファイルを確認中…",
+  "Charg_Etape_Comptes": "アカウントとプロファイルを読み込み中…",
+  "Charg_Etape_Versions": "Minecraft のバージョンを読み込み中…",
+  "Charg_Etape_Fin": "まもなく完了…"
 }

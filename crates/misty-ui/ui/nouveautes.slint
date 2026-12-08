@@ -1,0 +1,213 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Récapitulatif après une mise à jour : « Quoi de neuf dans Mistly 0.5.2 », les notes des versions
+// installées depuis la dernière fois, puis « Toutes les notes » ou « C'est parti ».
+
+import { Theme, Tr, Assets } from "theme.slint";
+import { RecapState } from "state.slint";
+import { MButton } from "widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+
+/// Pastille de texte (version, nombre de changements).
+component Puce inherits Rectangle {
+    in property <string> text;
+    in property <bool> fort;
+    height: 26px;
+    width: t.preferred-width + 22px;
+    border-radius: 13px;
+    background: root.fort ? Theme.active : Theme.control;
+    border-width: root.fort ? 0px : 1.5px;
+    border-color: Theme.border-strong;
+    t := Text {
+        text: root.text;
+        font-family: Theme.mono-font;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: root.fort ? Theme.on-active : Theme.ink-2;
+        vertical-alignment: center;
+    }
+}
+
+export component Nouveautes inherits Rectangle {
+    background: Theme.scrim;
+    opacity: 0;
+    animate opacity { duration: 240ms; easing: ease-out; }
+    init => {
+        self.opacity = 1;
+        clavier.focus();
+    }
+    TouchArea { }
+    clavier := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Return) {
+                RecapState.visible = false;
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Rectangle {
+        width: min(640px, root.width - 80px);
+        height: min(600px, root.height - 80px);
+        border-radius: 28px;
+        background: Theme.surface;
+        border-width: 1.5px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #00000099;
+        clip: true;
+        transform-scale: 0.95;
+        animate transform-scale { duration: 420ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        init => { self.transform-scale = 1; }
+
+        VerticalLayout {
+            padding: 30px;
+            spacing: 18px;
+
+            // le nuage, le titre et la phrase
+            HorizontalLayout {
+                spacing: 16px;
+                Rectangle {
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 18px;
+                    background: Theme.control;
+                    border-width: 1.5px;
+                    border-color: Theme.border-strong;
+                    Image {
+                        width: 30px;
+                        height: 30px;
+                        source: Assets.logo;
+                        colorize: Theme.ink;
+                        image-fit: contain;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: Tr.t("Recap_Titre");
+                        font-family: Theme.sans-font;
+                        font-size: 23px;
+                        font-weight: 600;
+                        letter-spacing: -0.5px;
+                        color: Theme.ink-strong;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: Tr.t("Recap_Texte");
+                        font-family: Theme.sans-font;
+                        font-size: 13.5px;
+                        color: Theme.ink-3;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            // v0.5.2 · depuis 0.5.1 · 12 changements
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                Puce {
+                    text: "v" + RecapState.version;
+                    fort: true;
+                }
+                if RecapState.previous != "": Puce {
+                    text: Tr.t("Recap_Depuis") + " " + RecapState.previous;
+                }
+                Puce {
+                    text: RecapState.count + " " + Tr.t("Recap_Changements");
+                }
+            }
+
+            // les notes
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: 20px;
+                background: Theme.surface-2;
+                border-width: 1.5px;
+                border-color: Theme.border;
+                clip: true;
+                ScrollView {
+                    x: 6px;
+                    y: 6px;
+                    width: parent.width - 12px;
+                    height: parent.height - 12px;
+                    content-height: notes.preferred-height;
+                    notes := VerticalLayout {
+                        width: parent.visible-width;
+                        padding: 16px;
+                        padding-right: 22px;
+                        spacing: 0px;
+                        alignment: start;
+                        for ligne[i] in RecapState.lines: VerticalLayout {
+                            if RecapState.kinds[i] == -1: Text {
+                                text: ligne;
+                                font-family: Theme.mono-font;
+                                font-size: 11px;
+                                font-weight: 600;
+                                letter-spacing: 1px;
+                                color: Theme.ink-3;
+                                wrap: word-wrap;
+                            }
+                            if RecapState.kinds[i] == -1: Rectangle { height: i + 1 < RecapState.lines.length ? 6px : 0px; }
+                            if RecapState.kinds[i] != -1: HorizontalLayout {
+                                padding-top: 7px;
+                                padding-bottom: i + 1 < RecapState.lines.length && RecapState.kinds[i + 1] == -1 ? 18px : 7px;
+                                spacing: 12px;
+                                VerticalLayout {
+                                    padding-top: 6px;
+                                    alignment: start;
+                                    Rectangle {
+                                        width: 7px;
+                                        height: 7px;
+                                        border-radius: 2px;
+                                        background: RecapState.kinds[i] == 2 ? Theme.online : RecapState.kinds[i] == 1 ? Theme.active : Theme.ink-4;
+                                    }
+                                }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: ligne;
+                                    font-family: Theme.sans-font;
+                                    font-size: 14px;
+                                    color: Theme.ink;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                alignment: end;
+                MButton {
+                    text: Tr.t("Recap_ToutesNotes");
+                    clicked => {
+                        RecapState.visible = false;
+                        RecapState.open-notes();
+                    }
+                }
+                MButton {
+                    kind: 1;
+                    text: Tr.t("Recap_Continuer");
+                    clicked => { RecapState.visible = false; }
+                }
+            }
+        }
+    }
+}

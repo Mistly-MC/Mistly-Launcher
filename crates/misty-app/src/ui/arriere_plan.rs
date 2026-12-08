@@ -278,7 +278,7 @@ mod zone {
                 }
                 // les textes (compte, partie, messages non lus) toutes les 2 secondes environ
                 tours += 1;
-                if tours % 13 == 0 {
+                if tours.is_multiple_of(13) {
                     maj(&app);
                 }
             },

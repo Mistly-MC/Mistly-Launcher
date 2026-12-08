@@ -215,6 +215,30 @@ fn majuscule(texte: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Notes du CHANGELOG.md intégré pour les versions après `avant` (exclue) jusqu'à celle qui tourne,
+/// de la plus récente à la plus ancienne : (version, lignes, genres). Sans section qui convienne
+/// (build de dev, version inconnue) : la première section, celle de la version en cours.
+pub fn notes_depuis(avant: Option<&str>) -> Vec<(String, Vec<String>, Vec<i32>)> {
+    let toutes = integre();
+    let choisies: Vec<(String, Vec<String>, Vec<i32>)> = toutes
+        .iter()
+        .filter(|s| !update::est_plus_recente(&s.titre, app_info::VERSION))
+        .filter(|s| match avant {
+            Some(a) => update::est_plus_recente(&s.titre, a),
+            None => s.titre == app_info::VERSION,
+        })
+        .map(|s| (s.titre.clone(), s.lignes.clone(), s.genres.clone()))
+        .collect();
+    if !choisies.is_empty() {
+        return choisies;
+    }
+    toutes
+        .into_iter()
+        .take(1)
+        .map(|s| (s.titre, s.lignes, s.genres))
+        .collect()
+}
+
 /// CHANGELOG.md intégré : « ## version » = une section, gardée si elle a été publiée sur GitHub.
 fn integre() -> Vec<Section> {
     let mut sections = Vec::new();
@@ -263,6 +287,19 @@ mod tests {
             s[0].genres.contains(&INTERTITRE),
             "intertitres de la version actuelle"
         );
+    }
+
+    #[test]
+    fn notes_apres_une_mise_a_jour() {
+        // depuis 0.5.1 : toutes les versions plus récentes, jusqu'à celle qui tourne
+        let n = notes_depuis(Some("0.5.1"));
+        assert_eq!(n.first().map(|x| x.0.as_str()), Some(app_info::VERSION));
+        assert!(n.iter().all(|x| update::est_plus_recente(&x.0, "0.5.1")));
+        assert!(n.iter().any(|x| x.0 == "0.5.2-beta.1"));
+        // version d'avant inconnue : seulement celle qui tourne
+        let n = notes_depuis(None);
+        assert_eq!(n.len(), 1);
+        assert_eq!(n[0].0, app_info::VERSION);
     }
 
     #[test]

@@ -1137,5 +1137,16 @@
   "ArrierePlan_Amis": "Freunde",
   "ArrierePlan_Console": "Spielkonsole",
   "ArrierePlan_Parametres": "Einstellungen",
-  "ArrierePlan_Notes": "Patchnotes"
+  "ArrierePlan_Notes": "Patchnotes",
+
+  "Recap_Titre": "Neu in Mistly",
+  "Recap_Texte": "Mistly wurde gerade aktualisiert. Das hat sich alles geändert.",
+  "Recap_Depuis": "von",
+  "Recap_Changements": "Änderungen",
+  "Recap_ToutesNotes": "Alle Patchnotes",
+  "Recap_Continuer": "Los geht's",
+  "Charg_Etape_Fichiers": "Dateien werden geprüft…",
+  "Charg_Etape_Comptes": "Konten und Profile werden geladen…",
+  "Charg_Etape_Versions": "Minecraft-Versionen werden geladen…",
+  "Charg_Etape_Fin": "Fast fertig…"
 }

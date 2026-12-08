@@ -56,6 +56,9 @@ export global AppState {
     in property <image> loading-logo;
     /// sous la barre de l'écran de chargement : « Launcher 0.4.6 · Windows x64 »
     in property <string> loading-detail;
+    /// avancement réel du démarrage (0 à 1) et l'étape en cours (« Loading your accounts… »)
+    in property <float> loading-progress;
+    in property <string> loading-step;
     /// l'astuce de l'écran de chargement (0 à 3, tirée au lancement)
     in property <int> loading-tip;
     /// Mise à jour en cours : fenêtre d'avancement
@@ -75,6 +78,21 @@ export global AppState {
 }
 
 // ───────────────────────── Boîte de dialogue ─────────────────────────
+
+/// Récapitulatif après une mise à jour : les notes des versions installées depuis la dernière
+/// fois que le launcher a tourné (voir src/ui/nouveautes.rs).
+export global RecapState {
+    in-out property <bool> visible;
+    /// version qui tourne (« 0.5.2-beta.2 ») et celle d'avant (vide si inconnue)
+    in property <string> version;
+    in property <string> previous;
+    /// lignes des notes et leur genre : -1 intertitre, 0 ligne, 1 nouveauté, 2 correction
+    in property <[string]> lines;
+    in property <[int]> kinds;
+    /// nombre de changements (lignes hors intertitres)
+    in property <int> count;
+    callback open-notes();
+}
 
 export global DialogState {
     in-out property <bool> visible;

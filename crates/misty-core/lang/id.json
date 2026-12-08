@@ -1137,5 +1137,16 @@
   "ArrierePlan_Amis": "Teman",
   "ArrierePlan_Console": "Konsol game",
   "ArrierePlan_Parametres": "Pengaturan",
-  "ArrierePlan_Notes": "Catatan rilis"
+  "ArrierePlan_Notes": "Catatan rilis",
+
+  "Recap_Titre": "Yang baru di Mistly",
+  "Recap_Texte": "Mistly baru saja diperbarui. Berikut semua yang berubah.",
+  "Recap_Depuis": "dari",
+  "Recap_Changements": "perubahan",
+  "Recap_ToutesNotes": "Semua catatan rilis",
+  "Recap_Continuer": "Ayo",
+  "Charg_Etape_Fichiers": "Memeriksa file…",
+  "Charg_Etape_Comptes": "Memuat akun dan profil…",
+  "Charg_Etape_Versions": "Memuat versi Minecraft…",
+  "Charg_Etape_Fin": "Hampir siap…"
 }

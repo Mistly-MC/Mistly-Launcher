@@ -1137,5 +1137,16 @@
   "ArrierePlan_Amis": "친구",
   "ArrierePlan_Console": "게임 콘솔",
   "ArrierePlan_Parametres": "설정",
-  "ArrierePlan_Notes": "패치 노트"
+  "ArrierePlan_Notes": "패치 노트",
+
+  "Recap_Titre": "Mistly의 새로운 기능",
+  "Recap_Texte": "Mistly가 방금 업데이트되었습니다. 바뀐 내용은 다음과 같습니다.",
+  "Recap_Depuis": "이전",
+  "Recap_Changements": "개 변경",
+  "Recap_ToutesNotes": "전체 패치 노트",
+  "Recap_Continuer": "시작하기",
+  "Charg_Etape_Fichiers": "파일 확인 중…",
+  "Charg_Etape_Comptes": "계정과 프로필 불러오는 중…",
+  "Charg_Etape_Versions": "Minecraft 버전 불러오는 중…",
+  "Charg_Etape_Fin": "거의 다 됐어요…"
 }

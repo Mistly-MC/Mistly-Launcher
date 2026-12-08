@@ -1137,5 +1137,16 @@
   "ArrierePlan_Amis": "Arkadaşlar",
   "ArrierePlan_Console": "Oyun konsolu",
   "ArrierePlan_Parametres": "Ayarlar",
-  "ArrierePlan_Notes": "Sürüm notları"
+  "ArrierePlan_Notes": "Sürüm notları",
+
+  "Recap_Titre": "Mistly'de neler yeni",
+  "Recap_Texte": "Mistly az önce güncellendi. İşte değişen her şey.",
+  "Recap_Depuis": "önceki",
+  "Recap_Changements": "değişiklik",
+  "Recap_ToutesNotes": "Tüm sürüm notları",
+  "Recap_Continuer": "Haydi",
+  "Charg_Etape_Fichiers": "Dosyalar kontrol ediliyor…",
+  "Charg_Etape_Comptes": "Hesaplar ve profiller yükleniyor…",
+  "Charg_Etape_Versions": "Minecraft sürümleri yükleniyor…",
+  "Charg_Etape_Fin": "Neredeyse hazır…"
 }

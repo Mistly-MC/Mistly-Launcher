@@ -109,6 +109,10 @@ pub struct Reglages {
     /// Version de Minecraft lancée en dernier en jeu rapide (lastversion)
     #[serde(default)]
     pub derniere_version: String,
+    /// Dernière version du launcher qui a tourné : après une mise à jour, le récapitulatif des
+    /// nouveautés s'affiche une fois
+    #[serde(default)]
+    pub version_vue: String,
     /// Mémoire donnée au jeu, en Mo (ram)
     #[serde(default = "ram_par_defaut")]
     pub ram_mo: u32,

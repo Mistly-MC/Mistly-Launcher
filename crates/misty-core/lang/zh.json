@@ -1137,5 +1137,16 @@
   "ArrierePlan_Amis": "好友",
   "ArrierePlan_Console": "游戏控制台",
   "ArrierePlan_Parametres": "设置",
-  "ArrierePlan_Notes": "更新日志"
+  "ArrierePlan_Notes": "更新日志",
+
+  "Recap_Titre": "Mistly 的新内容",
+  "Recap_Texte": "Mistly 刚刚完成更新，以下是所有变化。",
+  "Recap_Depuis": "旧版本",
+  "Recap_Changements": "项更改",
+  "Recap_ToutesNotes": "全部更新日志",
+  "Recap_Continuer": "开始吧",
+  "Charg_Etape_Fichiers": "正在检查文件…",
+  "Charg_Etape_Comptes": "正在加载账户和配置…",
+  "Charg_Etape_Versions": "正在加载 Minecraft 版本…",
+  "Charg_Etape_Fin": "即将就绪…"
 }

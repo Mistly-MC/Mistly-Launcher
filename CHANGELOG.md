@@ -19,6 +19,9 @@
 - Friends: removing a friend, or accepting a request, shows up on the other side within seconds, and you can message each other right away
 - Friends: sending a request no longer puts the player in your list (with an unavailable chat) before they accept
 - Taskbar icon (Windows): its menu shows the version, your account and whether a game is running, with shortcuts to Friends (unread messages), the game console, Settings and Patch notes
+- After an update, a "What's new" window lists everything that changed since the version you had (once, right after the update), with a shortcut to the full patch notes
+- Loading screen: the bar follows the real start-up steps (files, accounts and profiles, Minecraft versions) and moves smoothly to the end instead of stopping near the last blocks
+- Faster start-up: the update check and the Mistly Client list are read in the background instead of holding the loading screen (up to 10 seconds on a slow connection)
 
 ## 0.5.2-beta.1
 ### Launcher

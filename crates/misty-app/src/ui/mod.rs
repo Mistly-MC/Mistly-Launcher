@@ -31,6 +31,7 @@ pub mod home;
 pub mod images;
 pub mod instance;
 pub mod news;
+pub mod nouveautes;
 pub mod picker;
 pub mod profiles;
 pub mod serveurs;
@@ -305,6 +306,7 @@ pub fn installer(app: &Rc<App>) {
     browser::installer(app);
     settings::installer(app);
     changelog::installer(app);
+    nouveautes::installer(app);
     amis::installer(app);
     skin::installer(app);
     studio::installer(app);
@@ -495,8 +497,19 @@ fn fenetre(app: &App, f: impl FnOnce(&slint::winit_030::winit::window::Window)) 
     app.ui.window().with_winit_window(f);
 }
 
-/// Démarrage (après l'affichage de la fenêtre) : migration, mises à jour, accueil.
+/// Étape du démarrage sur l'écran de chargement : la barre avance jusqu'à `avance` (0 à 1).
+pub(crate) fn etape_chargement(app: &App, avance: f32, cle: &str) {
+    let etat = app.ui.global::<AppState>();
+    etat.set_loading_progress(avance);
+    etat.set_loading_step(loc::t(cle).into());
+}
+
+/// Démarrage (après l'affichage de la fenêtre) : migration, réglages, accueil. La recherche de
+/// mise à jour (réseau) se fait une fois le launcher prêt : elle ne retient plus l'écran de
+/// chargement.
 pub async fn demarrer(app: Rc<App>) {
+    let debut = std::time::Instant::now();
+    etape_chargement(&app, 0.08, "Charg_Etape_Fichiers");
     // Ancien dossier C:\TEXT
     match app
         .bloquant(misty_core::systeme::update::migrer_ancien_dossier)
@@ -522,35 +535,27 @@ pub async fn demarrer(app: Rc<App>) {
     }
 
     reglages::initialiser();
+    etape_chargement(&app, 0.3, "Charg_Etape_Comptes");
     misty_core::social::pseudos::initialiser(
         !misty_core::auth::account::comptes().is_empty(),
         &reglages::lire().pseudo,
     );
     news::charger(&app);
 
-    verifier_mise_a_jour(&app, false).await;
-    match app.bg(misty_core::systeme::update::finaliser()).await {
-        Ok(true) => {
-            dialogs::info(
-                &app,
-                &loc::t("Maj_Terminee"),
-                &loc::tf(
-                    "Maj_Terminee_Texte",
-                    &[&misty_core::systeme::app_info::VERSION],
-                ),
-            )
-            .await
-        }
-        Ok(false) => {}
+    // fin d'une mise à jour automatique (nettoyage de l'ancienne version)
+    let vient_de_maj = match app.bg(misty_core::systeme::update::finaliser()).await {
+        Ok(fini) => fini,
         Err(e) => {
             dialogs::erreur(
                 &app,
                 &loc::t("Maj_Nettoyage"),
                 &loc::tf("Maj_Nettoyage_Texte", &[&e]),
             )
-            .await
+            .await;
+            false
         }
-    }
+    };
+    let precedente = nouveautes::version_precedente(vient_de_maj);
     // lanceur fixe, et raccourcis (épingles de la barre des tâches comprises) redirigés vers lui
     std::thread::spawn(|| {
         misty_core::systeme::lanceur::installer(false);
@@ -559,6 +564,20 @@ pub async fn demarrer(app: Rc<App>) {
 
     home::initialiser(&app).await;
     app.ui.global::<AppState>().set_ready(true);
+    journal::info(&format!(
+        "Démarrage : prêt en {} ms",
+        debut.elapsed().as_millis()
+    ));
+
+    // après une mise à jour : quoi de neuf (pas par-dessus le parcours du premier lancement)
+    if let Some(avant) = precedente {
+        if !app.ui.global::<BienvenueState>().get_visible() {
+            nouveautes::afficher(&app, avant.as_deref());
+        }
+    }
+    // la recherche de mise à jour, en fond
+    let a = app.clone();
+    lancer(async move { verifier_mise_a_jour(&a, false).await });
 
     // télémétrie : on demande une fois, puis l'interrupteur des options décide
     // (au premier lancement, c'est la dernière étape de l'accueil qui pose la question)

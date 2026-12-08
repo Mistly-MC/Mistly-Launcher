@@ -1167,5 +1167,16 @@
   "ArrierePlan_Amis": "Amici",
   "ArrierePlan_Console": "Console del gioco",
   "ArrierePlan_Parametres": "Impostazioni",
-  "ArrierePlan_Notes": "Note di aggiornamento"
+  "ArrierePlan_Notes": "Note di aggiornamento",
+
+  "Recap_Titre": "Novità di Mistly",
+  "Recap_Texte": "Mistly è stato appena aggiornato. Ecco tutto ciò che è cambiato.",
+  "Recap_Depuis": "da",
+  "Recap_Changements": "modifiche",
+  "Recap_ToutesNotes": "Tutte le note",
+  "Recap_Continuer": "Andiamo",
+  "Charg_Etape_Fichiers": "Controllo dei file…",
+  "Charg_Etape_Comptes": "Caricamento di account e profili…",
+  "Charg_Etape_Versions": "Caricamento delle versioni di Minecraft…",
+  "Charg_Etape_Fin": "Quasi pronto…"
 }

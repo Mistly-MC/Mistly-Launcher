@@ -523,11 +523,29 @@ pub async fn initialiser(app: &Rc<App>) {
     });
 
     statut(app, &loc::t("Home_ChargementVersions"));
+    crate::ui::etape_chargement(app, 0.55, "Charg_Etape_Versions");
     charger_versions(app).await;
-    match maj_client.await {
+    crate::ui::etape_chargement(app, 0.85, "Charg_Etape_Fin");
+    // la liste de Mistly Client déjà gardée suffit pour démarrer : la nouvelle arrive en fond
+    // (avant, le démarrage l'attendait jusqu'à 10 s). Sans liste (premier lancement), on l'attend.
+    let lire_client = |r: Result<
+        Result<anyhow::Result<bool>, tokio::time::error::Elapsed>,
+        tokio::task::JoinError,
+    >,
+                       app: &Rc<App>| match r {
         Ok(Ok(Ok(true))) => maj_misty_client(app),
         Ok(Ok(Err(e))) => journal::info(&format!("Mistly Client : liste des jars non lue ({e:#})")),
         _ => {}
+    };
+    if client::disponible() {
+        let a = app.clone();
+        lancer(async move {
+            let r = maj_client.await;
+            lire_client(r, &a);
+        });
+    } else {
+        let r = maj_client.await;
+        lire_client(r, app);
     }
     // tout premier démarrage (rien de choisi avant) : Misty Client, sur sa version la plus récente
     let premier =
