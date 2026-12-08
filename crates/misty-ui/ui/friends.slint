@@ -90,7 +90,8 @@ component Onglet inherits Rectangle {
     callback clicked;
     height: 36px;
     border-radius: 18px;
-    background: root.actif ? Theme.active : zone.has-hover ? Theme.control : transparent;
+    // le fond de l'onglet choisi est la pastille qui glisse (voir la page) ; ici, le survol seulement
+    background: !root.actif && zone.has-hover ? Theme.control : transparent;
     animate background { duration: Theme.fast; }
     HorizontalLayout {
         alignment: center;
@@ -101,6 +102,7 @@ component Onglet inherits Rectangle {
             font-size: 13.5px;
             font-weight: 500;
             color: root.actif ? Theme.on-active : Theme.ink-2;
+            animate color { duration: 240ms; }
             vertical-alignment: center;
         }
         if root.n > 0: VerticalLayout {
@@ -535,11 +537,21 @@ export component FriendsPage inherits Rectangle {
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: Theme.border;
+                // la pastille de l'onglet choisi glisse d'un onglet à l'autre (comme Java, Bedrock…)
+                Rectangle {
+                    x: 4px + FriendsState.tab * (parent.width - 12px) / 2 + FriendsState.tab * 4px;
+                    y: 4px;
+                    width: (parent.width - 12px) / 2;
+                    height: 36px;
+                    border-radius: 18px;
+                    background: Theme.active;
+                    animate x { duration: 320ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+                }
                 HorizontalLayout {
                     padding: 4px;
                     spacing: 4px;
                     Onglet {
-                        horizontal-stretch: 1;
+                        width: (parent.width - 12px) / 2;
                         texte: Tr.t("Onglet_Amis");
                         n: FriendsState.unread-total > 0 ? FriendsState.unread-total : FriendsState.list.length;
                         alerte: FriendsState.unread-total > 0;
@@ -547,7 +559,7 @@ export component FriendsPage inherits Rectangle {
                         clicked => { FriendsState.tab = 0; }
                     }
                     Onglet {
-                        horizontal-stretch: 1;
+                        width: (parent.width - 12px) / 2;
                         texte: Tr.t("Amis_Demandes");
                         n: FriendsState.requests.length;
                         alerte: FriendsState.requests.length > 0 && FriendsState.requests[0].incoming;
@@ -764,15 +776,18 @@ export component FriendsPage inherits Rectangle {
                     spacing: 6px;
                     // erreur d'envoi : une pastille au-dessus du champ, dans la largeur du panneau
                     if FriendsState.chat-error != "": Rectangle {
-                        border-radius: 14px;
+                        // la hauteur de son texte (sans elle, la pastille prenait toute la place)
+                        height: ligne-erreur.preferred-height;
+                        vertical-stretch: 0;
+                        border-radius: 12px;
                         background: Theme.danger.with-alpha(0.12);
                         border-width: 1px;
                         border-color: Theme.danger.with-alpha(0.35);
-                        HorizontalLayout {
+                        ligne-erreur := HorizontalLayout {
                             padding-left: 14px;
                             padding-right: 14px;
-                            padding-top: 8px;
-                            padding-bottom: 8px;
+                            padding-top: 7px;
+                            padding-bottom: 7px;
                             spacing: 8px;
                             VerticalLayout {
                                 alignment: center;

@@ -432,6 +432,8 @@ export struct ContentItem {
     icon: image,
     has-icon: bool,
     active: bool,
+    /// Une map (dossier de saves) : pas d'interrupteur activer / désactiver
+    world: bool,
     /// Où le mod s'installe (d'après Modrinth) : 0 inconnu, 1 client, 2 serveur, 3 les deux
     side: int,
     /// Version disponible (vide = à jour ou inconnu)

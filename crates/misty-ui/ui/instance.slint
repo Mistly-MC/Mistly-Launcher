@@ -497,7 +497,7 @@ export component InstancePage inherits Rectangle {
                                     }
                                 }
                             }
-                            ToggleSwitch {
+                            if !c.world: ToggleSwitch {
                                 width: 44px;
                                 auto: false;
                                 checked: c.active;
