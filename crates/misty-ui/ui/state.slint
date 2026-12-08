@@ -537,10 +537,6 @@ export global BrowserState {
 
 // ───────────────────────── Options ─────────────────────────
 
-export struct PseudoRow {
-    items: [string],
-}
-
 export struct StorageRow {
     cle: string,
     nom: string,
@@ -602,7 +598,6 @@ export global SettingsState {
     in property <string> cache-size;
     in property <string> logs-size;
     in property <[MsCompte]> ms-accounts;
-    in property <[PseudoRow]> pseudo-rows;
     in-out property <string> new-pseudo;
     in property <string> ms-state;
     in property <bool> ms-connected;
@@ -627,7 +622,10 @@ export global SettingsState {
     /// Réseau Mistly (Paramètres → À propos) : état, connecté ou non, journal (une ligne par
     /// événement, le plus récent en haut), journal déplié
     in property <string> network-status;
-    in property <bool> network-ok;
+    /// 0 connecté · 1 connexion ou attente · 2 erreur · 3 pas de réseau (compte hors ligne)
+    in property <int> network-state: 1;
+    /// mot court de la pastille d'état (Connected, Error…)
+    in property <string> network-badge;
     in property <string> network-log;
     in-out property <bool> network-log-open;
     callback network-refresh();

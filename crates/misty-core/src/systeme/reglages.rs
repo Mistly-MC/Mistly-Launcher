@@ -301,6 +301,12 @@ impl Reglages {
         self.maj_prerelease = canal != CanalMaj::Principal;
         self.maj_dev = canal == CanalMaj::Dev;
     }
+
+    /// Premier lancement terminé. Un joueur d'avant 0.4.1 a déjà choisi sa façon de jouer et ne
+    /// voit jamais le parcours d'accueil : `accueil_fait` reste faux chez lui, mais il a fini.
+    pub fn accueil_termine(&self) -> bool {
+        self.accueil_fait || self.mode_compte != ModeCompte::NonChoisi
+    }
 }
 
 impl Default for Reglages {

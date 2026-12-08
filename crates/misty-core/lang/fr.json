@@ -1154,5 +1154,18 @@
   "Code_Creation_Impossible": "Impossible de créer le code de partage",
 
   "Chat_Attendre": "Tu envoies des messages trop vite. Attends {0} s.",
-  "Chat_HorsLigne": "Tu es hors ligne ou le serveur Mistly ne répond pas. Ton message n'est pas parti."
+  "Chat_HorsLigne": "Tu es hors ligne ou le serveur Mistly ne répond pas. Ton message n'est pas parti.",
+
+  "Reseau_Pastille_Connecte": "Connecté",
+  "Reseau_Pastille_Attente": "Connexion",
+  "Reseau_Pastille_Erreur": "Erreur",
+  "Reseau_Pastille_Indisponible": "Indisponible",
+  "Compte_Etat_HorsLigne": "Compte hors ligne",
+  "Compte_AjouterHorsLigne": "Ajouter un pseudo hors ligne…",
+  "ArrierePlan_EnJeu": "En jeu",
+  "ArrierePlan_Pret": "Prêt à jouer",
+  "ArrierePlan_Amis": "Amis",
+  "ArrierePlan_Console": "Console du jeu",
+  "ArrierePlan_Parametres": "Paramètres",
+  "ArrierePlan_Notes": "Notes de mise à jour"
 }

@@ -111,8 +111,7 @@ pub fn installer(app: &Rc<App>) {
 /// installation : un joueur qui a déjà choisi sa façon de jouer (versions avant 0.4.1) ne le
 /// voit pas.
 pub fn necessaire() -> bool {
-    let r = reglages::lire();
-    !r.accueil_fait && r.mode_compte == reglages::ModeCompte::NonChoisi
+    !reglages::lire().accueil_termine()
 }
 
 /// Affiche le parcours (langue : celle déjà choisie, sinon l'anglais).

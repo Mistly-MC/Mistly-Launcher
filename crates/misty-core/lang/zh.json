@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "无法创建分享码",
 
   "Chat_Attendre": "你发送消息太快了。请等待 {0} 秒。",
-  "Chat_HorsLigne": "你处于离线状态或 Mistly 服务器无响应。消息未发送。"
+  "Chat_HorsLigne": "你处于离线状态或 Mistly 服务器无响应。消息未发送。",
+
+  "Reseau_Pastille_Connecte": "已连接",
+  "Reseau_Pastille_Attente": "连接中",
+  "Reseau_Pastille_Erreur": "错误",
+  "Reseau_Pastille_Indisponible": "不可用",
+  "Compte_Etat_HorsLigne": "离线账户",
+  "Compte_AjouterHorsLigne": "添加离线用户名…",
+  "ArrierePlan_EnJeu": "游戏中",
+  "ArrierePlan_Pret": "准备就绪",
+  "ArrierePlan_Amis": "好友",
+  "ArrierePlan_Console": "游戏控制台",
+  "ArrierePlan_Parametres": "设置",
+  "ArrierePlan_Notes": "更新日志"
 }

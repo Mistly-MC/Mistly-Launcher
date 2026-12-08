@@ -133,7 +133,8 @@ pub enum Ajout {
     Introuvable,
 }
 
-/// Cherche le joueur chez Mojang et l'ajoute à la liste (triée par nom).
+/// Cherche le joueur chez Mojang. Il n'entre pas encore dans la liste : avec le réseau Mistly, il
+/// y entre quand il accepte la demande (`demander`), sinon avec `ajouter_ami`.
 pub async fn ajouter(pseudo: &str) -> anyhow::Result<Ajout> {
     let pseudo = pseudo.trim();
     if !pseudo_valide(pseudo) {
@@ -142,13 +143,9 @@ pub async fn ajouter(pseudo: &str) -> anyhow::Result<Ajout> {
     let Some(ami) = chercher(pseudo).await? else {
         return Ok(Ajout::Introuvable);
     };
-    let mut amis = lire();
-    if amis.iter().any(|a| a.uuid == ami.uuid) {
+    if lire().iter().any(|a| a.uuid == ami.uuid) {
         return Ok(Ajout::DejaLa);
     }
-    amis.push(ami.clone());
-    amis.sort_by_key(|a| a.nom.to_lowercase());
-    ecrire(&amis);
     Ok(Ajout::Ajoute(ami))
 }
 
@@ -356,7 +353,11 @@ pub async fn demandes() -> anyhow::Result<Option<Demandes>> {
     }))
 }
 
-async fn envoyer(chemin: &str, corps: serde_json::Value) -> anyhow::Result<bool> {
+/// La réponse du site (None : pas de jeton).
+async fn envoyer(
+    chemin: &str,
+    corps: serde_json::Value,
+) -> anyhow::Result<Option<reqwest::Response>> {
     let Some(r) = reseau::requete(|_| {
         http::client()
             .post(format!("{API}/friends/{chemin}"))
@@ -364,15 +365,35 @@ async fn envoyer(chemin: &str, corps: serde_json::Value) -> anyhow::Result<bool>
     })
     .await?
     else {
-        return Ok(false);
+        return Ok(None);
     };
-    r.error_for_status()?;
-    Ok(true)
+    Ok(Some(r.error_for_status()?))
 }
 
-/// Envoie une demande d'ami (après un ajout). false : pas de jeton.
-pub async fn demander(uuid: &str) -> anyhow::Result<bool> {
-    envoyer("request", serde_json::json!({ "uuid": uuid })).await
+/// Ce qu'a donné une demande d'ami.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Demande {
+    /// pas de jeton Mistly : seulement la liste de ce PC
+    SansJeton,
+    /// envoyée : il devient ami quand il accepte
+    Envoyee,
+    /// déjà amis, ou il avait lui aussi demandé : amis tout de suite
+    Amis,
+}
+
+/// Envoie une demande d'ami (après un ajout). Amis tout de suite : il rejoint la liste.
+pub async fn demander(ami: &Ami) -> anyhow::Result<Demande> {
+    let Some(r) = envoyer("request", serde_json::json!({ "uuid": ami.uuid })).await? else {
+        return Ok(Demande::SansJeton);
+    };
+    let v: serde_json::Value = r.json().await.unwrap_or_default();
+    Ok(match v["status"].as_str() {
+        Some("accepted" | "friends") => {
+            ajouter_ami(ami.clone());
+            Demande::Amis
+        }
+        _ => Demande::Envoyee,
+    })
 }
 
 /// Accepte ou refuse une demande reçue ; acceptée, l'ami rejoint la liste.

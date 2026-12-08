@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "Nie można utworzyć kodu",
 
   "Chat_Attendre": "Wysyłasz wiadomości za szybko. Poczekaj {0} s.",
-  "Chat_HorsLigne": "Jesteś offline albo serwer Mistly nie odpowiada. Wiadomość nie została wysłana."
+  "Chat_HorsLigne": "Jesteś offline albo serwer Mistly nie odpowiada. Wiadomość nie została wysłana.",
+
+  "Reseau_Pastille_Connecte": "Połączono",
+  "Reseau_Pastille_Attente": "Łączenie",
+  "Reseau_Pastille_Erreur": "Błąd",
+  "Reseau_Pastille_Indisponible": "Niedostępne",
+  "Compte_Etat_HorsLigne": "Konto offline",
+  "Compte_AjouterHorsLigne": "Dodaj nick offline…",
+  "ArrierePlan_EnJeu": "W grze",
+  "ArrierePlan_Pret": "Gotowy do gry",
+  "ArrierePlan_Amis": "Znajomi",
+  "ArrierePlan_Console": "Konsola gry",
+  "ArrierePlan_Parametres": "Ustawienia",
+  "ArrierePlan_Notes": "Lista zmian"
 }

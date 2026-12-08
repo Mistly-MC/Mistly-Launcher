@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "Не вдалося створити код",
 
   "Chat_Attendre": "Ви надсилаєте повідомлення надто швидко. Зачекайте {0} с.",
-  "Chat_HorsLigne": "Немає з'єднання або сервер Mistly не відповідає. Повідомлення не надіслано."
+  "Chat_HorsLigne": "Немає з'єднання або сервер Mistly не відповідає. Повідомлення не надіслано.",
+
+  "Reseau_Pastille_Connecte": "Підключено",
+  "Reseau_Pastille_Attente": "Підключення",
+  "Reseau_Pastille_Erreur": "Помилка",
+  "Reseau_Pastille_Indisponible": "Недоступно",
+  "Compte_Etat_HorsLigne": "Офлайн-акаунт",
+  "Compte_AjouterHorsLigne": "Додати офлайн-нік…",
+  "ArrierePlan_EnJeu": "У грі",
+  "ArrierePlan_Pret": "Готовий до гри",
+  "ArrierePlan_Amis": "Друзі",
+  "ArrierePlan_Console": "Консоль гри",
+  "ArrierePlan_Parametres": "Налаштування",
+  "ArrierePlan_Notes": "Список змін"
 }

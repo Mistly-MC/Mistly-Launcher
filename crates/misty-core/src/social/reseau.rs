@@ -181,7 +181,7 @@ pub fn statut() -> Statut {
     let j = JOURNAL.lock().unwrap();
     let connexion = if moi.is_none() {
         Connexion::SansCompteMicrosoft
-    } else if !r.accueil_fait {
+    } else if !r.accueil_termine() {
         Connexion::AccueilEnCours
     } else {
         match (&j.presence, attente) {
@@ -440,7 +440,7 @@ pub fn demarrer(contexte: &Contexte) {
         loop {
             let raison = if compte().is_none() {
                 "waiting for a Microsoft account (offline accounts have no Mistly network)"
-            } else if !reglages::lire().accueil_fait {
+            } else if !reglages::lire().accueil_termine() {
                 "waiting for the welcome screens to be finished"
             } else {
                 ""

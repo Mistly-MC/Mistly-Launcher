@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "Kan de code niet aanmaken",
 
   "Chat_Attendre": "Je stuurt te snel berichten. Wacht {0} s.",
-  "Chat_HorsLigne": "Je bent offline of de Mistly-server reageert niet. Je bericht is niet verstuurd."
+  "Chat_HorsLigne": "Je bent offline of de Mistly-server reageert niet. Je bericht is niet verstuurd.",
+
+  "Reseau_Pastille_Connecte": "Verbonden",
+  "Reseau_Pastille_Attente": "Verbinden",
+  "Reseau_Pastille_Erreur": "Fout",
+  "Reseau_Pastille_Indisponible": "Niet beschikbaar",
+  "Compte_Etat_HorsLigne": "Offline account",
+  "Compte_AjouterHorsLigne": "Offline gebruikersnaam toevoegen…",
+  "ArrierePlan_EnJeu": "In het spel",
+  "ArrierePlan_Pret": "Klaar om te spelen",
+  "ArrierePlan_Amis": "Vrienden",
+  "ArrierePlan_Console": "Spelconsole",
+  "ArrierePlan_Parametres": "Instellingen",
+  "ArrierePlan_Notes": "Patchnotes"
 }

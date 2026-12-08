@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "공유 코드를 만들 수 없음",
 
   "Chat_Attendre": "메시지를 너무 빠르게 보내고 있습니다. {0}초 기다리세요.",
-  "Chat_HorsLigne": "오프라인이거나 Mistly 서버가 응답하지 않습니다. 메시지를 보내지 못했습니다."
+  "Chat_HorsLigne": "오프라인이거나 Mistly 서버가 응답하지 않습니다. 메시지를 보내지 못했습니다.",
+
+  "Reseau_Pastille_Connecte": "연결됨",
+  "Reseau_Pastille_Attente": "연결 중",
+  "Reseau_Pastille_Erreur": "오류",
+  "Reseau_Pastille_Indisponible": "사용 불가",
+  "Compte_Etat_HorsLigne": "오프라인 계정",
+  "Compte_AjouterHorsLigne": "오프라인 닉네임 추가…",
+  "ArrierePlan_EnJeu": "게임 중",
+  "ArrierePlan_Pret": "플레이 준비 완료",
+  "ArrierePlan_Amis": "친구",
+  "ArrierePlan_Console": "게임 콘솔",
+  "ArrierePlan_Parametres": "설정",
+  "ArrierePlan_Notes": "패치 노트"
 }

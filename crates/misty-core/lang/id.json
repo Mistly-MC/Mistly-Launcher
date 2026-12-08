@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "Tidak dapat membuat kode berbagi",
 
   "Chat_Attendre": "Kamu mengirim pesan terlalu cepat. Tunggu {0} dtk.",
-  "Chat_HorsLigne": "Kamu offline atau server Mistly tidak merespons. Pesanmu tidak terkirim."
+  "Chat_HorsLigne": "Kamu offline atau server Mistly tidak merespons. Pesanmu tidak terkirim.",
+
+  "Reseau_Pastille_Connecte": "Terhubung",
+  "Reseau_Pastille_Attente": "Menghubungkan",
+  "Reseau_Pastille_Erreur": "Galat",
+  "Reseau_Pastille_Indisponible": "Tidak tersedia",
+  "Compte_Etat_HorsLigne": "Akun offline",
+  "Compte_AjouterHorsLigne": "Tambahkan nama offline…",
+  "ArrierePlan_EnJeu": "Dalam game",
+  "ArrierePlan_Pret": "Siap bermain",
+  "ArrierePlan_Amis": "Teman",
+  "ArrierePlan_Console": "Konsol game",
+  "ArrierePlan_Parametres": "Pengaturan",
+  "ArrierePlan_Notes": "Catatan rilis"
 }

@@ -1124,5 +1124,18 @@
   "Code_Creation_Impossible": "共有コードを作成できません",
 
   "Chat_Attendre": "メッセージの送信が速すぎます。{0} 秒待ってください。",
-  "Chat_HorsLigne": "オフラインか、Mistly サーバーが応答しません。メッセージは送信されませんでした。"
+  "Chat_HorsLigne": "オフラインか、Mistly サーバーが応答しません。メッセージは送信されませんでした。",
+
+  "Reseau_Pastille_Connecte": "接続済み",
+  "Reseau_Pastille_Attente": "接続中",
+  "Reseau_Pastille_Erreur": "エラー",
+  "Reseau_Pastille_Indisponible": "利用不可",
+  "Compte_Etat_HorsLigne": "オフラインアカウント",
+  "Compte_AjouterHorsLigne": "オフラインのユーザー名を追加…",
+  "ArrierePlan_EnJeu": "プレイ中",
+  "ArrierePlan_Pret": "プレイ準備完了",
+  "ArrierePlan_Amis": "フレンド",
+  "ArrierePlan_Console": "ゲームコンソール",
+  "ArrierePlan_Parametres": "設定",
+  "ArrierePlan_Notes": "パッチノート"
 }
