@@ -592,6 +592,8 @@
   "Param_Telemetrie_Texte": "帮助我们修复错误：Mistly 版本、Windows、内存、启动的游戏，以及附带最后几行日志的崩溃信息。绝不包括你的账户、密码或邮箱。",
   "Param_NotifMessages": "消息通知",
   "Param_NotifMessages_Texte": "好友给你发消息时发送通知，即使 Mistly 在后台运行。",
+  "Param_PatchNotes": "启动时显示更新说明",
+  "Param_PatchNotes_Texte": "Mistly 更新后启动时显示新内容。仍可从顶部栏查看。",
   "Param_ConfirmationsLecture": "已读回执",
   "Param_ConfirmationsLecture_Texte": "你读过好友的消息后，对方会看到两个蓝色对勾。关闭后，你也看不到对方的已读回执。",
   "Param_JournalMisty": "Mistly 日志",

@@ -592,6 +592,8 @@
   "Param_Telemetrie_Texte": "Hilft, Fehler zu beheben: Mistly-Version, Windows, RAM, gestartete Spiele und Abstürze mit ihren letzten Log-Zeilen. Niemals dein Konto, Passwort oder deine E-Mail.",
   "Param_NotifMessages": "Nachrichten-Benachrichtigungen",
   "Param_NotifMessages_Texte": "Eine Benachrichtigung, wenn dir ein Freund schreibt, auch wenn Mistly im Hintergrund läuft.",
+  "Param_PatchNotes": "Patchnotes beim Start",
+  "Param_PatchNotes_Texte": "Zeigt die Neuerungen, wenn Mistly nach einem Update startet. Sie bleiben über die obere Leiste erreichbar.",
   "Param_ConfirmationsLecture": "Lesebestätigungen",
   "Param_ConfirmationsLecture_Texte": "Deine Freunde sehen zwei blaue Haken, wenn du ihre Nachrichten gelesen hast. Ausgeschaltet siehst du ihre auch nicht.",
   "Param_JournalMisty": "Mistly-Log",

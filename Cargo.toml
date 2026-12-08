@@ -13,7 +13,7 @@ default-members = ["crates/misty-app", "crates/misty-core"]
 [workspace.package]
 # Seule source de la version du launcher (app_info::VERSION, scripts/build.ps1, release.yml).
 # Le tag de la release GitHub (sans « v ») doit être identique.
-version = "0.5.2-beta.2"
+version = "0.5.2"
 edition = "2021"
 authors = ["xTheoxreborn"]
 license-file = "LICENSE.txt"

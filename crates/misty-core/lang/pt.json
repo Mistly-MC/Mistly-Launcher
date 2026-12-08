@@ -612,6 +612,8 @@
   "Param_Telemetrie_Texte": "Ajuda a corrigir erros: versão do Mistly, Windows, RAM, jogos iniciados e falhas com as últimas linhas do registo. Nunca a tua conta, palavra-passe ou e-mail.",
   "Param_NotifMessages": "Notificações de mensagens",
   "Param_NotifMessages_Texte": "Uma notificação quando um amigo te escreve, mesmo com o Mistly em segundo plano.",
+  "Param_PatchNotes": "Notas de atualização ao iniciar",
+  "Param_PatchNotes_Texte": "Mostra as novidades quando o Mistly inicia após uma atualização. Continuam disponíveis na barra superior.",
   "Param_ConfirmationsLecture": "Confirmações de leitura",
   "Param_ConfirmationsLecture_Texte": "Os teus amigos veem dois vistos azuis quando leste as mensagens deles. Desativadas, também não vês as deles.",
   "Param_JournalMisty": "Registo do Mistly",

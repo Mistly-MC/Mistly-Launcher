@@ -686,6 +686,8 @@ export global SettingsState {
     /// Notification quand un ami écrit
     in-out property <bool> message-notifications: true;
     callback message-notifications-toggled(bool);
+    in-out property <bool> patch-notes-startup: true;
+    callback patch-notes-startup-toggled(bool);
     /// Confirmations de lecture (« Vu », deux coches bleues)
     in-out property <bool> read-receipts: true;
     callback read-receipts-toggled(bool);

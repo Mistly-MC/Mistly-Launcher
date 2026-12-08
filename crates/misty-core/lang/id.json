@@ -592,6 +592,8 @@
   "Param_Telemetrie_Texte": "Membantu kami memperbaiki bug: versi Mistly, Windows, RAM, game yang dijalankan, dan crash dengan baris log terakhir. Tidak pernah akun, kata sandi, atau email Anda.",
   "Param_NotifMessages": "Notifikasi pesan",
   "Param_NotifMessages_Texte": "Notifikasi saat teman menulis pesan, bahkan saat Mistly berjalan di latar belakang.",
+  "Param_PatchNotes": "Catatan rilis saat mulai",
+  "Param_PatchNotes_Texte": "Menampilkan yang baru saat Mistly dibuka setelah pembaruan. Tetap bisa dibuka dari bilah atas.",
   "Param_ConfirmationsLecture": "Tanda dibaca",
   "Param_ConfirmationsLecture_Texte": "Temanmu melihat dua centang biru saat kamu sudah membaca pesan mereka. Jika dimatikan, kamu juga tidak melihat milik mereka.",
   "Param_JournalMisty": "Log Mistly",

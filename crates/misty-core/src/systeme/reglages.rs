@@ -259,6 +259,9 @@ pub struct Reglages {
     /// (coupées, on ne voit pas non plus celles des autres)
     #[serde(default = "vrai")]
     pub confirmations_lecture: bool,
+    /// Patch notes affichées au démarrage qui suit une mise à jour
+    #[serde(default = "vrai")]
+    pub nouveautes_demarrage: bool,
 }
 
 /// Canal des mises à jour du launcher, choisi dans les paramètres.
