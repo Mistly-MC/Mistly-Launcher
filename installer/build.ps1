@@ -20,7 +20,7 @@
       - Misty-<version>\            l'application (un seul fichier : Misty.exe)
       - Misty-<version>.zip         version portable, à joindre aussi à la release GitHub
                                     (c'est ce zip que télécharge la mise à jour automatique)
-      - Mistly-Setup-<version>.exe  l'installateur universel (crates\misty-setup, en Rust) : il ne
+      - Mistly-Setup-<version>.exe  l'installateur universel (sous-module mistly-installer) : il ne
                                     contient pas le launcher, il télécharge la version choisie
                                     (Release, Bêta ou Dev build) d'après le site
 
@@ -93,15 +93,19 @@ Write-Host "Zip : $zip" -ForegroundColor Green
 
 if ($SansInstallateur) { return }
 
-# ── Installateur universel (crates\misty-setup, en Rust) : il télécharge le launcher ──
-Push-Location $projet
+# ── Installateur universel (sous-module mistly-installer, repo Mistly-MC/Mistly-Installer) ──
+# Il ne contient pas le launcher : il télécharge la version du canal choisi. Son propre projet
+# Cargo (exclu du workspace), compilé dans son propre dossier target.
+$installateur = Join-Path $racine "mistly-installer"
+if (-not (Test-Path (Join-Path $installateur "Cargo.toml"))) { throw "Sous-module mistly-installer absent : git submodule update --init" }
+Push-Location $installateur
 try {
-    cargo build --release -p misty-setup
-    if ($LASTEXITCODE -ne 0) { throw "cargo build (misty-setup) a échoué" }
+    cargo build --release
+    if ($LASTEXITCODE -ne 0) { throw "cargo build (mistly-installer) a échoué" }
 } finally {
     Pop-Location
 }
 $setup = Join-Path $publish "Mistly-Setup-$version.exe"
-Copy-Item (Join-Path $projet "target\release\Mistly-Setup.exe") $setup -Force
+Copy-Item (Join-Path $installateur "target\release\Mistly-Setup.exe") $setup -Force
 Signer $setup
 Write-Host "Installateur : $setup" -ForegroundColor Green

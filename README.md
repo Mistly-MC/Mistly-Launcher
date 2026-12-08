@@ -60,9 +60,10 @@ To build it yourself: `installer/build-linux.sh` (the packages it needs are list
 Cargo.toml             Cargo workspace (version, shared dependencies, build profiles)
 CHANGELOG.md           patch notes (embedded in the exe)
 curseforge.key         CurseForge API key (private, ignored by git)
-installer/             release scripts (build.ps1, build-linux.sh); the Windows installer is crates/misty-setup
+installer/             release scripts (build.ps1, build-linux.sh); the Windows installer is the mistly-installer submodule (Mistly-MC/Mistly-Installer)
 .github/workflows/     CI (format, clippy, tests) and signed releases from a version tag
 misty-client/          Mistly Client (submodule → Mistly-MC/Mistly-Client): the in-game Fabric mod, used by the tests
+mistly-installer/      Mistly Installer (submodule → Mistly-MC/Mistly-Installer): the Windows installer, Mistly-Setup.exe
 crates/
 ├── misty-core/        all the logic, no UI and no Slint (cargo test -p misty-core)
 │   ├── build.rs       embeds the CurseForge key

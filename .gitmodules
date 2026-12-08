@@ -1,3 +1,7 @@
 [submodule "misty-client"]
 	path = misty-client
 	url = https://github.com/Mistly-MC/Mistly-Client.git
+[submodule "mistly-installer"]
+	path = mistly-installer
+	url = https://github.com/Mistly-MC/Mistly-Installer.git
+	branch = main
