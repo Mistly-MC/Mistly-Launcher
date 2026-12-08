@@ -12,7 +12,7 @@ By taking part, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Build and run
 
-You need [Rust](https://www.rust-lang.org/tools/install) (stable). On Linux, the packages listed at the top of `installer/build-linux.sh`.
+You need [Rust](https://www.rust-lang.org/tools/install) (stable). On Linux, the packages listed at the top of `scripts/build-linux.sh`.
 
 ```bash
 git clone --recursive https://github.com/Mistly-MC/Mistly-Launcher.git

@@ -52,7 +52,7 @@ Mistly runs natively on Linux since 0.4.0, from the same code as the Windows ver
 - **Uninstall:** delete the extracted folder and `~/.local/share/applications/mistly.desktop`; delete `~/.local/share/Misty` to remove the game data too.
 - **Not yet:** macOS, ARM (aarch64) and 32-bit systems.
 
-To build it yourself: `installer/build-linux.sh` (the packages it needs are listed at the top of the script).
+To build it yourself: `scripts/build-linux.sh` (the packages it needs are listed at the top of the script).
 
 ## 🗂️ Project structure
 
@@ -60,7 +60,7 @@ To build it yourself: `installer/build-linux.sh` (the packages it needs are list
 Cargo.toml             Cargo workspace (version, shared dependencies, build profiles)
 CHANGELOG.md           patch notes (embedded in the exe)
 curseforge.key         CurseForge API key (private, ignored by git)
-installer/             release scripts (build.ps1, build-linux.sh); the Windows installer is the mistly-installer submodule (Mistly-MC/Mistly-Installer)
+scripts/               release scripts (build.ps1, build-linux.sh); the Windows installer is the mistly-installer submodule (Mistly-MC/Mistly-Installer)
 .github/workflows/     CI (format, clippy, tests) and signed releases from a version tag
 misty-client/          Mistly Client (submodule → Mistly-MC/Mistly-Client): the in-game Fabric mod, used by the tests
 mistly-installer/      Mistly Installer (submodule → Mistly-MC/Mistly-Installer): the Windows installer, Mistly-Setup.exe
@@ -84,7 +84,7 @@ crates/
         └── ui/        code behind each page
 ```
 
-The version comes from the root `Cargo.toml` only (`[workspace.package]`): the app, `installer/build.ps1` and the release workflow all read it there, and the release tag (without `v`) must match it.
+The version comes from the root `Cargo.toml` only (`[workspace.package]`): the app, `scripts/build.ps1` and the release workflow all read it there, and the release tag (without `v`) must match it.
 
 To publish a release, push a tag such as `0.4.0`: `.github/workflows/release.yml` builds the zip and the installer, signs the zip with minisign and publishes them. The launcher refuses an update whose signature or SHA-256 checksum doesn't match.
 
