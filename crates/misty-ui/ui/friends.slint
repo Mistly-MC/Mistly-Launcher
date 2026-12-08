@@ -209,6 +209,61 @@ component Bulle inherits VerticalLayout {
                 wrap: word-wrap;
                 vertical-alignment: center;
             }
+            // clic droit sur un de ses messages : le supprimer (chez soi et chez l'ami)
+            if root.m.mine: TouchArea {
+                pointer-event(e) => {
+                    if (e.button == PointerEventButton.right && e.kind == PointerEventKind.up) {
+                        menu.show();
+                    }
+                }
+            }
+            menu := PopupWindow {
+                x: parent.width - self.width;
+                y: parent.height + 4px;
+                width: max(170px, ligne-suppr.preferred-width + 12px);
+                height: 52px;
+                Rectangle {
+                    background: Theme.popup;
+                    border-radius: 16px;
+                    border-width: 1.5px;
+                    border-color: Theme.border-strong;
+                    drop-shadow-blur: 18px;
+                    drop-shadow-color: Theme.shadow;
+                    Rectangle {
+                        x: 6px;
+                        y: 6px;
+                        width: parent.width - 12px;
+                        height: 40px;
+                        border-radius: 11px;
+                        background: suppr.has-hover ? Theme.danger.with-alpha(0.14) : transparent;
+                        ligne-suppr := HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            spacing: 9px;
+                            IconeNuit {
+                                nom: "poubelle";
+                                taille: 15px;
+                                couleur: Theme.danger;
+                            }
+                            Text {
+                                text: Tr.t("Chat_Supprimer");
+                                font-family: Theme.sans-font;
+                                font-size: 13px;
+                                font-weight: 600;
+                                color: Theme.danger;
+                                vertical-alignment: center;
+                            }
+                        }
+                        suppr := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                FriendsState.delete-message(root.m.id);
+                                menu.close();
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

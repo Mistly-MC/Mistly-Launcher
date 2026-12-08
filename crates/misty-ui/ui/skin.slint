@@ -272,7 +272,8 @@ component Scene3D inherits Rectangle {
     // regarde le launcher (pas en arrière-plan, réduit ou pendant une partie : voir AppState.anime)
     Timer {
         interval: 16ms;
-        running: SkinState.tab == 1 && AppState.page == 0 && !SettingsState.open && AppState.anime;
+        // (souris sur le personnage ou glisser en cours : on dessine quoi qu'il arrive)
+        running: SkinState.tab == 1 && AppState.page == 0 && !SettingsState.open && (AppState.anime || zone-scene.has-hover || root.glisse);
         triggered => {
             if (root.vise-pitch && !root.glisse) {
                 root.pitch += (root.pitch-cible - root.pitch) * 0.16;

@@ -1066,6 +1066,7 @@
   "Code_Creation_Impossible": "无法创建分享码",
 
   "Chat_Attendre": "你发送消息太快了。请等待 {0} 秒。",
+  "Chat_Supprimer": "删除消息",
   "Chat_HorsLigne": "你处于离线状态或 Mistly 服务器无响应。消息未发送。",
 
   "Reseau_Pastille_Connecte": "已连接",

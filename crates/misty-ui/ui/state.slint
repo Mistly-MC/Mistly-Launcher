@@ -829,6 +829,8 @@ export struct ChatMessage {
     first: bool,
     /// ses messages : 1 envoyé, 2 lu par l'ami (deux coches bleues) ; 0 : de l'ami
     status: int,
+    /// identifiant du message sur le site (pour le supprimer)
+    id: int,
 }
 
 /// Une demande d'ami en attente : reçue (accepter, refuser) ou envoyée (annuler).
@@ -885,6 +887,8 @@ export global FriendsState {
     /// L'ami choisi change : sa conversation s'ouvre
     callback open-chat(string);
     callback send();
+    /// supprimer un de ses messages (clic droit)
+    callback delete-message(int);
 }
 
 // ───────────────────────── Serveurs ─────────────────────────

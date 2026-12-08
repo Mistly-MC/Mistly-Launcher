@@ -29,6 +29,8 @@ use std::time::Instant;
 
 /// Au repos (caméra immobile, animation « repos »), temps minimal entre deux images.
 const REPOS: std::time::Duration = std::time::Duration::from_millis(30);
+/// Une image demandée qui n'arrive pas dans ce délai est considérée perdue.
+const BLOCAGE: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// Ce que porte le personnage dessiné.
 #[derive(Default)]
@@ -110,7 +112,7 @@ pub fn installer(app: &Rc<App>) {
                     demande = d;
                 }
                 let (skin, cape, fin, elytres, cosmetiques, ailes) = {
-                    let m = MODELE.lock().unwrap();
+                    let m = MODELE.lock().unwrap_or_else(|e| e.into_inner());
                     (
                         m.skin.clone(),
                         m.cape.clone(),
@@ -129,20 +131,24 @@ pub fn installer(app: &Rc<App>) {
                     .collect();
                 let (yaw, pitch, anim) = demande;
                 let surbrillance = SURVOL.lock().map(|s| s.clone()).unwrap_or_default();
-                let rendu = skin.and_then(|skin| {
-                    skins::rendre_live_modeles(
-                        &skin,
-                        cape.as_deref(),
-                        fin,
-                        elytres,
-                        Anim::depuis(anim),
-                        debut.elapsed().as_secs_f32(),
-                        yaw.to_radians(),
-                        pitch.to_radians(),
-                        &surbrillance,
-                        &modeles,
-                    )
-                });
+                // une image ratée (panique) ne doit pas arrêter le studio pour de bon
+                let rendu = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    skin.and_then(|skin| {
+                        skins::rendre_live_modeles(
+                            &skin,
+                            cape.as_deref(),
+                            fin,
+                            elytres,
+                            Anim::depuis(anim),
+                            debut.elapsed().as_secs_f32(),
+                            yaw.to_radians(),
+                            pitch.to_radians(),
+                            &surbrillance,
+                            &modeles,
+                        )
+                    })
+                }))
+                .unwrap_or(None);
                 let Some((image, carte)) = rendu else {
                     OCCUPE.store(false, Ordering::SeqCst);
                     continue;
@@ -171,6 +177,9 @@ pub fn installer(app: &Rc<App>) {
 
     // Dernière image demandée : (angles, animation, instant)
     let derniere = std::cell::Cell::new((f32::NAN, f32::NAN, -1, Instant::now()));
+    // Image demandée et pas encore rendue depuis : au-delà de `BLOCAGE`, on n'attend plus (une
+    // image perdue ne doit pas figer le studio)
+    let demandee = std::cell::Cell::new(Instant::now());
     app.ui
         .global::<SkinState>()
         .on_render_frame(move |yaw, pitch, anim| {
@@ -181,9 +190,10 @@ pub fn installer(app: &Rc<App>) {
             if anim == 0 && a == anim && y == yaw && p == pitch && quand.elapsed() < REPOS {
                 return;
             }
-            if OCCUPE.swap(true, Ordering::SeqCst) {
+            if OCCUPE.swap(true, Ordering::SeqCst) && demandee.get().elapsed() < BLOCAGE {
                 return; // image précédente pas encore finie : on saute celle-ci
             }
+            demandee.set(Instant::now());
             derniere.set((yaw, pitch, anim, Instant::now()));
             if let Some(tx) = DEMANDES.get() {
                 if tx.send((yaw, pitch, anim)).is_err() {
@@ -215,7 +225,7 @@ pub fn definir(png: &[u8], fin: bool, cape: Option<&[u8]>, elytres: bool) {
     let cape = cape
         .and_then(|c| image::load_from_memory(c).ok())
         .map(|i| Arc::new(i.to_rgba8()));
-    let mut m = MODELE.lock().unwrap();
+    let mut m = MODELE.lock().unwrap_or_else(|e| e.into_inner());
     if skin.is_some() {
         m.skin = skin;
     }

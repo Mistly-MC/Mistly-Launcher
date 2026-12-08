@@ -494,6 +494,8 @@ pub struct Conversation {
     pub messages: Vec<MessageChat>,
     /// dernier message que l'ami a lu (0 : inconnu, ou confirmations de lecture coupées)
     pub vu: u64,
+    /// messages supprimés par leur auteur (à retirer de l'affichage)
+    pub supprimes: Vec<u64>,
 }
 
 /// Les messages avec cet ami, après `apres` (0 : les derniers). La lecture les marque comme lus.
@@ -517,6 +519,10 @@ pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Conversat
     Ok(Some(Conversation {
         messages: messages_du_json(&v["messages"]),
         vu: v["seen"].as_u64().unwrap_or(0),
+        supprimes: v["deleted"]
+            .as_array()
+            .map(|l| l.iter().filter_map(|i| i.as_u64()).collect())
+            .unwrap_or_default(),
     }))
 }
 
@@ -569,7 +575,7 @@ pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat
             let delai = entete
                 .or_else(|| corps.as_ref().and_then(|c| c["retry_after"].as_u64()))
                 .unwrap_or(10)
-                .clamp(1, 120);
+                .clamp(1, 600);
             EnvoiChat::TropVite(delai)
         }
         reqwest::StatusCode::UNAUTHORIZED | reqwest::StatusCode::FORBIDDEN => EnvoiChat::Refuse,
@@ -578,6 +584,21 @@ pub async fn ecrire_message(uuid: &str, texte: &str) -> anyhow::Result<EnvoiChat
             EnvoiChat::Envoye
         }
     })
+}
+
+/// Supprime un de ses messages (chez soi et chez l'ami). false : déjà supprimé, ou plus amis.
+pub async fn supprimer_message(uuid: &str, id: u64) -> anyhow::Result<bool> {
+    let Some(r) =
+        reseau::requete(|_| http::client().delete(format!("{API}/messages/{uuid}/{id}"))).await?
+    else {
+        return Ok(false);
+    };
+    if r.status() == reqwest::StatusCode::NOT_FOUND || r.status() == reqwest::StatusCode::FORBIDDEN
+    {
+        return Ok(false);
+    }
+    r.error_for_status()?;
+    Ok(true)
 }
 
 /// UUID du compte de ce PC pour le réseau Mistly (le compte Microsoft actif), pour savoir quels

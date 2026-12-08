@@ -1066,6 +1066,7 @@
   "Code_Creation_Impossible": "Code konnte nicht erstellt werden",
 
   "Chat_Attendre": "Du schreibst zu schnell. Warte {0} s.",
+  "Chat_Supprimer": "Nachricht löschen",
   "Chat_HorsLigne": "Du bist offline oder der Mistly-Server antwortet nicht. Deine Nachricht wurde nicht gesendet.",
 
   "Reseau_Pastille_Connecte": "Verbunden",
