@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "ページを開く",
   "Fiche_Fichier": "ファイル",
   "Fiche_Desactive": "無効",
-  "Instance_ToutMettreAJour_Texte": "このプロファイルの {0} 個のファイルを最新バージョンに更新しますか？新しいバージョンでモッドパックが壊れることがあります。"
+  "Instance_ToutMettreAJour_Texte": "このプロファイルの {0} 個のファイルを最新バージョンに更新しますか？新しいバージョンでモッドパックが壊れることがあります。",
+  "Instance_ChangerVersion": "バージョンを変更",
+  "Instance_RechercheVersions": "バージョンを検索中…",
+  "Instance_VersionInstallee": "インストール済み",
+  "Instance_AucuneVersion": "Minecraft {1}（{2}）で動作する {0} のバージョンはありません。"
 }

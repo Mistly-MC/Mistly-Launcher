@@ -239,6 +239,11 @@ pub fn installer(app: &Rc<App>) {
         });
     });
     let a = app.clone();
+    st.on_change_version(move |i| {
+        let a = a.clone();
+        lancer(async move { changer_version(&a, i as usize).await });
+    });
+    let a = app.clone();
     st.on_update_all(move || {
         let a = a.clone();
         lancer(async move {
@@ -461,6 +466,106 @@ async fn mettre_a_jour(app: &Rc<App>, liste: Vec<ContenuInstalle>) {
             &erreurs.join("\n\n"),
         )
         .await;
+    }
+}
+
+/// Remplace un contenu de la liste par une autre de ses versions (compatibles avec le profil),
+/// choisie par le joueur : revenir à une version plus ancienne, ou prendre une bêta.
+async fn changer_version(app: &Rc<App>, ligne: usize) {
+    let Some((_, contenu)) = contenu_affiche(app, ligne) else {
+        return;
+    };
+    let Some(inst) = instance(app) else { return };
+    let Some(meta) = contenu.meta.clone() else {
+        return;
+    };
+    let Some(project_id) = meta.project_id.clone() else {
+        return;
+    };
+    let rel = content::relatif(&inst, &contenu.chemin_fichier);
+    if app.instance.borrow().majs_en_cours.contains(&rel) {
+        return;
+    }
+    s(app).set_status(loc::t("Instance_RechercheVersions").into());
+    let (i2, source, p2, t2) = (
+        inst.clone(),
+        meta.source().to_string(),
+        project_id.clone(),
+        contenu.type_.clone(),
+    );
+    let versions = app
+        .bg(async move { content::versions_compatibles(&i2, &source, &p2, &t2).await })
+        .await;
+    s(app).set_status("".into());
+    let versions: Vec<_> = match versions {
+        Ok(v) => v.into_iter().take(60).collect(),
+        Err(e) => {
+            dialogs::erreur(app, &loc::t("Instance_ChangerVersion"), &format!("{e:#}")).await;
+            return;
+        }
+    };
+    if versions.is_empty() {
+        dialogs::info(
+            app,
+            &loc::t("Instance_ChangerVersion"),
+            &loc::tf(
+                "Instance_AucuneVersion",
+                &[&contenu.titre(), &inst.version_mc, &inst.loader],
+            ),
+        )
+        .await;
+        return;
+    }
+    let actuelle = meta.version_id.clone().unwrap_or_default();
+    let libelles: Vec<String> = versions
+        .iter()
+        .map(|v| {
+            let mut l = v.nom.clone();
+            if !v.stable {
+                l = format!("{l}  ·  {}", loc::t("Decouvrir_Beta"));
+            }
+            if v.id == actuelle {
+                l = format!("{l}  ·  {}", loc::t("Instance_VersionInstallee"));
+            }
+            l
+        })
+        .collect();
+    let Some(choix) = dialogs::choisir(
+        app,
+        &loc::t("Instance_ChangerVersion"),
+        &loc::tf(
+            "Decouvrir_ChoisirVersion_Texte",
+            &[&contenu.titre(), &inst.version_mc, &inst.loader],
+        ),
+        &libelles,
+    )
+    .await
+    else {
+        return;
+    };
+    let Some(v) = versions.get(choix) else { return };
+    if v.id == actuelle {
+        return;
+    }
+    // même chemin qu'une mise à jour : l'ancien fichier est remplacé, l'état activé / désactivé
+    // est gardé
+    let avant = app.instance.borrow_mut().majs.insert(
+        rel.clone(),
+        MajDispo {
+            version_id: v.id.clone(),
+            version_nom: v.nom.clone(),
+        },
+    );
+    mettre_a_jour(app, vec![contenu]).await;
+    // échec : la vraie mise à jour connue (s'il y en avait une) reprend sa place
+    let mut e = app.instance.borrow_mut();
+    if e.majs.get(&rel).is_some_and(|m| m.version_id == v.id) {
+        match avant {
+            Some(m) => e.majs.insert(rel, m),
+            None => e.majs.remove(&rel),
+        };
+        drop(e);
+        appliquer_filtre(app);
     }
 }
 
@@ -781,6 +886,8 @@ fn appliquer_filtre(app: &Rc<App>) {
                             .instance
                             .as_ref()
                             .is_some_and(|inst| e.selection.contains(&cle_selection(inst, c))),
+                        versionable: c.type_ != content::MONDE
+                            && c.meta.as_ref().is_some_and(|m| m.project_id.is_some()),
                     },
                     c.icone_url(),
                 )

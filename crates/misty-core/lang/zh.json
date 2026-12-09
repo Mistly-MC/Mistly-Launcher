@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "打开页面",
   "Fiche_Fichier": "文件",
   "Fiche_Desactive": "已禁用",
-  "Instance_ToutMettreAJour_Texte": "将此配置的 {0} 个文件更新到最新版本？新版本有时可能会导致整合包出错。"
+  "Instance_ToutMettreAJour_Texte": "将此配置的 {0} 个文件更新到最新版本？新版本有时可能会导致整合包出错。",
+  "Instance_ChangerVersion": "更改版本",
+  "Instance_RechercheVersions": "正在查找版本…",
+  "Instance_VersionInstallee": "已安装",
+  "Instance_AucuneVersion": "{0} 没有适用于 Minecraft {1}（{2}）的版本。"
 }

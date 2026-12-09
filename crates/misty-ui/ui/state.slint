@@ -444,6 +444,8 @@ export struct ContentItem {
     updating: bool,
     /// Coché pour une action groupée (activer, désactiver, mettre à jour, supprimer)
     selected: bool,
+    /// Vient de Modrinth / CurseForge : on peut choisir une autre version
+    versionable: bool,
 }
 
 export struct ContentDetail {
@@ -515,6 +517,8 @@ export global InstanceState {
     in property <int> updates-count;
     in property <bool> updating-all;
     callback update-item(int);
+    /// Choisir une autre version d'un contenu de la liste (plus ancienne ou plus récente)
+    callback change-version(int);
     callback update-all();
     /// Tri de la liste : 0 nom A → Z, 1 nom Z → A, 2 client / serveur, 3 activés d'abord,
     /// 4 désactivés d'abord

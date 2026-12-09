@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "Buka halaman",
   "Fiche_Fichier": "File",
   "Fiche_Desactive": "Nonaktif",
-  "Instance_ToutMettreAJour_Texte": "Perbarui {0} file profil ini ke versi terbaru? Versi yang lebih baru kadang bisa merusak modpack."
+  "Instance_ToutMettreAJour_Texte": "Perbarui {0} file profil ini ke versi terbaru? Versi yang lebih baru kadang bisa merusak modpack.",
+  "Instance_ChangerVersion": "Ganti versi",
+  "Instance_RechercheVersions": "Mencari versi…",
+  "Instance_VersionInstallee": "terpasang",
+  "Instance_AucuneVersion": "Tidak ada versi {0} yang berfungsi dengan Minecraft {1} ({2})."
 }

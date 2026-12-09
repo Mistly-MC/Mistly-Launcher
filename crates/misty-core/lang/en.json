@@ -1136,5 +1136,9 @@
   "Fiche_OuvrirPage": "Open page",
   "Fiche_Fichier": "File",
   "Fiche_Desactive": "Disabled",
-  "Instance_ToutMettreAJour_Texte": "Update {0} files of this profile to their latest version? A newer version can sometimes break a modpack."
+  "Instance_ToutMettreAJour_Texte": "Update {0} files of this profile to their latest version? A newer version can sometimes break a modpack.",
+  "Instance_ChangerVersion": "Change version",
+  "Instance_RechercheVersions": "Looking for versions…",
+  "Instance_VersionInstallee": "installed",
+  "Instance_AucuneVersion": "No version of {0} works with Minecraft {1} ({2})."
 }

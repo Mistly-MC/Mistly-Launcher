@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "Seite öffnen",
   "Fiche_Fichier": "Datei",
   "Fiche_Desactive": "Deaktiviert",
-  "Instance_ToutMettreAJour_Texte": "{0} Dateien dieses Profils auf die neueste Version aktualisieren? Eine neuere Version kann ein Modpack manchmal kaputt machen."
+  "Instance_ToutMettreAJour_Texte": "{0} Dateien dieses Profils auf die neueste Version aktualisieren? Eine neuere Version kann ein Modpack manchmal kaputt machen.",
+  "Instance_ChangerVersion": "Version ändern",
+  "Instance_RechercheVersions": "Versionen werden gesucht…",
+  "Instance_VersionInstallee": "installiert",
+  "Instance_AucuneVersion": "Keine Version von {0} funktioniert mit Minecraft {1} ({2})."
 }

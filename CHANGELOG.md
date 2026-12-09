@@ -16,6 +16,8 @@
 - Profiles: clicking a mod from Modrinth or CurseForge no longer closes the launcher
 - Friends chat: deleting a message keeps your place in the conversation instead of jumping to the bottom
 - Home: the "Recent profiles on Home" switch also hides the Horizon build card at the bottom (the build is still chosen with the game button)
+- Profiles: the All / Mods / Resource packs / … / Maps filters sit on the same row as Content and Discover, which leaves much more room for the search field
+- Profiles: a "Change version" button on each mod, resource pack or shader from Modrinth or CurseForge lists the versions that work with the profile (the installed one is marked) and swaps the file, to go back to an older version or try a beta
 
 ## 0.5.2
 ### Launcher
