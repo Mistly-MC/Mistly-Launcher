@@ -878,6 +878,9 @@ export struct FriendRequest {
 }
 
 export global FriendsState {
+    /// Mis à vrai juste avant de retirer un message supprimé : le fil garde sa position au lieu
+    /// de redescendre tout en bas (remis à faux par le fil)
+    in-out property <bool> keep-scroll;
     /// Compte Microsoft actif : seuls les comptes premium ont des amis (le réseau Mistly prouve le
     /// compte chez Mojang). Sinon la page propose de se connecter.
     in property <bool> premium: true;

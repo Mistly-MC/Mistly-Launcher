@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "Memuat detail…",
   "Fiche_OuvrirPage": "Buka halaman",
   "Fiche_Fichier": "File",
-  "Fiche_Desactive": "Nonaktif"
+  "Fiche_Desactive": "Nonaktif",
+  "Instance_ToutMettreAJour_Texte": "Perbarui {0} file profil ini ke versi terbaru? Versi yang lebih baru kadang bisa merusak modpack."
 }

@@ -11,6 +11,11 @@
 - Settings → Appearance: a "Recent profiles on Home" switch hides the row of recent profiles at the bottom of Home
 - Friends chat: the "Delete message" menu is smaller and cleaner, with the icon lined up with the text
 - Friends: the online count is a compact badge that no longer stretches across the title
+- Profiles: "Update all" asks for confirmation before updating every file
+- Profiles: the filter field shrinks when space is short instead of going past the window edge
+- Profiles: clicking a mod from Modrinth or CurseForge no longer closes the launcher
+- Friends chat: deleting a message keeps your place in the conversation instead of jumping to the bottom
+- Home: the "Recent profiles on Home" switch also hides the Horizon build card at the bottom (the build is still chosen with the game button)
 
 ## 0.5.2
 ### Launcher

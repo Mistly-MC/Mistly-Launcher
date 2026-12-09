@@ -256,7 +256,25 @@ pub fn installer(app: &Rc<App>) {
                     .cloned()
                     .collect()
             };
-            mettre_a_jour(&a, liste).await;
+            if liste.is_empty() {
+                return;
+            }
+            // une mise à jour peut casser un modpack : on demande d'abord
+            let ok = dialogs::confirmer(
+                &a,
+                &loc::t("Instance_ToutMettreAJour"),
+                &loc::tf(
+                    "Instance_ToutMettreAJour_Texte",
+                    &[&liste.len().to_string()],
+                ),
+                Some(&loc::t("Instance_ToutMettreAJour")),
+                None,
+                false,
+            )
+            .await;
+            if ok {
+                mettre_a_jour(&a, liste).await;
+            }
         });
     });
 
@@ -544,7 +562,8 @@ fn ouvrir_fiche(app: &Rc<App>, ligne: usize) {
         };
         a_jour(&a, &f, c.meta.is_some());
         if let Some(meta) = c.meta.clone() {
-            f = fiche::completer(f, &meta).await;
+            // sur le runtime tokio (reqwest) : hors de lui, l'appel réseau fait planter le launcher
+            f = a.bg(async move { fiche::completer(f, &meta).await }).await;
             a_jour(&a, &f, false);
         }
     });

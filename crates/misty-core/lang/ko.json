@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "세부 정보를 불러오는 중…",
   "Fiche_OuvrirPage": "페이지 열기",
   "Fiche_Fichier": "파일",
-  "Fiche_Desactive": "비활성화됨"
+  "Fiche_Desactive": "비활성화됨",
+  "Instance_ToutMettreAJour_Texte": "이 프로필의 파일 {0}개를 최신 버전으로 업데이트할까요? 새 버전이 모드팩을 망가뜨릴 수도 있습니다."
 }

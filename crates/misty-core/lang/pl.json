@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "Wczytywanie szczegółów…",
   "Fiche_OuvrirPage": "Otwórz stronę",
   "Fiche_Fichier": "Plik",
-  "Fiche_Desactive": "Wyłączony"
+  "Fiche_Desactive": "Wyłączony",
+  "Instance_ToutMettreAJour_Texte": "Zaktualizować {0} plików tego profilu do najnowszej wersji? Nowsza wersja może czasem zepsuć modpack."
 }

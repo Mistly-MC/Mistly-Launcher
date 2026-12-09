@@ -912,6 +912,8 @@ async fn supprimer_message(app: &Rc<App>, id: u64) {
     match resultat {
         Ok(_) => {
             app.amis.borrow_mut().fil.retain(|m| m.id != id);
+            // (fil vide : plus de liste à garder en place)
+            s(app).set_keep_scroll(!app.amis.borrow().fil.is_empty());
             afficher_chat(app);
         }
         Err(e) => {
