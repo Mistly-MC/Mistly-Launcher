@@ -149,17 +149,17 @@ mod windows_musique {
     ) -> Option<serde_json::Value> {
         let session = g.GetCurrentSession().ok()?;
         let proprietes = session.TryGetMediaPropertiesAsync().ok()?.join().ok()?;
-        let titre = proprietes.Title().ok()?.to_string();
+        let titre = proprietes.Title().ok()?.to_string_lossy();
         if titre.is_empty() {
             return None;
         }
         let artiste = proprietes
             .Artist()
-            .map(|a| a.to_string())
+            .map(|a| a.to_string_lossy())
             .unwrap_or_default();
         let app = session
             .SourceAppUserModelId()
-            .map(|a| a.to_string())
+            .map(|a| a.to_string_lossy())
             .unwrap_or_default();
         let lecture = session
             .GetPlaybackInfo()
@@ -171,18 +171,18 @@ mod windows_musique {
         let position = temps
             .as_ref()
             .and_then(|t| t.Position().ok())
-            .map(|d| d.Duration / 10_000)
+            .map(|d| d.duration / 10_000)
             .unwrap_or(0);
         let duree = temps
             .as_ref()
             .and_then(|t| t.EndTime().ok())
-            .map(|d| d.Duration / 10_000)
+            .map(|d| d.duration / 10_000)
             .unwrap_or(0);
         // instant de la mesure de position (DateTime : centaines de ns depuis 1601)
         let mesure = temps
             .as_ref()
             .and_then(|t| t.LastUpdatedTime().ok())
-            .map(|d| d.UniversalTime / 10_000 - 11_644_473_600_000)
+            .map(|d| d.universal_time / 10_000 - 11_644_473_600_000)
             .filter(|&ms| ms > 0)
             .unwrap_or_else(maintenant);
 
@@ -303,9 +303,9 @@ mod tests {
                 let p = s.TryGetMediaPropertiesAsync().unwrap().join().unwrap();
                 println!(
                     "{} — {} ({})",
-                    p.Title().unwrap(),
-                    p.Artist().unwrap(),
-                    s.SourceAppUserModelId().unwrap()
+                    p.Title().unwrap().display(),
+                    p.Artist().unwrap().display(),
+                    s.SourceAppUserModelId().unwrap().display()
                 );
             }
             Err(_) => println!("rien ne joue"),
