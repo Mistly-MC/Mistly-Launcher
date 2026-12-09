@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "ファイルを確認中…",
   "Charg_Etape_Comptes": "アカウントとプロファイルを読み込み中…",
   "Charg_Etape_Versions": "Minecraft のバージョンを読み込み中…",
-  "Charg_Etape_Fin": "まもなく完了…"
+  "Charg_Etape_Fin": "まもなく完了…",
+  "Param_ProfilsRecents": "ホームに最近のプロファイル",
+  "Param_ProfilsRecents_Texte": "ホーム下部の列にプロファイルを表示します。",
+  "Instance_Tri_NomAZ": "名前 A → Z",
+  "Instance_Tri_NomZA": "名前 Z → A",
+  "Instance_Tri_Plateforme": "クライアント / サーバー",
+  "Instance_Tri_ActifsDabord": "有効を先に",
+  "Instance_Tri_DesactivesDabord": "無効を先に",
+  "Fiche_Par": "作者: {0}",
+  "Fiche_Telechargements": "{0} ダウンロード",
+  "Fiche_SansDescription": "このファイルには説明がありません。",
+  "Fiche_Chargement": "詳細を読み込み中…",
+  "Fiche_OuvrirPage": "ページを開く",
+  "Fiche_Fichier": "ファイル",
+  "Fiche_Desactive": "無効"
 }

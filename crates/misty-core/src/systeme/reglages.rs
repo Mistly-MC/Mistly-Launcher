@@ -262,6 +262,13 @@ pub struct Reglages {
     /// Patch notes affichées au démarrage qui suit une mise à jour
     #[serde(default = "vrai")]
     pub nouveautes_demarrage: bool,
+    /// Rangée des profils en bas de l'accueil (Mistly Client, Java)
+    #[serde(default = "vrai")]
+    pub profils_recents: bool,
+    /// Tri des contenus d'un profil : 0 nom A → Z, 1 nom Z → A, 2 client / serveur,
+    /// 3 activés d'abord, 4 désactivés d'abord
+    #[serde(default)]
+    pub tri_contenu: i32,
 }
 
 /// Canal des mises à jour du launcher, choisi dans les paramètres.
@@ -326,6 +333,7 @@ impl Default for Reglages {
 impl Reglages {
     /// Ramène les valeurs dans leurs limites (fichier modifié à la main, ancienne version).
     fn normaliser(&mut self) {
+        self.tri_contenu = self.tri_contenu.clamp(0, 4);
         if !(0..=2).contains(&self.theme) {
             self.theme = 0;
         }

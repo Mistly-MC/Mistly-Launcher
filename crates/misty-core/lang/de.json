@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "Dateien werden geprüft…",
   "Charg_Etape_Comptes": "Konten und Profile werden geladen…",
   "Charg_Etape_Versions": "Minecraft-Versionen werden geladen…",
-  "Charg_Etape_Fin": "Fast fertig…"
+  "Charg_Etape_Fin": "Fast fertig…",
+  "Param_ProfilsRecents": "Letzte Profile auf der Startseite",
+  "Param_ProfilsRecents_Texte": "Zeigt deine Profile in der unteren Reihe der Startseite.",
+  "Instance_Tri_NomAZ": "Name A → Z",
+  "Instance_Tri_NomZA": "Name Z → A",
+  "Instance_Tri_Plateforme": "Client / Server",
+  "Instance_Tri_ActifsDabord": "Aktivierte zuerst",
+  "Instance_Tri_DesactivesDabord": "Deaktivierte zuerst",
+  "Fiche_Par": "Von {0}",
+  "Fiche_Telechargements": "{0} Downloads",
+  "Fiche_SansDescription": "Diese Datei hat keine Beschreibung.",
+  "Fiche_Chargement": "Details werden geladen…",
+  "Fiche_OuvrirPage": "Seite öffnen",
+  "Fiche_Fichier": "Datei",
+  "Fiche_Desactive": "Deaktiviert"
 }

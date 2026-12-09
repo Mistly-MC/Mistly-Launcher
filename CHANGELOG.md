@@ -6,6 +6,11 @@
 - Friends chat: long messages now wrap onto new lines in the message box, which grows up to 5 lines (Enter sends, Shift+Enter starts a new line)
 - Friends chat: right-click one of your messages to delete it, for you and your friend
 - Friends chat: sending too fast now doubles the wait each time (1, 2, 4, 8 s… up to 5 minutes) instead of asking for 1 second again and again, and messages sent during the wait are refused
+- Profiles: sort the mods by name (A→Z or Z→A), by side (client, then client + server, then server), enabled first or disabled first; the choice is remembered
+- Profiles: click a mod, resource pack or shader to open its card: description, authors, version, downloads, categories, file name and a link to its Modrinth or CurseForge page (mods added by hand show what their file says)
+- Settings → Appearance: a "Recent profiles on Home" switch hides the row of recent profiles at the bottom of Home
+- Friends chat: the "Delete message" menu is smaller and cleaner, with the icon lined up with the text
+- Friends: the online count is a compact badge that no longer stretches across the title
 
 ## 0.5.2
 ### Launcher

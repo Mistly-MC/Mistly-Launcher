@@ -1121,5 +1121,19 @@
   "Charg_Etape_Fichiers": "Проверка файлов…",
   "Charg_Etape_Comptes": "Загрузка аккаунтов и профилей…",
   "Charg_Etape_Versions": "Загрузка версий Minecraft…",
-  "Charg_Etape_Fin": "Почти готово…"
+  "Charg_Etape_Fin": "Почти готово…",
+  "Param_ProfilsRecents": "Недавние профили на главной",
+  "Param_ProfilsRecents_Texte": "Показывает ваши профили в нижнем ряду главной.",
+  "Instance_Tri_NomAZ": "Имя А → Я",
+  "Instance_Tri_NomZA": "Имя Я → А",
+  "Instance_Tri_Plateforme": "Клиент / Сервер",
+  "Instance_Tri_ActifsDabord": "Сначала включённые",
+  "Instance_Tri_DesactivesDabord": "Сначала выключенные",
+  "Fiche_Par": "Автор: {0}",
+  "Fiche_Telechargements": "Загрузок: {0}",
+  "Fiche_SansDescription": "У этого файла нет описания.",
+  "Fiche_Chargement": "Загрузка сведений…",
+  "Fiche_OuvrirPage": "Открыть страницу",
+  "Fiche_Fichier": "Файл",
+  "Fiche_Desactive": "Отключён"
 }

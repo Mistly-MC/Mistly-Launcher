@@ -23,7 +23,7 @@ use crate::systeme::http;
 use serde::Deserialize;
 use std::collections::HashMap;
 
-const BASE: &str = "https://api.modrinth.com/v2/";
+pub(crate) const BASE: &str = "https://api.modrinth.com/v2/";
 
 /// Tris proposés par la recherche Modrinth : (clé API, clé de traduction).
 pub const TRIS: &[(&str, &str)] = &[

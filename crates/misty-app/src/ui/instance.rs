@@ -14,10 +14,12 @@
 //! Détail d'un profil : contenu installé (mods, packs, datapacks, shaders) et explorateur Modrinth / CurseForge.
 
 use super::{browser, dialogs, images, lancer, maj_ligne, modele, modele_textes, App};
-use crate::{BadgeItem, ContentItem, InstanceState};
+use crate::{BadgeItem, ContentDetail, ContentItem, InstanceState};
 use misty_core::contenu::catalogue::{ProjetDistant, MODRINTH};
 use misty_core::contenu::content::{self, ContenuInstalle, MajDispo};
+use misty_core::contenu::{fiche, modrinth};
 use misty_core::minecraft::instances::{self, Instance};
+use misty_core::systeme::reglages;
 use misty_core::{contenu::export, minecraft::client, systeme::loc, systeme::system_info};
 use slint::{Color, ComponentHandle, ModelRc};
 use std::collections::{HashMap, HashSet};
@@ -44,6 +46,10 @@ pub struct Etat {
     selection: HashSet<String>,
     /// Version choisie pour la prochaine installation depuis Découvrir (None : la meilleure)
     version_choisie: Option<String>,
+    /// Page web du contenu dont la fiche est ouverte
+    fiche_page: Option<String>,
+    /// Numéro de la dernière fiche ouverte (une réponse plus ancienne est ignorée)
+    fiche_jeton: u64,
 }
 
 /// Clé d'un contenu dans la sélection : son chemin relatif, le même qu'il soit activé ou non.
@@ -154,6 +160,19 @@ pub fn installer(app: &Rc<App>) {
     });
     let a = app.clone();
     st.on_filter_text_changed(move |_| appliquer_filtre(&a));
+    let a = app.clone();
+    st.on_sort_changed(move |i| {
+        reglages::modifier(|r| r.tri_contenu = i);
+        appliquer_filtre(&a);
+    });
+    let a = app.clone();
+    st.on_open_detail(move |i| ouvrir_fiche(&a, i as usize));
+    let a = app.clone();
+    st.on_open_detail_page(move || {
+        if let Some(page) = a.instance.borrow().fiche_page.clone() {
+            system_info::ouvrir_lien(&page);
+        }
+    });
     let a = app.clone();
     st.on_toggle(move |i| {
         let a = a.clone();
@@ -304,6 +323,8 @@ pub fn ouvrir(app: &Rc<App>, inst: Instance) {
     st.set_tab(0);
     st.set_filter_text("".into());
     maj_en_tete(app);
+    construire_tris(app);
+    s(app).set_detail_open(false);
     construire_filtres(app);
     browser::oublier_instance(app); // l'explorateur sera reconfiguré à la première ouverture de l'onglet
     super::naviguer(app, super::page::INSTANCE);
@@ -430,7 +451,131 @@ pub fn langue_changee(app: &Rc<App>) {
         return;
     }
     construire_filtres(app);
+    construire_tris(app);
     appliquer_filtre(app);
+}
+
+/// Choix du tri de la liste (reconstruit au changement de langue).
+fn construire_tris(app: &App) {
+    let libelles: Vec<String> = [
+        "Instance_Tri_NomAZ",
+        "Instance_Tri_NomZA",
+        "Instance_Tri_Plateforme",
+        "Instance_Tri_ActifsDabord",
+        "Instance_Tri_DesactivesDabord",
+    ]
+    .iter()
+    .map(|c| loc::t(c))
+    .collect();
+    s(app).set_sorts(modele_textes(&libelles));
+    s(app).set_sort_index(reglages::lire().tri_contenu);
+}
+
+/// Range les lignes affichées selon le tri choisi (le nom départage toujours).
+fn trier(contenus: &[ContenuInstalle], visibles: &mut [usize], tri: i32) {
+    // client, client + serveur, serveur, puis inconnu
+    let rang_cote = |code: i32| match code {
+        1 => 0,
+        3 => 1,
+        2 => 2,
+        _ => 3,
+    };
+    let noms: HashMap<usize, String> = visibles
+        .iter()
+        .map(|&i| (i, contenus[i].titre().to_lowercase()))
+        .collect();
+    visibles.sort_by(|&a, &b| {
+        let (ca, cb) = (&contenus[a], &contenus[b]);
+        let nom = noms[&a].cmp(&noms[&b]);
+        match tri {
+            1 => nom.reverse(),
+            2 => rang_cote(ca.environnement().code())
+                .cmp(&rang_cote(cb.environnement().code()))
+                .then(nom),
+            3 => cb.actif().cmp(&ca.actif()).then(nom),
+            4 => ca.actif().cmp(&cb.actif()).then(nom),
+            _ => nom,
+        }
+    });
+}
+
+/// Ouvre la fiche d'un contenu : d'abord ce que dit le fichier, puis Modrinth / CurseForge.
+fn ouvrir_fiche(app: &Rc<App>, ligne: usize) {
+    let Some((_, c)) = contenu_affiche(app, ligne) else {
+        return;
+    };
+    let (icone, a_icone) = app
+        .instance
+        .borrow()
+        .modele
+        .as_ref()
+        .and_then(|m| slint::Model::row_data(m, ligne))
+        .map(|l| (l.icon, l.has_icon))
+        .unwrap_or_else(|| (images::vide(), false));
+    let jeton = {
+        let mut e = app.instance.borrow_mut();
+        e.fiche_jeton += 1;
+        e.fiche_page = None;
+        e.fiche_jeton
+    };
+    let base = ContentDetail {
+        title: c.titre().into(),
+        file: c.nom_fichier().into(),
+        icon: icone,
+        has_icon: a_icone,
+        side: c.environnement().code(),
+        active: c.actif(),
+        loading: true,
+        ..Default::default()
+    };
+    s(app).set_detail(base.clone());
+    s(app).set_detail_open(true);
+
+    let a = app.clone();
+    lancer(async move {
+        let chemin = c.chemin_fichier.clone();
+        let mut f = a.bloquant(move || fiche::locale(&chemin)).await;
+        let a_jour = |a: &Rc<App>, f: &fiche::FicheContenu, chargement: bool| {
+            if a.instance.borrow().fiche_jeton != jeton {
+                return;
+            }
+            a.instance.borrow_mut().fiche_page = f.page.clone();
+            s(a).set_detail(detail_depuis(&base, &c, f, chargement));
+        };
+        a_jour(&a, &f, c.meta.is_some());
+        if let Some(meta) = c.meta.clone() {
+            f = fiche::completer(f, &meta).await;
+            a_jour(&a, &f, false);
+        }
+    });
+}
+
+fn detail_depuis(
+    base: &ContentDetail,
+    c: &ContenuInstalle,
+    f: &fiche::FicheContenu,
+    chargement: bool,
+) -> ContentDetail {
+    let mut d = base.clone();
+    if !f.titre.is_empty() && c.meta.is_none() {
+        d.title = f.titre.clone().into();
+    }
+    d.version = f.version.clone().into();
+    d.description = f.description.trim().to_string().into();
+    d.authors = if f.auteurs.is_empty() {
+        Default::default()
+    } else {
+        loc::tf("Fiche_Par", &[&f.auteurs.join(", ")]).into()
+    };
+    d.downloads = f
+        .telechargements
+        .map(|n| loc::tf("Fiche_Telechargements", &[&modrinth::formater_nombre(n)]))
+        .unwrap_or_default()
+        .into();
+    d.categories = modele_textes(&f.categories);
+    d.page = f.page.clone().unwrap_or_default().into();
+    d.loading = chargement;
+    d
 }
 
 fn maj_en_tete(app: &Rc<App>) {
@@ -590,6 +735,8 @@ fn appliquer_filtre(app: &Rc<App>) {
                         || c.nom_fichier().to_lowercase().contains(&texte))
             })
             .collect();
+        let mut visibles = visibles;
+        trier(&e.contenus, &mut visibles, reglages::lire().tri_contenu);
         let items: Vec<(ContentItem, Option<String>)> = visibles
             .iter()
             .map(|&i| {

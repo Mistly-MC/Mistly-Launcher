@@ -898,10 +898,11 @@ export component HomePage inherits Rectangle {
             }
 
             // ── En bas : les parties récentes (Mistly Client, Java), l'essentiel d'Horizon ou de Bedrock ──
+            // (Paramètres → Profils récents sur l'accueil : coupée, la rangée disparaît)
             HorizontalLayout {
-                height: 98px;
+                height: HomeState.edition <= 1 && !AppState.recent-profiles ? 0px : 98px;
                 spacing: 16px;
-                if HomeState.edition <= 1: bas := Rectangle {
+                if HomeState.edition <= 1 && AppState.recent-profiles: bas := Rectangle {
                     horizontal-stretch: 1;
                     property <int> places: 3;
                     HorizontalLayout {

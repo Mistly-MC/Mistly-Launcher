@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "Memeriksa file…",
   "Charg_Etape_Comptes": "Memuat akun dan profil…",
   "Charg_Etape_Versions": "Memuat versi Minecraft…",
-  "Charg_Etape_Fin": "Hampir siap…"
+  "Charg_Etape_Fin": "Hampir siap…",
+  "Param_ProfilsRecents": "Profil terbaru di Beranda",
+  "Param_ProfilsRecents_Texte": "Menampilkan profilmu di baris bawah Beranda.",
+  "Instance_Tri_NomAZ": "Nama A → Z",
+  "Instance_Tri_NomZA": "Nama Z → A",
+  "Instance_Tri_Plateforme": "Klien / Server",
+  "Instance_Tri_ActifsDabord": "Aktif dulu",
+  "Instance_Tri_DesactivesDabord": "Nonaktif dulu",
+  "Fiche_Par": "Oleh {0}",
+  "Fiche_Telechargements": "{0} unduhan",
+  "Fiche_SansDescription": "File ini tidak punya deskripsi.",
+  "Fiche_Chargement": "Memuat detail…",
+  "Fiche_OuvrirPage": "Buka halaman",
+  "Fiche_Fichier": "File",
+  "Fiche_Desactive": "Nonaktif"
 }
