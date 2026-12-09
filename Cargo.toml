@@ -76,7 +76,7 @@ windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", 
 # Musique en jeu : morceau lu par les contrôles multimédia de Windows (media/musique.rs)
 # + raccourcis et barre des tâches (systeme/lanceur.rs)
 tray-icon = { version = "0.27", default-features = false }
-windows = { version = "0.62", features = ["Media_Control", "Foundation", "Storage_Streams", "Win32_System_WinRT", "Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "UI_Notifications", "Data_Xml_Dom"] }
+windows = { version = "0.101", features = ["Media_Control", "Foundation", "Storage_Streams", "Win32_System_WinRT", "Win32_Foundation", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_Storage_EnhancedStorage", "Win32_Storage_FileSystem", "Win32_UI_Shell", "Win32_UI_Shell_PropertiesSystem", "UI_Notifications", "Data_Xml_Dom"] }
 # Jetons Microsoft dans le Gestionnaire d'identifiants Windows (auth/coffre.rs)
 keyring = "4"
 winresource = "0.1"
