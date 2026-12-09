@@ -865,40 +865,66 @@ export component FriendsPage inherits Rectangle {
                     }
                     HorizontalLayout {
                         spacing: 8px;
-                        height: 48px;
+                        // le champ grandit avec le texte (retour à la ligne) jusqu'à 5 lignes, puis défile
                         Rectangle {
                             horizontal-stretch: 1;
+                            height: clamp(saisie.preferred-height + 28px, 48px, 124px);
                             border-radius: 24px;
                             background: Theme.surface-2;
                             border-width: 1.5px;
                             border-color: saisie.has-focus ? Theme.border-strong : Theme.border-field;
                             animate border-color { duration: Theme.fast; }
-                            Rectangle {
+                            animate height { duration: Theme.fast; }
+                            if FriendsState.draft == "": Text {
                                 x: 20px;
+                                y: 0;
+                                height: 48px;
+                                text: Tr.t("Chat_Ecrire");
+                                font-family: Theme.sans-font;
+                                font-size: 13.5px;
+                                color: Theme.ink-3;
+                                vertical-alignment: center;
+                            }
+                            defile := Flickable {
+                                x: 20px;
+                                y: 14px;
                                 width: parent.width - 40px;
-                                if FriendsState.draft == "": Text {
-                                    x: 0;
-                                    height: parent.height;
-                                    text: Tr.t("Chat_Ecrire");
-                                    font-family: Theme.sans-font;
-                                    font-size: 13.5px;
-                                    color: Theme.ink-3;
-                                    vertical-alignment: center;
-                                }
-                                saisie := TextInput {
-                                    text <=> FriendsState.draft;
-                                    font-family: Theme.sans-font;
-                                    font-size: 13.5px;
-                                    color: Theme.ink;
-                                    vertical-alignment: center;
-                                    single-line: true;
-                                    accepted => { FriendsState.send(); }
-                                    edited => { FriendsState.chat-error = ""; }
+                                height: parent.height - 28px;
+                                viewport-height: max(self.height, saisie.preferred-height);
+                                interactive: false;
+                                // Entrée envoie, Maj+Entrée va à la ligne
+                                FocusScope {
+                                    focus-on-click: false;
+                                    capture-key-pressed(e) => {
+                                        if (e.text == Key.Return && !e.modifiers.shift) {
+                                            FriendsState.send();
+                                            return accept;
+                                        }
+                                        reject
+                                    }
+                                    saisie := TextInput {
+                                        width: defile.width;
+                                        text <=> FriendsState.draft;
+                                        font-family: Theme.sans-font;
+                                        font-size: 13.5px;
+                                        color: Theme.ink;
+                                        single-line: false;
+                                        wrap: word-wrap;
+                                        edited => { FriendsState.chat-error = ""; }
+                                        // garde la ligne du curseur visible
+                                        cursor-position-changed(pos) => {
+                                            if (pos.y + defile.viewport-y < 0) {
+                                                defile.viewport-y = -pos.y;
+                                            } else if (pos.y + defile.viewport-y + 20px > defile.height) {
+                                                defile.viewport-y = defile.height - pos.y - 20px;
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                         VerticalLayout {
-                            alignment: center;
+                            alignment: end;
                             Rectangle {
                                 width: 48px;
                                 height: 48px;
