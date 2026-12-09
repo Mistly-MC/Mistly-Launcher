@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "詳細を読み込み中…",
   "Fiche_OuvrirPage": "ページを開く",
   "Fiche_Fichier": "ファイル",
-  "Fiche_Desactive": "無効"
+  "Fiche_Desactive": "無効",
+  "Instance_ToutMettreAJour_Texte": "このプロファイルの {0} 個のファイルを最新バージョンに更新しますか？新しいバージョンでモッドパックが壊れることがあります。"
 }

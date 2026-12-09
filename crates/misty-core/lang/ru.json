@@ -1135,5 +1135,6 @@
   "Fiche_Chargement": "Загрузка сведений…",
   "Fiche_OuvrirPage": "Открыть страницу",
   "Fiche_Fichier": "Файл",
-  "Fiche_Desactive": "Отключён"
+  "Fiche_Desactive": "Отключён",
+  "Instance_ToutMettreAJour_Texte": "Обновить {0} файлов этого профиля до последней версии? Новая версия иногда может сломать модпак."
 }

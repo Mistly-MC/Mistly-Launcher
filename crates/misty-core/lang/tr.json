@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "Ayrıntılar yükleniyor…",
   "Fiche_OuvrirPage": "Sayfayı aç",
   "Fiche_Fichier": "Dosya",
-  "Fiche_Desactive": "Devre dışı"
+  "Fiche_Desactive": "Devre dışı",
+  "Instance_ToutMettreAJour_Texte": "Bu profildeki {0} dosya en son sürüme güncellensin mi? Daha yeni bir sürüm bazen bir mod paketini bozabilir."
 }

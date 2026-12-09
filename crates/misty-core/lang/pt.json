@@ -1135,5 +1135,6 @@
   "Fiche_Chargement": "Carregando detalhes…",
   "Fiche_OuvrirPage": "Abrir a página",
   "Fiche_Fichier": "Arquivo",
-  "Fiche_Desactive": "Desativado"
+  "Fiche_Desactive": "Desativado",
+  "Instance_ToutMettreAJour_Texte": "Atualizar {0} arquivos deste perfil para a versão mais recente? Uma versão mais nova às vezes pode quebrar um modpack."
 }

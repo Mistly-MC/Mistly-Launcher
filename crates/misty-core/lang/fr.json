@@ -1135,5 +1135,6 @@
   "Fiche_Chargement": "Chargement des détails…",
   "Fiche_OuvrirPage": "Ouvrir la page",
   "Fiche_Fichier": "Fichier",
-  "Fiche_Desactive": "Désactivé"
+  "Fiche_Desactive": "Désactivé",
+  "Instance_ToutMettreAJour_Texte": "Mettre à jour {0} fichiers de ce profil vers leur dernière version ? Une version plus récente peut parfois casser un modpack."
 }

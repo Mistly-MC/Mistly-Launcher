@@ -839,7 +839,15 @@ export component FriendsPage inherits Rectangle {
                         content-width: self.visible-width;
                         content-height: colonne.preferred-height;
                         // nouveaux messages, autre ami ou panneau redimensionné : on reste en bas
-                        changed content-height => { self.content-y = min(0px, self.visible-height - self.content-height); }
+                        // (un message supprimé : on reste où on était, sans dépasser la fin)
+                        changed content-height => {
+                            if (FriendsState.keep-scroll) {
+                                FriendsState.keep-scroll = false;
+                                self.content-y = min(0px, max(self.content-y, self.visible-height - self.content-height));
+                            } else {
+                                self.content-y = min(0px, self.visible-height - self.content-height);
+                            }
+                        }
                         changed visible-height => { self.content-y = min(0px, self.visible-height - self.content-height); }
                         colonne := VerticalLayout {
                             width: fil.visible-width;

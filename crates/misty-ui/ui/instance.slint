@@ -328,7 +328,7 @@ export component InstancePage inherits Rectangle {
                         InstanceState.filter-changed(i);
                     }
                 }
-                Rectangle { horizontal-stretch: 1; }
+                Rectangle { horizontal-stretch: 1; min-width: 0px; }
                 if InstanceState.updates-count > 0: MButton {
                     kind: 0;
                     icon: "\u{E896}";
@@ -338,13 +338,18 @@ export component InstancePage inherits Rectangle {
                     clicked => { InstanceState.update-all(); }
                 }
                 GlassCombo {
-                    width: 200px;
+                    width: 168px;
                     model: InstanceState.sorts;
                     current-index <=> InstanceState.sort-index;
                     selected(i) => { InstanceState.sort-changed(i); }
                 }
+                // le champ rétrécit quand la place manque (beaucoup de filtres) au lieu de
+                // dépasser de la fenêtre
                 GlassInput {
-                    width: 240px;
+                    min-width: 120px;
+                    preferred-width: 240px;
+                    max-width: 240px;
+                    horizontal-stretch: 0.5;
                     search: true;
                     placeholder: Tr.t("Instance_Filtrer");
                     text <=> InstanceState.filter-text;

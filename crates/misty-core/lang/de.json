@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "Details werden geladen…",
   "Fiche_OuvrirPage": "Seite öffnen",
   "Fiche_Fichier": "Datei",
-  "Fiche_Desactive": "Deaktiviert"
+  "Fiche_Desactive": "Deaktiviert",
+  "Instance_ToutMettreAJour_Texte": "{0} Dateien dieses Profils auf die neueste Version aktualisieren? Eine neuere Version kann ein Modpack manchmal kaputt machen."
 }

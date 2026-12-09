@@ -1105,5 +1105,6 @@
   "Fiche_Chargement": "Details laden…",
   "Fiche_OuvrirPage": "Pagina openen",
   "Fiche_Fichier": "Bestand",
-  "Fiche_Desactive": "Uitgeschakeld"
+  "Fiche_Desactive": "Uitgeschakeld",
+  "Instance_ToutMettreAJour_Texte": "{0} bestanden van dit profiel bijwerken naar de nieuwste versie? Een nieuwere versie kan een modpack soms breken."
 }
