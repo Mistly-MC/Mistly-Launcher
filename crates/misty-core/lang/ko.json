@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "페이지 열기",
   "Fiche_Fichier": "파일",
   "Fiche_Desactive": "비활성화됨",
-  "Instance_ToutMettreAJour_Texte": "이 프로필의 파일 {0}개를 최신 버전으로 업데이트할까요? 새 버전이 모드팩을 망가뜨릴 수도 있습니다."
+  "Instance_ToutMettreAJour_Texte": "이 프로필의 파일 {0}개를 최신 버전으로 업데이트할까요? 새 버전이 모드팩을 망가뜨릴 수도 있습니다.",
+  "Instance_ChangerVersion": "버전 변경",
+  "Instance_RechercheVersions": "버전을 찾는 중…",
+  "Instance_VersionInstallee": "설치됨",
+  "Instance_AucuneVersion": "Minecraft {1} ({2})에서 작동하는 {0} 버전이 없습니다."
 }

@@ -1136,5 +1136,9 @@
   "Fiche_OuvrirPage": "Открыть страницу",
   "Fiche_Fichier": "Файл",
   "Fiche_Desactive": "Отключён",
-  "Instance_ToutMettreAJour_Texte": "Обновить {0} файлов этого профиля до последней версии? Новая версия иногда может сломать модпак."
+  "Instance_ToutMettreAJour_Texte": "Обновить {0} файлов этого профиля до последней версии? Новая версия иногда может сломать модпак.",
+  "Instance_ChangerVersion": "Сменить версию",
+  "Instance_RechercheVersions": "Поиск версий…",
+  "Instance_VersionInstallee": "установлена",
+  "Instance_AucuneVersion": "Ни одна версия {0} не работает с Minecraft {1} ({2})."
 }

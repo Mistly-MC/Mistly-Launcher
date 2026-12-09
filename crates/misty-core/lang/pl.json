@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "Otwórz stronę",
   "Fiche_Fichier": "Plik",
   "Fiche_Desactive": "Wyłączony",
-  "Instance_ToutMettreAJour_Texte": "Zaktualizować {0} plików tego profilu do najnowszej wersji? Nowsza wersja może czasem zepsuć modpack."
+  "Instance_ToutMettreAJour_Texte": "Zaktualizować {0} plików tego profilu do najnowszej wersji? Nowsza wersja może czasem zepsuć modpack.",
+  "Instance_ChangerVersion": "Zmień wersję",
+  "Instance_RechercheVersions": "Szukanie wersji…",
+  "Instance_VersionInstallee": "zainstalowana",
+  "Instance_AucuneVersion": "Żadna wersja {0} nie działa z Minecraft {1} ({2})."
 }

@@ -1106,5 +1106,9 @@
   "Fiche_OuvrirPage": "Pagina openen",
   "Fiche_Fichier": "Bestand",
   "Fiche_Desactive": "Uitgeschakeld",
-  "Instance_ToutMettreAJour_Texte": "{0} bestanden van dit profiel bijwerken naar de nieuwste versie? Een nieuwere versie kan een modpack soms breken."
+  "Instance_ToutMettreAJour_Texte": "{0} bestanden van dit profiel bijwerken naar de nieuwste versie? Een nieuwere versie kan een modpack soms breken.",
+  "Instance_ChangerVersion": "Versie wijzigen",
+  "Instance_RechercheVersions": "Versies zoeken…",
+  "Instance_VersionInstallee": "geïnstalleerd",
+  "Instance_AucuneVersion": "Geen enkele versie van {0} werkt met Minecraft {1} ({2})."
 }

@@ -291,6 +291,24 @@ export component InstancePage inherits Rectangle {
                     InstanceState.tab-changed(1);
                 }
             }
+            // filtres (Tout… Maps) sur la ligne des onglets : la barre de recherche
+            // dessous garde toute la place
+            if InstanceState.tab == 0: HorizontalLayout {
+                spacing: 8px;
+                padding-left: 4px;
+                Rectangle {
+                    width: 1.5px;
+                    background: Theme.border-strong;
+                }
+                for f[i] in InstanceState.filters: TabPill {
+                    text: f;
+                    checked: i == InstanceState.filter-index;
+                    clicked => {
+                        InstanceState.filter-index = i;
+                        InstanceState.filter-changed(i);
+                    }
+                }
+            }
             if InstanceState.misty-available: CaseMisty { }
             Text {
                 horizontal-stretch: 1;
@@ -320,14 +338,6 @@ export component InstancePage inherits Rectangle {
                         clicked => { InstanceState.select-all(!InstanceState.all-selected); }
                     }
                 }
-                for f[i] in InstanceState.filters: TabPill {
-                    text: f;
-                    checked: i == InstanceState.filter-index;
-                    clicked => {
-                        InstanceState.filter-index = i;
-                        InstanceState.filter-changed(i);
-                    }
-                }
                 Rectangle { horizontal-stretch: 1; min-width: 0px; }
                 if InstanceState.updates-count > 0: MButton {
                     kind: 0;
@@ -346,10 +356,10 @@ export component InstancePage inherits Rectangle {
                 // le champ rétrécit quand la place manque (beaucoup de filtres) au lieu de
                 // dépasser de la fenêtre
                 GlassInput {
-                    min-width: 120px;
-                    preferred-width: 240px;
-                    max-width: 240px;
-                    horizontal-stretch: 0.5;
+                    min-width: 160px;
+                    preferred-width: 360px;
+                    max-width: 420px;
+                    horizontal-stretch: 1;
                     search: true;
                     placeholder: Tr.t("Instance_Filtrer");
                     text <=> InstanceState.filter-text;
@@ -512,6 +522,21 @@ export component InstancePage inherits Rectangle {
                                         mouse-cursor: pointer;
                                         clicked => { InstanceState.update-item(i); }
                                     }
+                                }
+                            }
+                            if c.versionable: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    width: 36px;
+                                    height: 36px;
+                                    icon: "\u{E8EC}";
+                                    icon-size: 13px;
+                                    fond: transparent;
+                                    bord: transparent;
+                                    encre: Theme.ink-3;
+                                    enabled: !c.updating;
+                                    tooltip: Tr.t("Instance_ChangerVersion");
+                                    clicked => { InstanceState.change-version(i); }
                                 }
                             }
                             if !c.world: ToggleSwitch {
