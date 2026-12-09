@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "Dosyalar kontrol ediliyor…",
   "Charg_Etape_Comptes": "Hesaplar ve profiller yükleniyor…",
   "Charg_Etape_Versions": "Minecraft sürümleri yükleniyor…",
-  "Charg_Etape_Fin": "Neredeyse hazır…"
+  "Charg_Etape_Fin": "Neredeyse hazır…",
+  "Param_ProfilsRecents": "Ana sayfada son profiller",
+  "Param_ProfilsRecents_Texte": "Profillerini ana sayfanın alt sırasında gösterir.",
+  "Instance_Tri_NomAZ": "Ad A → Z",
+  "Instance_Tri_NomZA": "Ad Z → A",
+  "Instance_Tri_Plateforme": "İstemci / Sunucu",
+  "Instance_Tri_ActifsDabord": "Önce etkin olanlar",
+  "Instance_Tri_DesactivesDabord": "Önce devre dışı olanlar",
+  "Fiche_Par": "{0} tarafından",
+  "Fiche_Telechargements": "{0} indirme",
+  "Fiche_SansDescription": "Bu dosyanın açıklaması yok.",
+  "Fiche_Chargement": "Ayrıntılar yükleniyor…",
+  "Fiche_OuvrirPage": "Sayfayı aç",
+  "Fiche_Fichier": "Dosya",
+  "Fiche_Desactive": "Devre dışı"
 }

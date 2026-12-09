@@ -1762,6 +1762,16 @@ export component SettingsModal inherits Rectangle {
                             LigneOnglet { icone: "notes"; titre: Tr.t("Onglet_Notes"); checked: AppState.nav-notes; toggled(v) => { SettingsState.sidebar-toggled("notes", v); } }
                             LigneOnglet { icone: "dossier"; titre: Tr.t("Nav_Dossier"); checked: AppState.nav-dossier; toggled(v) => { SettingsState.sidebar-toggled("dossier", v); } }
                         }
+                        // l'accueil : la rangée des profils en bas
+                        Groupe {
+                            LigneInterrupteur {
+                                trait: false;
+                                titre: Tr.t("Param_ProfilsRecents");
+                                texte: Tr.t("Param_ProfilsRecents_Texte");
+                                checked <=> AppState.recent-profiles;
+                                toggled(v) => { SettingsState.recent-profiles-toggled(v); }
+                            }
+                        }
                     }
 
                     // ══════════ Language ══════════

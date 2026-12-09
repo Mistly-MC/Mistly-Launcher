@@ -19,6 +19,8 @@ import { LangItem } from "widgets.slint";
 // ───────────────────────── Fenêtre ─────────────────────────
 
 export global AppState {
+    /// Rangée des profils en bas de l'accueil (réglage « Profils récents sur l'accueil »)
+    in-out property <bool> recent-profiles: true;
     /// Le décor bouge-t-il ? Non quand la fenêtre n'a pas le focus, est réduite, ou qu'une partie
     /// tourne (posé par Rust) : sans animation continue, la fenêtre n'est plus redessinée à chaque
     /// image, et le jeu garde la machine pour lui.
@@ -444,6 +446,26 @@ export struct ContentItem {
     selected: bool,
 }
 
+export struct ContentDetail {
+    title: string,
+    /// « Par X, Y »
+    authors: string,
+    version: string,
+    description: string,
+    /// « 1.2 M téléchargements »
+    downloads: string,
+    categories: [string],
+    file: string,
+    /// Page du contenu (vide : pas de bouton)
+    page: string,
+    icon: image,
+    has-icon: bool,
+    side: int,
+    active: bool,
+    /// Modrinth / CurseForge en cours de lecture
+    loading: bool,
+}
+
 export global InstanceState {
     in property <string> name;
     in property <image> icon;
@@ -494,7 +516,18 @@ export global InstanceState {
     in property <bool> updating-all;
     callback update-item(int);
     callback update-all();
+    /// Tri de la liste : 0 nom A → Z, 1 nom Z → A, 2 client / serveur, 3 activés d'abord,
+    /// 4 désactivés d'abord
+    in property <[string]> sorts;
+    in-out property <int> sort-index;
+    callback sort-changed(int);
+    /// Fiche d'un contenu (clic sur une ligne) : ce que dit le fichier, puis sa plateforme
+    in-out property <bool> detail-open;
+    in property <ContentDetail> detail;
+    callback open-detail(int);
+    callback open-detail-page();
 }
+
 
 // ───────────────────────── Explorateur Modrinth / CurseForge ─────────────────────────
 
@@ -688,6 +721,7 @@ export global SettingsState {
     callback message-notifications-toggled(bool);
     in-out property <bool> patch-notes-startup: true;
     callback patch-notes-startup-toggled(bool);
+    callback recent-profiles-toggled(bool);
     /// Confirmations de lecture (« Vu », deux coches bleues)
     in-out property <bool> read-receipts: true;
     callback read-receipts-toggled(bool);

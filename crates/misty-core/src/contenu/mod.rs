@@ -19,6 +19,7 @@ pub mod content;
 pub mod curseforge;
 pub mod erreur;
 pub mod export;
+pub mod fiche;
 pub mod modpack;
 pub mod modrinth;
 pub mod partage;

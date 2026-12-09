@@ -15,7 +15,7 @@
 //! comportement, ressources, dépannage.
 
 use super::{dialogs, lancer, modele, App};
-use crate::{LangItem, SettingResult, SettingsState, StoragePart, StorageRow};
+use crate::{AppState, LangItem, SettingResult, SettingsState, StoragePart, StorageRow};
 use misty_core::{
     auth::account, minecraft::client, social::discord, social::pseudos, social::reseau,
     systeme::app_info, systeme::loc, systeme::paths, systeme::reglages, systeme::shortcut,
@@ -66,7 +66,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 29] = [
+const REGLAGES: [(&str, i32); 30] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -75,6 +75,7 @@ const REGLAGES: [(&str, i32); 29] = [
     ("Param_Theme", 0),
     ("Param_Saison", 0),
     ("Param_FondVisible", 0),
+    ("Param_ProfilsRecents", 0),
     ("Param_Microsoft_Titre", 2),
     ("Param_Memoire_Titre", 4),
     ("Param_Raccourci", 5),
@@ -390,6 +391,13 @@ pub fn installer(app: &Rc<App>) {
     st.on_patch_notes_startup_toggled(|actif| {
         reglages::modifier(|r| r.nouveautes_demarrage = actif)
     });
+    {
+        let a = app.clone();
+        st.on_recent_profiles_toggled(move |actif| {
+            reglages::modifier(|r| r.profils_recents = actif);
+            a.ui.global::<AppState>().set_recent_profiles(actif);
+        });
+    }
     st.on_background_toggled(|actif| reglages::modifier(|r| r.arriere_plan = actif));
     st.on_message_notifications_toggled(|actif| reglages::modifier(|r| r.notif_messages = actif));
     st.on_read_receipts_toggled(|actif| reglages::modifier(|r| r.confirmations_lecture = actif));
@@ -739,6 +747,9 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_gpu(reglages::lire().acceleration_gpu);
     st.set_console_auto(reglages::lire().console);
     st.set_patch_notes_startup(reglages::lire().nouveautes_demarrage);
+    app.ui
+        .global::<AppState>()
+        .set_recent_profiles(reglages::lire().profils_recents);
     st.set_background_available(cfg!(windows));
     st.set_background(reglages::lire().arriere_plan);
     st.set_message_notifications(reglages::lire().notif_messages);

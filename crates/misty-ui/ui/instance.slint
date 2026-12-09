@@ -15,9 +15,9 @@
 
 import { Theme, Tr, Assets } from "theme.slint";
 import { InstanceState } from "state.slint";
-import { Icon, PixelLabel, BodyText, SectionTitle, Badge, Thumb, IconButton, MButton, PlayButton, TabPill, GlassInput, ToggleSwitch, BoutonRond, IconeNuit } from "widgets.slint";
+import { Icon, PixelLabel, BodyText, SectionTitle, Badge, Thumb, IconButton, MButton, PlayButton, TabPill, GlassInput, GlassCombo, ToggleSwitch, BoutonRond, IconeNuit } from "widgets.slint";
 import { ContentBrowser } from "browser.slint";
-import { ListView } from "std-widgets.slint";
+import { ListView, ScrollView } from "std-widgets.slint";
 
 /// Case « Misty Client » : le mod Misty dans ce profil (cochée de base, voir Options → Dépannage).
 component CaseMisty inherits Rectangle {
@@ -337,6 +337,12 @@ export component InstancePage inherits Rectangle {
                     text: Tr.t("Instance_ToutMettreAJour") + " (" + InstanceState.updates-count + ")";
                     clicked => { InstanceState.update-all(); }
                 }
+                GlassCombo {
+                    width: 200px;
+                    model: InstanceState.sorts;
+                    current-index <=> InstanceState.sort-index;
+                    selected(i) => { InstanceState.sort-changed(i); }
+                }
                 GlassInput {
                     width: 240px;
                     search: true;
@@ -404,8 +410,14 @@ export component InstancePage inherits Rectangle {
                         border-radius: 22px;
                         background: Theme.surface;
                         border-width: 1.5px;
-                        border-color: Theme.border;
+                        border-color: ligne.has-hover ? Theme.border-strong : Theme.border;
                         opacity: c.active ? 1 : 0.6;
+                        animate border-color { duration: Theme.fast; }
+                        // un clic sur la ligne (hors boutons) ouvre la fiche du contenu
+                        ligne := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { InstanceState.open-detail(i); }
+                        }
                         HorizontalLayout {
                             padding-left: 10px;
                             padding-right: 12px;
@@ -553,5 +565,152 @@ export component InstancePage inherits Rectangle {
 
         // ═══ Découvrir ═══
         if InstanceState.tab == 1: ContentBrowser { vertical-stretch: 1; }
+    }
+
+    // ═══ Fiche d'un contenu (clic sur une ligne) ═══
+    if InstanceState.detail-open: Rectangle {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        background: #000000.with-alpha(0.45);
+        TouchArea {
+            clicked => { InstanceState.detail-open = false; }
+        }
+        carte := Rectangle {
+            width: min(560px, root.width - 48px);
+            height: min(520px, root.height - 48px);
+            border-radius: 28px;
+            background: Theme.surface;
+            border-width: 1.5px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 30px;
+            drop-shadow-color: #00000060;
+            // absorbe les clics pour ne pas fermer la fiche
+            TouchArea { }
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Thumb {
+                        width: 64px;
+                        height: 64px;
+                        radius: 16px;
+                        logo-margin: 14px;
+                        source: InstanceState.detail.icon;
+                        has-image: InstanceState.detail.has-icon;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 4px;
+                        Text {
+                            text: InstanceState.detail.title;
+                            font-family: Theme.sans-font;
+                            font-size: 19px;
+                            font-weight: 600;
+                            color: Theme.ink-strong;
+                            overflow: elide;
+                        }
+                        if InstanceState.detail.authors != "": Text {
+                            text: InstanceState.detail.authors;
+                            font-family: Theme.ui-font;
+                            font-size: 13px;
+                            color: Theme.text-muted;
+                            overflow: elide;
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            if InstanceState.detail.side > 0: SideChip { side: InstanceState.detail.side; }
+                            if InstanceState.detail.version != "": Text {
+                                text: InstanceState.detail.version;
+                                font-family: Theme.mono-font;
+                                font-size: 12px;
+                                color: Theme.ink-3;
+                                vertical-alignment: center;
+                            }
+                            if !InstanceState.detail.active: Text {
+                                text: Tr.t("Fiche_Desactive");
+                                font-family: Theme.ui-font;
+                                font-size: 12px;
+                                color: Theme.ink-4;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        BoutonRond {
+                            icone: "fermer";
+                            taille: 36px;
+                            tooltip: Tr.t("Commun_Fermer");
+                            clicked => { InstanceState.detail-open = false; }
+                        }
+                    }
+                }
+                if InstanceState.detail.categories.length > 0: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    for cat in InstanceState.detail.categories: Rectangle {
+                        height: 24px;
+                        width: tc.preferred-width + 18px;
+                        border-radius: 12px;
+                        background: Theme.control;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        tc := Text {
+                            text: cat;
+                            font-family: Theme.ui-font;
+                            font-size: 11.5px;
+                            color: Theme.ink-3;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+                ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        Text {
+                            text: InstanceState.detail.description != "" ? InstanceState.detail.description
+                                : InstanceState.detail.loading ? Tr.t("Fiche_Chargement") : Tr.t("Fiche_SansDescription");
+                            font-family: Theme.ui-font;
+                            font-size: 14px;
+                            color: InstanceState.detail.description != "" ? Theme.ink : Theme.text-muted;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        if InstanceState.detail.downloads != "": Text {
+                            text: InstanceState.detail.downloads;
+                            font-family: Theme.ui-font;
+                            font-size: 12.5px;
+                            font-weight: 600;
+                            color: Theme.ink-3;
+                        }
+                        Text {
+                            text: Tr.t("Fiche_Fichier") + " " + InstanceState.detail.file;
+                            font-family: Theme.mono-font;
+                            font-size: 11.5px;
+                            color: Theme.ink-4;
+                            overflow: elide;
+                        }
+                    }
+                    if InstanceState.detail.page != "": MButton {
+                        kind: 1;
+                        text: Tr.t("Fiche_OuvrirPage");
+                        clicked => { InstanceState.open-detail-page(); }
+                    }
+                }
+            }
+        }
     }
 }

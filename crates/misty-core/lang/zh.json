@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "正在检查文件…",
   "Charg_Etape_Comptes": "正在加载账户和配置…",
   "Charg_Etape_Versions": "正在加载 Minecraft 版本…",
-  "Charg_Etape_Fin": "即将就绪…"
+  "Charg_Etape_Fin": "即将就绪…",
+  "Param_ProfilsRecents": "在主页显示最近的配置",
+  "Param_ProfilsRecents_Texte": "在主页底部一行显示你的配置。",
+  "Instance_Tri_NomAZ": "名称 A → Z",
+  "Instance_Tri_NomZA": "名称 Z → A",
+  "Instance_Tri_Plateforme": "客户端 / 服务器",
+  "Instance_Tri_ActifsDabord": "已启用优先",
+  "Instance_Tri_DesactivesDabord": "已禁用优先",
+  "Fiche_Par": "作者：{0}",
+  "Fiche_Telechargements": "{0} 次下载",
+  "Fiche_SansDescription": "此文件没有描述。",
+  "Fiche_Chargement": "正在加载详情…",
+  "Fiche_OuvrirPage": "打开页面",
+  "Fiche_Fichier": "文件",
+  "Fiche_Desactive": "已禁用"
 }

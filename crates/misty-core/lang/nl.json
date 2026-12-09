@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "Je bestanden controleren…",
   "Charg_Etape_Comptes": "Je accounts en profielen laden…",
   "Charg_Etape_Versions": "Minecraft-versies laden…",
-  "Charg_Etape_Fin": "Bijna klaar…"
+  "Charg_Etape_Fin": "Bijna klaar…",
+  "Param_ProfilsRecents": "Recente profielen op Home",
+  "Param_ProfilsRecents_Texte": "Toont je profielen in de onderste rij van Home.",
+  "Instance_Tri_NomAZ": "Naam A → Z",
+  "Instance_Tri_NomZA": "Naam Z → A",
+  "Instance_Tri_Plateforme": "Client / Server",
+  "Instance_Tri_ActifsDabord": "Ingeschakeld eerst",
+  "Instance_Tri_DesactivesDabord": "Uitgeschakeld eerst",
+  "Fiche_Par": "Door {0}",
+  "Fiche_Telechargements": "{0} downloads",
+  "Fiche_SansDescription": "Dit bestand heeft geen beschrijving.",
+  "Fiche_Chargement": "Details laden…",
+  "Fiche_OuvrirPage": "Pagina openen",
+  "Fiche_Fichier": "Bestand",
+  "Fiche_Desactive": "Uitgeschakeld"
 }

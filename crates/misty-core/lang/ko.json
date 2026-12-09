@@ -1091,5 +1091,19 @@
   "Charg_Etape_Fichiers": "파일 확인 중…",
   "Charg_Etape_Comptes": "계정과 프로필 불러오는 중…",
   "Charg_Etape_Versions": "Minecraft 버전 불러오는 중…",
-  "Charg_Etape_Fin": "거의 다 됐어요…"
+  "Charg_Etape_Fin": "거의 다 됐어요…",
+  "Param_ProfilsRecents": "홈에 최근 프로필 표시",
+  "Param_ProfilsRecents_Texte": "홈 아래쪽 줄에 프로필을 보여줍니다.",
+  "Instance_Tri_NomAZ": "이름 오름차순",
+  "Instance_Tri_NomZA": "이름 내림차순",
+  "Instance_Tri_Plateforme": "클라이언트 / 서버",
+  "Instance_Tri_ActifsDabord": "켜진 것 먼저",
+  "Instance_Tri_DesactivesDabord": "꺼진 것 먼저",
+  "Fiche_Par": "제작: {0}",
+  "Fiche_Telechargements": "다운로드 {0}회",
+  "Fiche_SansDescription": "이 파일에는 설명이 없습니다.",
+  "Fiche_Chargement": "세부 정보를 불러오는 중…",
+  "Fiche_OuvrirPage": "페이지 열기",
+  "Fiche_Fichier": "파일",
+  "Fiche_Desactive": "비활성화됨"
 }

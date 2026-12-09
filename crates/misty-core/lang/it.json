@@ -1121,5 +1121,19 @@
   "Charg_Etape_Fichiers": "Controllo dei file…",
   "Charg_Etape_Comptes": "Caricamento di account e profili…",
   "Charg_Etape_Versions": "Caricamento delle versioni di Minecraft…",
-  "Charg_Etape_Fin": "Quasi pronto…"
+  "Charg_Etape_Fin": "Quasi pronto…",
+  "Param_ProfilsRecents": "Profili recenti nella Home",
+  "Param_ProfilsRecents_Texte": "Mostra i tuoi profili nella fila in fondo alla Home.",
+  "Instance_Tri_NomAZ": "Nome A → Z",
+  "Instance_Tri_NomZA": "Nome Z → A",
+  "Instance_Tri_Plateforme": "Client / Server",
+  "Instance_Tri_ActifsDabord": "Attivi prima",
+  "Instance_Tri_DesactivesDabord": "Disattivati prima",
+  "Fiche_Par": "Di {0}",
+  "Fiche_Telechargements": "{0} download",
+  "Fiche_SansDescription": "Questo file non ha una descrizione.",
+  "Fiche_Chargement": "Caricamento dei dettagli…",
+  "Fiche_OuvrirPage": "Apri la pagina",
+  "Fiche_Fichier": "File",
+  "Fiche_Desactive": "Disattivato"
 }
