@@ -72,7 +72,7 @@ base64 = "0.23"
 # Windows
 winreg = "0.56"
 mslnk = "0.1"
-windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_System_SystemInformation", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging"] }
 # Musique en jeu : morceau lu par les contrôles multimédia de Windows (media/musique.rs)
 # + raccourcis et barre des tâches (systeme/lanceur.rs)
 tray-icon = { version = "0.27", default-features = false }
