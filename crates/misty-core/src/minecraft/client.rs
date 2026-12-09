@@ -659,6 +659,46 @@ fn jars_desactives(mods: &Path) -> Vec<std::path::PathBuf> {
         .collect()
 }
 
+/// Désactive (`.jar.disabled`) les jars du mod d'un dossier `mods`, sans les supprimer.
+fn desactiver_tous(mods: &Path) {
+    for (chemin, _) in jars_presents(mods) {
+        let cible = desactive(&chemin);
+        let _ = fs::remove_file(&cible);
+        if let Err(e) = fs::rename(&chemin, &cible) {
+            journal::info(&format!(
+                "Misty Client non désactivé ({}) : {e}",
+                chemin.display()
+            ));
+        }
+    }
+}
+
+/// Le plus ancien Fabric Loader que demande un jar du mod (`depends.fabricloader` de son
+/// `fabric.mod.json`, ">=0.15.0" → "0.15.0"). None : un jar Forge, ou qui n'en dit rien.
+fn loader_min_du_jar(contenu: &[u8]) -> Option<String> {
+    let mut zip = zip::ZipArchive::new(std::io::Cursor::new(contenu)).ok()?;
+    let json = json_du_zip(&mut zip, "fabric.mod.json")?;
+    let dependance = &json["depends"]["fabricloader"];
+    let texte = dependance
+        .as_str()
+        .or_else(|| dependance.as_array()?.first()?.as_str())?;
+    let version = texte.trim().strip_prefix(">=")?.trim();
+    (!version.is_empty()).then(|| version.to_string())
+}
+
+/// Sur un profil Fabric dont la version de Fabric Loader est fixée (modpack), la version que
+/// demande ce jar quand celle du profil est plus ancienne (le jeu ne démarrerait pas avec).
+fn loader_trop_ancien(jar: &[u8], mode: &str, loader_version: Option<&str>) -> Option<String> {
+    if mode != loaders::FABRIC {
+        return None;
+    }
+    let profil = loader_version.map(str::trim).filter(|v| !v.is_empty())?;
+    let min = loader_min_du_jar(jar)?;
+    crate::systeme::update::comparer_versions(profil, &min)
+        .is_lt()
+        .then_some(min)
+}
+
 /// `x.jar` → `x.jar.disabled`
 fn desactive(chemin: &Path) -> std::path::PathBuf {
     let mut nom = chemin.as_os_str().to_os_string();
@@ -673,25 +713,37 @@ fn desactive(chemin: &Path) -> std::path::PathBuf {
 /// le jar déjà dans `mods` reste s'il est pour cette version. Les jars du mod déjà là sont
 /// comparés au nôtre : les anciens (ou ceux d'une autre version de Minecraft) sont supprimés, pour
 /// qu'il n'en reste jamais qu'un ; un plus récent que le nôtre (modpack exporté plus tard) est gardé.
+/// `loader_version` : la version de Fabric Loader que le profil fixe (modpack), None : la plus
+/// récente. Plus ancienne que celle que demande le jar, le mod est désactivé au lieu d'être posé :
+/// Fabric refuserait de lancer le jeu.
 pub fn preparer(
     dossier_jeu: &Path,
     version_mc: &str,
     mode: &str,
     voulu: bool,
     notre: Option<&[u8]>,
+    loader_version: Option<&str>,
 ) {
     let mods = dossier_jeu.join("mods");
     if !(voulu && compatible(version_mc, mode)) {
-        for (chemin, _) in jars_presents(&mods) {
-            let cible = desactive(&chemin);
-            let _ = fs::remove_file(&cible);
-            if let Err(e) = fs::rename(&chemin, &cible) {
-                journal::info(&format!(
-                    "Misty Client non désactivé ({}) : {e}",
-                    chemin.display()
-                ));
-            }
-        }
+        desactiver_tous(&mods);
+        return;
+    }
+    // le Fabric Loader du profil est trop ancien pour notre jar (ou, sans lui, pour celui déjà là)
+    let a_verifier = notre.map(<[u8]>::to_vec).or_else(|| {
+        jars_presents(&mods)
+            .into_iter()
+            .find_map(|(chemin, _)| fs::read(chemin).ok())
+    });
+    if let Some(min) = a_verifier
+        .as_deref()
+        .and_then(|jar| loader_trop_ancien(jar, mode, loader_version))
+    {
+        journal::info(&format!(
+            "Mistly Client désactivé : ce profil utilise Fabric Loader {}, le mod demande {min} ou plus récent",
+            loader_version.unwrap_or_default()
+        ));
+        desactiver_tous(&mods);
         return;
     }
     // désactivé avant (profil incompatible, ou case décochée) : il revient, puis est comparé au nôtre
@@ -1023,34 +1075,87 @@ mod tests {
         .unwrap();
         fs::write(mods.join("ancien.jar"), faux_jar("9.9.9+mc0.0")).unwrap();
         fs::write(mods.join("autre-mod.jar"), b"pas un zip").unwrap();
-        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre));
+        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre), None);
         let restants = jars_presents(&mods);
         assert_eq!(restants.len(), 1, "{restants:?}");
         assert_eq!(restants[0].0, mods.join(FICHIER));
         assert!(mods.join("autre-mod.jar").exists());
         // téléchargement impossible : celui de cette version reste, celui d'une autre version part
         fs::write(mods.join("vieux.jar"), faux_jar("0.0.1+mc26.1.2")).unwrap();
-        preparer(&dossier, mc, loaders::FABRIC, true, None);
+        preparer(&dossier, mc, loaders::FABRIC, true, None, None);
         let restants = jars_presents(&mods);
         assert_eq!(restants.len(), 1, "{restants:?}");
         assert_eq!(restants[0].0, mods.join(FICHIER));
         // décoché : plus aucun actif, mais gardé désactivé
-        preparer(&dossier, mc, loaders::FABRIC, false, Some(&notre));
+        preparer(&dossier, mc, loaders::FABRIC, false, Some(&notre), None);
         assert!(jars_presents(&mods).is_empty());
         assert!(mods.join(format!("{FICHIER}.disabled")).exists());
         // profil Forge (modpack) : toujours là, désactivé
-        preparer(&dossier, mc, loaders::FORGE, true, Some(&notre));
+        preparer(&dossier, mc, loaders::FORGE, true, Some(&notre), None);
         assert!(mods.join(format!("{FICHIER}.disabled")).exists());
         // de nouveau sur Fabric : il revient
-        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre));
+        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre), None);
         assert_eq!(jars_presents(&mods).len(), 1);
         assert!(!mods.join(format!("{FICHIER}.disabled")).exists());
         // un plus récent que le nôtre est gardé
         fs::write(mods.join("recent.jar"), faux_jar("99.0.0+mc26.3")).unwrap();
-        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre));
+        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre), None);
         let restants = jars_presents(&mods);
         assert_eq!(restants.len(), 1);
         assert_eq!(restants[0].0, mods.join("recent.jar"));
+        let _ = fs::remove_dir_all(&dossier);
+    }
+
+    /// Un modpack qui fixe un Fabric Loader plus ancien que celui que demande le jar : le mod est
+    /// désactivé (le jeu démarre sans lui) au lieu d'être posé ; assez récent, il est posé.
+    #[test]
+    fn loader_du_profil_trop_ancien() {
+        use std::io::Write;
+        index_test();
+        let mc = "26.3";
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        zip.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default())
+            .unwrap();
+        write!(
+            zip,
+            r#"{{"id": "misty-client", "version": "1.0.0+mc26.3", "depends": {{"fabricloader": ">=0.15.11"}}}}"#
+        )
+        .unwrap();
+        let notre = zip.finish().unwrap().into_inner();
+        assert_eq!(loader_min_du_jar(&notre).as_deref(), Some("0.15.11"));
+        assert_eq!(loader_min_du_jar(&faux_jar("1.0.0+mc26.3")), None);
+
+        let dossier =
+            std::env::temp_dir().join(format!("misty-test-loader-{}", std::process::id()));
+        let mods = dossier.join("mods");
+        let _ = fs::remove_dir_all(&dossier);
+        fs::create_dir_all(&mods).unwrap();
+        // 0.15.10 < 0.15.11 : pas posé
+        preparer(
+            &dossier,
+            mc,
+            loaders::FABRIC,
+            true,
+            Some(&notre),
+            Some("0.15.10"),
+        );
+        assert!(jars_presents(&mods).is_empty());
+        // assez récent, ou la version la plus récente (None) : posé
+        preparer(
+            &dossier,
+            mc,
+            loaders::FABRIC,
+            true,
+            Some(&notre),
+            Some("0.15.11"),
+        );
+        assert_eq!(jars_presents(&mods).len(), 1);
+        preparer(&dossier, mc, loaders::FABRIC, true, Some(&notre), None);
+        assert_eq!(jars_presents(&mods).len(), 1);
+        // déjà là, puis le modpack repasse sur un loader trop ancien (sans téléchargement) : désactivé
+        preparer(&dossier, mc, loaders::FABRIC, true, None, Some("0.14.21"));
+        assert!(jars_presents(&mods).is_empty());
+        assert!(mods.join(format!("{FICHIER}.disabled")).exists());
         let _ = fs::remove_dir_all(&dossier);
     }
 

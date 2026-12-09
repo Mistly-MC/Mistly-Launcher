@@ -200,7 +200,16 @@ pub(super) async fn lancer_jeu(
     } else {
         None
     };
-    client::preparer(&options.dossier_jeu, version, mode, voulu, jar.as_deref());
+    // la version de Fabric Loader que fixe le profil (modpack) : trop ancienne pour le mod, il est désactivé
+    let loader_version = instance.as_ref().and_then(|i| i.loader_version.clone());
+    client::preparer(
+        &options.dossier_jeu,
+        version,
+        mode,
+        voulu,
+        jar.as_deref(),
+        loader_version.as_deref(),
+    );
     // NeoForge : Sinytra Connector et ses dépendances, qui font tourner le jar Fabric du mod
     let connecteur = voulu && client::via_connecteur(version, mode);
     let dependances = if connecteur {
