@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "Uruchomić launcher ponownie?",
   "Param_TailleInterface_Relancer_Texte": "Nowy rozmiar interfejsu ({0}) zostanie zastosowany przy uruchomieniu launchera.",
   "Param_TailleInterface_RelancerOui": "Uruchom ponownie",
-  "Param_TailleInterface_Plustard": "Później"
+  "Param_TailleInterface_Plustard": "Później",
+  "Emote_Dos": "Na barana"
 }

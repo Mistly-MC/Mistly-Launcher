@@ -927,7 +927,7 @@ export component FriendsPage inherits Rectangle {
                                 y: 14px;
                                 width: parent.width - 40px;
                                 height: parent.height - 28px;
-                                viewport-height: max(self.height, saisie.preferred-height);
+                                content-height: max(self.height, saisie.preferred-height);
                                 interactive: false;
                                 // Entrée envoie, Maj+Entrée va à la ligne
                                 FocusScope {
@@ -950,10 +950,10 @@ export component FriendsPage inherits Rectangle {
                                         edited => { FriendsState.chat-error = ""; }
                                         // garde la ligne du curseur visible
                                         cursor-position-changed(pos) => {
-                                            if (pos.y + defile.viewport-y < 0) {
-                                                defile.viewport-y = -pos.y;
-                                            } else if (pos.y + defile.viewport-y + 20px > defile.height) {
-                                                defile.viewport-y = defile.height - pos.y - 20px;
+                                            if (pos.y + defile.content-y < 0) {
+                                                defile.content-y = -pos.y;
+                                            } else if (pos.y + defile.content-y + 20px > defile.height) {
+                                                defile.content-y = defile.height - pos.y - 20px;
                                             }
                                         }
                                     }

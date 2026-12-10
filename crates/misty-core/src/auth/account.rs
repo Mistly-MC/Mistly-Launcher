@@ -13,18 +13,18 @@
 //
 //! Session Microsoft (premium).
 //!
-//! La connexion utilise deux crates :
-//!   1. `oauth2` : connexion Microsoft par code d'appareil (RFC 8628) — le launcher affiche un
-//!      code, le joueur le saisit sur microsoft.com/link dans son navigateur (même chose sous
-//!      Windows et sous Linux) — puis renouvellement du jeton ;
-//!   2. `minecraft-msa-auth` : jeton Microsoft → Xbox Live → XSTS → jeton Minecraft ;
+//! La connexion, en requêtes HTTP directes (sans crate dédiée : `oauth2` et `minecraft-msa-auth`
+//! coûtaient près d'une minute de compilation pour quelques requêtes) :
+//!   1. code d'appareil (RFC 8628) sur login.live.com : le launcher affiche un code, le joueur le
+//!      saisit sur microsoft.com/link dans son navigateur (même chose sous Windows et sous
+//!      Linux) ; puis renouvellement du jeton ;
+//!   2. jeton Microsoft → Xbox Live → XSTS → jeton Minecraft (`terminer`), qui accepte les jetons
+//!      de login.live.com dans tous leurs formats et donne l'erreur exacte au joueur (pas de
+//!      compte Xbox, compte enfant, pays…) ;
 //!   3. profil Minecraft (pseudo + UUID).
 //!
 //! Les comptes ajoutés avant 0.4.1 (identifiant d'application de l'ancien launcher officiel)
 //! gardent leur jeton : ils sont renouvelés avec cet identifiant (`client` vide).
-//! Si minecraft-msa-auth échoue, la chaîne Xbox du launcher est rejouée : elle accepte aussi les
-//! jetons de login.live.com dans tous leurs formats et donne l'erreur exacte au joueur (pas de
-//! compte Xbox, compte enfant, pays…).
 
 use crate::auth::coffre::{self, Coffre, Secrets};
 use crate::auth::AuthErreur;
@@ -70,40 +70,8 @@ pub fn annuler_connexion() {
     ANNULATION.notify_waiters();
 }
 
-/// Client HTTP d'`oauth2` : le reqwest du launcher (`oauth2` 5 ne sait utiliser que reqwest 0.12).
-#[derive(Clone)]
-struct HttpOauth(reqwest::Client);
-
-impl<'c> oauth2::AsyncHttpClient<'c> for HttpOauth {
-    type Error = oauth2::HttpClientError<reqwest::Error>;
-    type Future = std::pin::Pin<
-        Box<
-            dyn std::future::Future<Output = Result<oauth2::HttpResponse, Self::Error>> + Send + 'c,
-        >,
-    >;
-
-    fn call(&'c self, requete: oauth2::HttpRequest) -> Self::Future {
-        Box::pin(async move {
-            let requete = reqwest::Request::try_from(requete).map_err(Box::new)?;
-            let reponse = self.0.execute(requete).await.map_err(Box::new)?;
-            let mut r = oauth2::http::Response::builder()
-                .status(reponse.status())
-                .version(reponse.version());
-            for (nom, valeur) in reponse.headers() {
-                r = r.header(nom, valeur);
-            }
-            let corps = reponse.bytes().await.map_err(Box::new)?;
-            r.body(corps.to_vec())
-                .map_err(oauth2::HttpClientError::Http)
-        })
-    }
-}
-
-/// Client HTTP de la connexion : sans redirection (recommandé par `oauth2`).
-fn client_connexion() -> HttpOauth {
-    HttpOauth(client_sans_redirection())
-}
-
+/// Client HTTP de la connexion : sans redirection (une réponse de login.live.com qui redirige
+/// est une erreur, jamais une page à suivre).
 fn client_sans_redirection() -> reqwest::Client {
     static CLIENT: std::sync::LazyLock<reqwest::Client> = std::sync::LazyLock::new(|| {
         reqwest::Client::builder()
@@ -117,45 +85,61 @@ fn client_sans_redirection() -> reqwest::Client {
     CLIENT.clone()
 }
 
-/// Client OAuth 2 de login.live.com pour un identifiant d'application.
-fn client_oauth(
-    client_id: &str,
-) -> oauth2::basic::BasicClient<
-    oauth2::EndpointNotSet,
-    oauth2::EndpointSet,
-    oauth2::EndpointNotSet,
-    oauth2::EndpointNotSet,
-    oauth2::EndpointSet,
-> {
-    oauth2::basic::BasicClient::new(oauth2::ClientId::new(client_id.to_string()))
-        .set_auth_type(oauth2::AuthType::RequestBody)
-        .set_device_authorization_url(
-            oauth2::DeviceAuthorizationUrl::new(
-                "https://login.live.com/oauth20_connect.srf".to_string(),
-            )
-            .expect("adresse valide"),
-        )
-        .set_token_uri(
-            oauth2::TokenUrl::new("https://login.live.com/oauth20_token.srf".to_string())
-                .expect("adresse valide"),
-        )
+/// Demande de code d'appareil (RFC 8628) : le code à saisir et de quoi attendre le joueur.
+#[derive(Deserialize)]
+struct DemandeCode {
+    device_code: String,
+    user_code: String,
+    verification_uri: String,
+    #[serde(default = "intervalle_par_defaut")]
+    interval: u64,
+    #[serde(default = "duree_par_defaut")]
+    expires_in: u64,
 }
 
-/// Le xuid du joueur, lu dans le jeton Minecraft (un JWT qui le contient).
-fn xuid_du_jeton(jeton: &str) -> String {
-    use base64::Engine;
-    jeton
-        .split('.')
-        .nth(1)
-        .and_then(|p| {
-            base64::engine::general_purpose::URL_SAFE_NO_PAD
-                .decode(p.trim_end_matches('='))
-                .ok()
-        })
-        .and_then(|o| serde_json::from_slice::<serde_json::Value>(&o).ok())
-        .and_then(|v| v["xuid"].as_str().map(str::to_string))
-        .unwrap_or_default()
+fn intervalle_par_defaut() -> u64 {
+    5
 }
+
+fn duree_par_defaut() -> u64 {
+    900
+}
+
+/// Réponse d'erreur OAuth 2 de login.live.com (`authorization_pending`, `invalid_grant`…).
+#[derive(Deserialize, Default)]
+struct ErreurOauth {
+    #[serde(default)]
+    error: String,
+    #[serde(default)]
+    error_description: String,
+}
+
+/// POST d'un formulaire OAuth 2 à login.live.com : la réponse attendue, ou l'erreur OAuth.
+async fn oauth<T: serde::de::DeserializeOwned>(
+    adresse: &str,
+    formulaire: &[(&str, &str)],
+) -> Result<Result<T, ErreurOauth>, AuthErreur> {
+    let reponse = client_sans_redirection()
+        .post(adresse)
+        .form(formulaire)
+        .send()
+        .await?;
+    let statut = reponse.status();
+    let texte = reponse.text().await?;
+    if statut.is_success() {
+        return serde_json::from_str(&texte)
+            .map(Ok)
+            .map_err(|e| AuthErreur::Microsoft(format!("{e} : {texte}")));
+    }
+    let erreur: ErreurOauth = serde_json::from_str(&texte).unwrap_or_default();
+    if erreur.error.is_empty() {
+        return Err(AuthErreur::Microsoft(format!("{statut} : {texte}")));
+    }
+    Ok(Err(erreur))
+}
+
+const URL_CODE: &str = "https://login.live.com/oauth20_connect.srf";
+const URL_JETON: &str = "https://login.live.com/oauth20_token.srf";
 
 /// Session de jeu Minecraft.
 #[derive(Clone, Debug)]
@@ -504,79 +488,100 @@ pub fn deconnexion_totale() -> Result<(), AuthErreur> {
 /// Connexion par code d'appareil : le code s'affiche dans le launcher et le joueur le saisit
 /// sur la page de Microsoft. Annulable avec `annuler_connexion`.
 async fn connexion_interactive() -> Result<Session, AuthErreur> {
-    use oauth2::TokenResponse;
-    let http = client_connexion();
-    let oauth = client_oauth(CLIENT_ID);
-    let demande: oauth2::StandardDeviceAuthorizationResponse = oauth
-        .exchange_device_code()
-        .add_scope(oauth2::Scope::new(SCOPE.to_string()))
-        // login.live.com refuse la demande sans ce paramètre (« must include a 'response_type' »),
-        // que la RFC 8628 ne prévoit pas et que `oauth2` n'envoie donc pas
-        .add_extra_param("response_type", "device_code")
-        .request_async(&http)
-        .await
-        .map_err(|e| AuthErreur::Microsoft(e.to_string()))?;
+    // login.live.com refuse la demande sans `response_type` (« must include a 'response_type' »),
+    // que la RFC 8628 ne prévoit pas
+    let demande: DemandeCode = oauth(
+        URL_CODE,
+        &[
+            ("client_id", CLIENT_ID),
+            ("scope", SCOPE),
+            ("response_type", "device_code"),
+        ],
+    )
+    .await?
+    .map_err(|e| AuthErreur::Microsoft(format!("{} : {}", e.error, e.error_description)))?;
     let code = CodeConnexion {
-        code: demande.user_code().secret().clone(),
-        adresse: demande.verification_uri().to_string(),
+        code: demande.user_code.clone(),
+        adresse: demande.verification_uri.clone(),
     };
     let annulation = ANNULATION.notified();
     tokio::pin!(annulation);
     afficher(Some(code));
-    let attente =
-        oauth
-            .exchange_device_access_token(&demande)
-            .request_async(&http, tokio::time::sleep, None);
     let resultat = tokio::select! {
-        r = attente => r,
+        r = attendre_le_joueur(&demande) => r,
         _ = &mut annulation => {
             afficher(None);
             return Err(AuthErreur::Annule);
         }
     };
     afficher(None);
-    let jetons = resultat.map_err(|e| match &e {
-        oauth2::RequestTokenError::ServerResponse(r)
-            if matches!(
-                r.error(),
-                oauth2::DeviceCodeErrorResponseType::ExpiredToken
-                    | oauth2::DeviceCodeErrorResponseType::AccessDenied
-            ) =>
-        {
-            AuthErreur::Annule
+    let jetons = resultat?;
+    session_depuis_msa(jetons.access_token, jetons.refresh_token, CLIENT_ID).await
+}
+
+/// Interroge login.live.com toutes les `interval` secondes jusqu'à ce que le joueur ait saisi le
+/// code (ou refusé, ou laissé passer le délai).
+async fn attendre_le_joueur(demande: &DemandeCode) -> Result<JetonsMs, AuthErreur> {
+    let fin = tokio::time::Instant::now() + std::time::Duration::from_secs(demande.expires_in);
+    let mut intervalle = demande.interval.clamp(1, 60);
+    loop {
+        tokio::time::sleep(std::time::Duration::from_secs(intervalle)).await;
+        if tokio::time::Instant::now() >= fin {
+            return Err(AuthErreur::Annule);
         }
-        _ => AuthErreur::Microsoft(e.to_string()),
-    })?;
-    session_depuis_msa(
-        jetons.access_token().secret().clone(),
-        jetons
-            .refresh_token()
-            .map(|r| r.secret().clone())
-            .unwrap_or_default(),
-        CLIENT_ID,
-    )
-    .await
+        let reponse: Result<JetonsMs, ErreurOauth> = oauth(
+            URL_JETON,
+            &[
+                ("client_id", CLIENT_ID),
+                ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+                ("device_code", &demande.device_code),
+            ],
+        )
+        .await?;
+        match reponse {
+            Ok(jetons) => return Ok(jetons),
+            Err(e) => match e.error.as_str() {
+                "authorization_pending" => {}
+                // le serveur demande d'interroger moins souvent (RFC 8628, 3.5)
+                "slow_down" => intervalle += 5,
+                "expired_token" | "access_denied" | "authorization_declined" => {
+                    return Err(AuthErreur::Annule)
+                }
+                _ => {
+                    return Err(AuthErreur::Microsoft(format!(
+                        "{} : {}",
+                        e.error, e.error_description
+                    )))
+                }
+            },
+        }
+    }
 }
 
 /// Nouveau jeton Microsoft à partir du jeton de renouvellement du compte.
 async fn renouveler(refresh_token: &str, client: &str) -> Result<Session, AuthErreur> {
-    use oauth2::TokenResponse;
     if client.is_empty() {
         // compte ajouté avant 0.4.1 : renouvelé avec l'identifiant de l'ancien launcher
         let jetons = jeton_microsoft_ancien(refresh_token).await?;
         return session_depuis_msa(jetons.access_token, jetons.refresh_token, "").await;
     }
-    let jetons = client_oauth(client)
-        .exchange_refresh_token(&oauth2::RefreshToken::new(refresh_token.to_string()))
-        .add_scope(oauth2::Scope::new(SCOPE.to_string()))
-        .request_async(&client_connexion())
-        .await
-        .map_err(|e| AuthErreur::Microsoft(e.to_string()))?;
-    let nouveau = jetons
-        .refresh_token()
-        .map(|r| r.secret().clone())
-        .unwrap_or_else(|| refresh_token.to_string());
-    session_depuis_msa(jetons.access_token().secret().clone(), nouveau, client).await
+    let jetons: JetonsMs = oauth(
+        URL_JETON,
+        &[
+            ("client_id", client),
+            ("grant_type", "refresh_token"),
+            ("refresh_token", refresh_token),
+            ("scope", SCOPE),
+        ],
+    )
+    .await?
+    .map_err(|e| AuthErreur::Microsoft(format!("{} : {}", e.error, e.error_description)))?;
+    let nouveau = if jetons.refresh_token.is_empty() {
+        refresh_token.to_string()
+    } else {
+        jetons.refresh_token
+    };
+    session_depuis_msa(jetons.access_token, nouveau, client).await
 }
 
 #[derive(Deserialize)]
@@ -606,61 +611,23 @@ async fn jeton_microsoft_ancien(refresh_token: &str) -> Result<JetonsMs, AuthErr
     Ok(reponse.json().await?)
 }
 
-/// Jeton Microsoft → Xbox Live → Minecraft (minecraft-msa-auth) → profil. En cas d'échec, la
-/// chaîne Xbox du launcher est rejouée (`terminer`) : elle donne l'erreur exacte de Xbox.
+/// Jeton Microsoft → Xbox Live → XSTS → Minecraft → profil (`terminer`).
 async fn session_depuis_msa(
     access_token: String,
     refresh_token: String,
     client: &str,
 ) -> Result<Session, AuthErreur> {
-    let flux = minecraft_msa_auth::MinecraftAuthorizationFlow::new(http::client());
-    let mc = match flux.exchange_microsoft_token(&access_token).await {
-        Ok(mc) => mc,
-        Err(e) => {
-            crate::systeme::journal::info(&format!(
-                "minecraft-msa-auth : {e} (chaîne Xbox du launcher)"
-            ));
-            return terminer(
-                JetonsMs {
-                    access_token,
-                    refresh_token,
-                },
-                client,
-            )
-            .await;
-        }
-    };
-    let jeton_mc: String = mc.access_token().clone().into_inner();
-    let expire = chrono::Utc::now().timestamp() + i64::from(mc.expires_in());
-    let r = http::client()
-        .get("https://api.minecraftservices.com/minecraft/profile")
-        .bearer_auth(&jeton_mc)
-        .send()
-        .await?;
-    if r.status() == reqwest::StatusCode::NOT_FOUND {
-        return Err(AuthErreur::PasDeJeu);
-    }
-    let profil: serde_json::Value = r.error_for_status()?.json().await?;
-    let xuid = xuid_du_jeton(&jeton_mc);
-    let session = Session {
-        pseudo: profil["name"].as_str().unwrap_or_default().to_string(),
-        uuid: profil["id"].as_str().unwrap_or_default().to_string(),
-        jeton: jeton_mc.clone(),
-        xuid: xuid.clone(),
-    };
-    enregistrer(Cache {
-        refresh_token,
-        mc_token: jeton_mc,
-        mc_expire: expire,
-        pseudo: session.pseudo.clone(),
-        uuid: session.uuid.clone(),
-        xuid,
-        client: client.to_string(),
-    });
-    Ok(session)
+    terminer(
+        JetonsMs {
+            access_token,
+            refresh_token,
+        },
+        client,
+    )
+    .await
 }
 
-/// Ancienne chaîne Xbox Live → XSTS → Minecraft (secours : donne l'erreur XSTS exacte).
+/// Xbox Live → XSTS → Minecraft, avec l'erreur XSTS exacte (compte enfant, pas de profil Xbox…).
 async fn terminer(jetons: JetonsMs, client_id: &str) -> Result<Session, AuthErreur> {
     let client = http::client();
 

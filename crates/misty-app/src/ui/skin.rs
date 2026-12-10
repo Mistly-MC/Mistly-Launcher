@@ -65,9 +65,6 @@ pub fn installer(app: &Rc<App>) {
     if let Some(c) = skins::rendre_cape(skins::texture_misty()) {
         st.set_misty_cape(Image::from_rgba8(images::tampon(&c)));
     }
-    if let Some(e) = skins::rendre_elytres(skins::texture_misty()) {
-        st.set_misty_elytra(Image::from_rgba8(images::tampon(&e)));
-    }
     if let Some(c) = skins::rendre_cape(skins::texture_early()) {
         st.set_misty_early_cape(Image::from_rgba8(images::tampon(&c)));
     }
@@ -81,9 +78,14 @@ pub fn installer(app: &Rc<App>) {
     st.set_misty_bunny_img(apercu("bunny_ears").unwrap_or_default());
     st.set_misty_wings_img(apercu("mist_wings").unwrap_or_default());
     // les articles Misty équipés la dernière fois le sont toujours
+    // Les anciennes « élytres Mistly » (retirées : ce sont celles de la cape Mistly) deviennent
+    // la cape Mistly, élytres montrées dans l'aperçu
+    if client::cosmetique() == client::ELYTRES {
+        client::equiper(client::CAPE);
+        st.set_elytra(true);
+    }
     st.set_misty_equip(match client::cosmetique().as_str() {
         client::CAPE => 1,
-        client::ELYTRES => 2,
         client::CAPE_EARLY => 3,
         _ => 0,
     });
@@ -226,7 +228,6 @@ fn verifier_early(app: &Rc<App>) {
         let st = s(app);
         st.set_misty_early(true);
         st.set_misty_cape_ok(true);
-        st.set_misty_elytra_ok(true);
         st.set_misty_cloudly_ok(true);
         return;
     };
@@ -241,7 +242,6 @@ fn verifier_early(app: &Rc<App>) {
                 let a_droit = |id: &str| liste.iter().any(|c| c == id);
                 st.set_misty_early(a_droit(client::CAPE_EARLY));
                 st.set_misty_cape_ok(a_droit(client::CAPE));
-                st.set_misty_elytra_ok(a_droit(client::ELYTRES));
                 st.set_misty_cloudly_ok(a_droit(client::CLOUDLY));
             }
             // le site ne répond pas : tout reste disponible (le site tranchera en jeu)

@@ -1146,5 +1146,6 @@
   "Param_TailleInterface_Relancer": "Reiniciar o launcher?",
   "Param_TailleInterface_Relancer_Texte": "O novo tamanho da interface ({0}) é aplicado ao iniciar o launcher.",
   "Param_TailleInterface_RelancerOui": "Reiniciar",
-  "Param_TailleInterface_Plustard": "Mais tarde"
+  "Param_TailleInterface_Plustard": "Mais tarde",
+  "Emote_Dos": "Às cavalitas"
 }

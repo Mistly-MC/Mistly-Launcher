@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "Mulai ulang launcher?",
   "Param_TailleInterface_Relancer_Texte": "Ukuran antarmuka baru ({0}) diterapkan saat launcher dimulai.",
   "Param_TailleInterface_RelancerOui": "Mulai ulang",
-  "Param_TailleInterface_Plustard": "Nanti"
+  "Param_TailleInterface_Plustard": "Nanti",
+  "Emote_Dos": "Gendong"
 }

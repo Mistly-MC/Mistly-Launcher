@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "Launcher herstarten?",
   "Param_TailleInterface_Relancer_Texte": "De nieuwe interfacegrootte ({0}) wordt toegepast bij het starten van de launcher.",
   "Param_TailleInterface_RelancerOui": "Herstarten",
-  "Param_TailleInterface_Plustard": "Later"
+  "Param_TailleInterface_Plustard": "Later",
+  "Emote_Dos": "Op de rug"
 }

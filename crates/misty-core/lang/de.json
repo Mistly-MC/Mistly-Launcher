@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "Launcher neu starten?",
   "Param_TailleInterface_Relancer_Texte": "Die neue Oberflächengröße ({0}) wird beim Start des Launchers übernommen.",
   "Param_TailleInterface_RelancerOui": "Neu starten",
-  "Param_TailleInterface_Plustard": "Später"
+  "Param_TailleInterface_Plustard": "Später",
+  "Emote_Dos": "Huckepack"
 }

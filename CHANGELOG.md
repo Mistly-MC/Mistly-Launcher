@@ -1,4 +1,11 @@
 # Changelog
+## 0.5.3-beta.2
+### Launcher
+- Wardrobe → Emotes: "Piggyback", like on the shop: you carry a second player (Alex) on your back
+- Wardrobe → Wings: "Mistly elytra" is gone, it was the Mistly cape on elytra (the elytra button under the character already shows it); players who had it equipped get the Mistly cape with elytra shown
+- Light theme: the dark veil behind a mod, resource pack or shader card now covers the whole window, top bar included, like the other popups
+- Microsoft sign-in now uses the launcher's own Xbox Live chain only (same device code on microsoft.com/link): faster to build, and every error is the exact one from Xbox
+
 ## 0.5.3-beta.1
 ### Launcher
 - Modpacks: a Fabric modpack that pins an older Fabric Loader than Mistly Client needs now starts without Mistly Client instead of crashing ("requires version … of mod 'Fabric Loader'")

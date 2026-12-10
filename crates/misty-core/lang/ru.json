@@ -1146,5 +1146,6 @@
   "Param_TailleInterface_Relancer": "Перезапустить лаунчер?",
   "Param_TailleInterface_Relancer_Texte": "Новый размер интерфейса ({0}) применяется при запуске лаунчера.",
   "Param_TailleInterface_RelancerOui": "Перезапустить",
-  "Param_TailleInterface_Plustard": "Позже"
+  "Param_TailleInterface_Plustard": "Позже",
+  "Emote_Dos": "На спине"
 }

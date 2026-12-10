@@ -22,7 +22,7 @@ import { ChoixCompte } from "bienvenue.slint";
 import { Bienvenue, BienvenueState, ConnexionCode, ConnexionState } from "accueil.slint";
 import { HomePage } from "home.slint";
 import { ProfilesPage, ProfileCreateOverlay, ProfileWaitOverlay, ModpackInstallOverlay, ManualDownloadsOverlay } from "profiles.slint";
-import { InstancePage } from "instance.slint";
+import { InstancePage, FicheContenu } from "instance.slint";
 import { SettingsModal } from "settings.slint";
 import { ChangelogPage } from "changelog.slint";
 import { FriendsPage } from "friends.slint";
@@ -493,6 +493,9 @@ export component MainWindow inherits Window {
 
         // ═══ Après une mise à jour : quoi de neuf ═══
         if RecapState.visible: Nouveautes { }
+
+        // ═══ Fiche d'un contenu d'un profil ═══
+        if InstanceState.detail-open && AppState.page == 5: FicheContenu { }
 
         // ═══ Boîte de dialogue ═══
         if DialogState.visible: Rectangle {

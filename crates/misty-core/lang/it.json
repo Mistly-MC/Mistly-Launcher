@@ -1146,5 +1146,6 @@
   "Param_TailleInterface_Relancer": "Riavviare il launcher?",
   "Param_TailleInterface_Relancer_Texte": "La nuova dimensione dell'interfaccia ({0}) si applica all'avvio del launcher.",
   "Param_TailleInterface_RelancerOui": "Riavvia",
-  "Param_TailleInterface_Plustard": "Più tardi"
+  "Param_TailleInterface_Plustard": "Più tardi",
+  "Emote_Dos": "A cavalluccio"
 }
