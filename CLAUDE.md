@@ -1,7 +1,7 @@
 # Mistly Launcher
 
 Launcher Minecraft pour Windows et Linux, écrit en Rust avec une interface Slint. Repo : Mistly-MC/Mistly-Launcher. Site : https://mistly.cc.
-Le mod en jeu (Mistly Client) vient du repo Mistly-MC/Mistly-Client (il a son propre `CLAUDE.md`). Le launcher le télécharge depuis les releases GitHub de ce repo (`crates/misty-core/src/minecraft/client.rs`) ; le sous-module `misty-client/` ne sert plus qu'aux tests (textures de cape partagées). L'installateur Windows est dans le sous-module `mistly-installer/` (repo Mistly-MC/Mistly-Installer).
+Le mod en jeu (Mistly Client) vient du repo Mistly-MC/Mistly-Client (il a son propre `CLAUDE.md`). Le launcher le télécharge depuis les releases GitHub de ce repo (`crates/misty-core/src/minecraft/client.rs`) ; le sous-module `misty-client/` ne sert plus qu'aux tests (textures de cape partagées). L'installateur (Windows et Linux) est géré uniquement par le repo Mistly-MC/Mistly-Installer, qui le compile et le publie ; le sous-module `mistly-installer/` n'en est qu'une copie de lecture.
 
 ## Structure
 
@@ -12,7 +12,7 @@ Workspace Cargo à la racine du repo (détail dans `crates/README.md`) :
 - Dossier de données, client HTTP et runtime : `misty_core::systeme::contexte` (créé et installé dans `main`, lu par `paths::data_dir()` et `http::client()`). Un test qui touche au dossier de données prend `let _garde = contexte::pour_test(&dossier_temporaire);` : jamais les vraies données du joueur, sans variable d'environnement.
 - Erreurs de `misty-core` : une enum `thiserror` par domaine (`AuthErreur`, `InstallErreur`, `ContenuErreur`, `MajErreur`) avec `cle()` (clé de traduction) ; `misty-app` garde `anyhow`.
 - `crates/misty-app` : `main.rs`, `ui/*.rs` (le code des pages), `assets/` ; produit `Misty.exe`.
-- `mistly-installer/` : sous-module du repo Mistly-MC/Mistly-Installer (il a son propre `CLAUDE.md`), l'installateur Windows universel en Rust (`Mistly-Setup.exe`). `scripts/build.ps1` le compile à part (projet exclu du workspace) et l'attache à chaque release et dev build sous le nom `Mistly-Setup-<version>.exe` : le site le prend là. Il ne contient pas le launcher : il télécharge le zip du canal choisi (Release / Bêta / Dev build) et vérifie `.sha256` et `.minisig` avec la même clé que `app_info::CLE_PUBLIQUE_MAJ` (si la clé change, la changer aussi là-bas). Ses textes (`Setup_*`) sont dans son propre dossier `lang/`. Pour prendre une nouvelle version : `git submodule update --remote mistly-installer`.
+- `mistly-installer/` : sous-module du repo Mistly-MC/Mistly-Installer (il a son propre `CLAUDE.md`), l'installateur universel en Rust (`Mistly-Setup.exe` sous Windows, `Mistly-Setup` sous Linux). Ce repo ne le compile **pas** et ne le joint ni aux releases ni aux dev builds : seul Mistly-Installer le publie (ses propres releases), et le site le prend là. Le sous-module n'est qu'une copie de lecture (projet exclu du workspace). L'installateur ne contient pas le launcher : il télécharge l'archive du canal choisi (Release / Bêta / Dev build, zip Windows ou tar.gz Linux) et vérifie `.sha256` et `.minisig` avec la même clé que `app_info::CLE_PUBLIQUE_MAJ` (si la clé change, la changer aussi là-bas). Il attend aussi la structure installée (`Misty-<version>/`, lanceur fixe) : la garder. Pour mettre la copie à jour : `git submodule update --remote mistly-installer`.
 
 ## Cloner et compiler
 
