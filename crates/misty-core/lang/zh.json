@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "分享匿名数据",
   "Bienvenue_TelemetrieOuiTexte": "推荐。崩溃和使用情况，绝不包括你的账户。",
   "Bienvenue_TelemetrieNon": "不分享",
-  "Bienvenue_TelemetrieNonTexte": "Mistly 不发送任何内容。更新仍可正常使用。",
+  "Bienvenue_TelemetrieNonTexte": "不发送日志和崩溃信息。你的资料和在线状态仍会共享（好友、Mistly 团队）。",
   "Bienvenue_Envoye": "会发送的内容",
   "Bienvenue_Envoye1": "随机安装 ID、Mistly 版本、系统",
   "Bienvenue_Envoye2": "内存和启动器语言",

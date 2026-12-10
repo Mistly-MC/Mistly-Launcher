@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "Anonyme Daten teilen",
   "Bienvenue_TelemetrieOuiTexte": "Empfohlen. Abstürze und Nutzung, niemals dein Konto.",
   "Bienvenue_TelemetrieNon": "Nicht teilen",
-  "Bienvenue_TelemetrieNonTexte": "Mistly sendet nichts. Updates funktionieren trotzdem.",
+  "Bienvenue_TelemetrieNonTexte": "Keine Logs oder Abstürze. Dein Profil und Online-Status bleiben geteilt (Freunde, Mistly-Team).",
   "Bienvenue_Envoye": "WAS GESENDET WIRD",
   "Bienvenue_Envoye1": "Eine zufällige Installations-ID, die Mistly-Version und dein System",
   "Bienvenue_Envoye2": "Dein RAM und die Sprache des Launchers",

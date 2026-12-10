@@ -5,6 +5,7 @@
 - Wardrobe → Wings: "Mistly elytra" is gone, it was the Mistly cape on elytra (the elytra button under the character already shows it); players who had it equipped get the Mistly cape with elytra shown
 - Light theme: the dark veil behind a mod, resource pack or shader card now covers the whole window, top bar included, like the other popups
 - Microsoft sign-in now uses the launcher's own Xbox Live chain only (same device code on microsoft.com/link): faster to build, and every error is the exact one from Xbox
+- Welcome → Telemetry: "Share nothing" now says what still goes out: no logs or crashes, but your profile and online status stay shared with your friends and the Mistly team (see the privacy policy)
 
 ## 0.5.3-beta.1
 ### Launcher

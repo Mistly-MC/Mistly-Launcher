@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "Udostępniaj anonimowe dane",
   "Bienvenue_TelemetrieOuiTexte": "Polecane. Awarie i użycie, nigdy twoje konto.",
   "Bienvenue_TelemetrieNon": "Nie udostępniaj",
-  "Bienvenue_TelemetrieNonTexte": "Mistly nic nie wysyła. Aktualizacje nadal działają.",
+  "Bienvenue_TelemetrieNonTexte": "Bez logów i awarii. Twój profil i status online są nadal udostępniane (znajomi, zespół Mistly).",
   "Bienvenue_Envoye": "CO JEST WYSYŁANE",
   "Bienvenue_Envoye1": "Losowy identyfikator instalacji, wersja Mistly i twój system",
   "Bienvenue_Envoye2": "Twój RAM i język launchera",

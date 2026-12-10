@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "Bagikan data anonim",
   "Bienvenue_TelemetrieOuiTexte": "Disarankan. Crash dan penggunaan, tidak pernah akun Anda.",
   "Bienvenue_TelemetrieNon": "Jangan bagikan",
-  "Bienvenue_TelemetrieNonTexte": "Mistly tidak mengirim apa pun. Pembaruan tetap berfungsi.",
+  "Bienvenue_TelemetrieNonTexte": "Tanpa log atau crash. Profil dan status online kamu tetap dibagikan (teman, tim Mistly).",
   "Bienvenue_Envoye": "Yang dikirim",
   "Bienvenue_Envoye1": "ID instalasi acak, versi Mistly, sistem",
   "Bienvenue_Envoye2": "RAM dan bahasa launcher",

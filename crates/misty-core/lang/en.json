@@ -830,7 +830,7 @@
   "Bienvenue_TelemetrieOui": "Share anonymous data",
   "Bienvenue_TelemetrieOuiTexte": "Recommended. Crashes and usage, never your account.",
   "Bienvenue_TelemetrieNon": "Don't share",
-  "Bienvenue_TelemetrieNonTexte": "Mistly sends nothing. Updates still work.",
+  "Bienvenue_TelemetrieNonTexte": "No logs or crashes. Your profile and online status are still shared (friends, Mistly team).",
   "Bienvenue_Envoye": "WHAT IS SENT",
   "Bienvenue_Envoye1": "A random install ID, the Mistly version and your system",
   "Bienvenue_Envoye2": "Your RAM and the launcher's language",

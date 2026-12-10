@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "익명 데이터 공유",
   "Bienvenue_TelemetrieOuiTexte": "추천. 충돌과 사용 정보, 계정은 절대 아님.",
   "Bienvenue_TelemetrieNon": "공유 안 함",
-  "Bienvenue_TelemetrieNonTexte": "Mistly는 아무것도 보내지 않습니다. 업데이트는 계속 작동합니다.",
+  "Bienvenue_TelemetrieNonTexte": "로그와 충돌 정보는 보내지 않아요. 프로필과 온라인 상태는 계속 공유돼요 (친구, Mistly 팀).",
   "Bienvenue_Envoye": "보내는 정보",
   "Bienvenue_Envoye1": "무작위 설치 ID, Mistly 버전, 시스템",
   "Bienvenue_Envoye2": "RAM과 런처의 언어",
