@@ -2212,6 +2212,11 @@ export component SettingsModal inherits Rectangle {
                                     text: Tr.t("Param_Reseau_Reconnecter");
                                     clicked => { SettingsState.network-reconnect(); }
                                 }
+                                if !SettingsState.network-off && SettingsState.network-state != 3: MButton {
+                                    horizontal-stretch: 0;
+                                    text: Tr.t("Param_Reseau_Deconnecter");
+                                    clicked => { SettingsState.network-disconnect(); }
+                                }
                             }
                             if SettingsState.network-log-open: VerticalLayout {
                                 padding-left: 24px;
@@ -2274,6 +2279,12 @@ export component SettingsModal inherits Rectangle {
                                 texte: Tr.t("Param_Canal_Dev_Texte");
                                 checked: SettingsState.update-channel == 2;
                                 clicked => { SettingsState.update-channel-changed(2); }
+                            }
+                            LigneInterrupteur {
+                                titre: Tr.t("Param_MajAuto");
+                                texte: Tr.t("Param_MajAuto_Texte");
+                                checked <=> SettingsState.auto-update;
+                                toggled(v) => { SettingsState.auto-update-toggled(v); }
                             }
                         }
                         Groupe {

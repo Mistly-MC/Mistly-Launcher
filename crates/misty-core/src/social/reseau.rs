@@ -143,6 +143,8 @@ pub enum Connexion {
     Erreur(String),
     /// rien d'envoyé encore
     Demarrage,
+    /// le joueur s'est déconnecté du réseau Mistly (bouton « Se déconnecter »)
+    Deconnecte,
 }
 
 #[derive(Clone, Debug)]
@@ -181,6 +183,8 @@ pub fn statut() -> Statut {
     let j = JOURNAL.lock().unwrap();
     let connexion = if moi.is_none() {
         Connexion::SansCompteMicrosoft
+    } else if r.reseau_deconnecte {
+        Connexion::Deconnecte
     } else if !r.accueil_termine() {
         Connexion::AccueilEnCours
     } else {
@@ -211,6 +215,7 @@ pub fn statut() -> Statut {
 
 /// « Se reconnecter » : oublie le jeton et l'attente, puis refait une preuve et un signe de vie.
 pub fn reconnecter() {
+    reglages::modifier(|r| r.reseau_deconnecte = false);
     let _ = std::fs::remove_file(fichier());
     {
         let mut a = ATTENTE.lock().unwrap();
@@ -219,6 +224,31 @@ pub fn reconnecter() {
     }
     noter("reconnect requested");
     REVEIL.notify_one();
+}
+
+/// « Se déconnecter » : les amis ne voient plus le launcher tout de suite, plus aucun signe de vie
+/// ni appel au réseau Mistly jusqu'à « Se reconnecter ». Le jeton reste dans `misty-network.json` :
+/// Mistly Client (en jeu) le garde.
+pub async fn deconnecter() {
+    reglages::modifier(|r| r.reseau_deconnecte = true);
+    noter("disconnected by the player");
+    if let (Some(moi), Some((uuid, jeton))) = (compte(), lire_fichier()) {
+        if uuid != moi {
+            return;
+        }
+        let _ = http::client()
+            .post(format!("{API}/presence"))
+            .timeout(Duration::from_secs(5))
+            .bearer_auth(jeton)
+            .json(&serde_json::json!({ "page": "home", "bye": true }))
+            .send()
+            .await;
+    }
+}
+
+/// Le joueur s'est déconnecté du réseau Mistly (Paramètres).
+pub fn deconnecte() -> bool {
+    reglages::lire().reseau_deconnecte
 }
 
 fn fichier() -> std::path::PathBuf {
@@ -260,6 +290,9 @@ fn echec() {
 /// Le jeton Mistly du compte Microsoft actif : celui du fichier, sinon une nouvelle preuve.
 /// None : compte hors ligne, ou preuve impossible pour l'instant.
 pub async fn jeton() -> Option<String> {
+    if deconnecte() {
+        return None;
+    }
     let moi = compte()?;
     if let Some((_, jeton)) = lire_fichier().filter(|(u, _)| *u == moi) {
         return Some(jeton);
@@ -440,6 +473,8 @@ pub fn demarrer(contexte: &Contexte) {
         loop {
             let raison = if compte().is_none() {
                 "waiting for a Microsoft account (offline accounts have no Mistly network)"
+            } else if deconnecte() {
+                "disconnected by the player: nothing sent until Reconnect"
             } else if !reglages::lire().accueil_termine() {
                 "waiting for the welcome screens to be finished"
             } else {
@@ -467,7 +502,7 @@ pub fn quitter(contexte: &Contexte) {
     let Some(rt) = &contexte.runtime else {
         return;
     };
-    if compte().is_none() {
+    if compte().is_none() || deconnecte() {
         return;
     }
     let Some((uuid, jeton)) = lire_fichier() else {

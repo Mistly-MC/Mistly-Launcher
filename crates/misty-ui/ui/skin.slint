@@ -47,6 +47,10 @@ export global SkinState {
     in-out property <bool> elytra: false;
     /// Montrer la cape Mojang portée
     in-out property <bool> show-cape: true;
+    /// L'aperçu montre la cape vanilla (Mojang) même si une cape Mistly est équipée : le joueur
+    /// vient de cliquer sur une cape Mojang. Les deux se choisissent séparément : la cape Mojang est
+    /// vue par tout le monde, la cape Mistly par les joueurs qui ont Mistly Client (à sa place).
+    in-out property <bool> apercu-vanilla: false;
     /// Cosmétique Misty équipé : 0 aucun · 1 cape Misty · 2 élytres Misty
     in-out property <int> misty-equip: 0;
     /// Chapeau Cloudly porté (en plus de la cape)
@@ -655,11 +659,9 @@ component Scene3D inherits Rectangle {
         Bascule {
             icon: "\u{E7C1}";
             text: "";
-            active: SkinState.show-cape && SkinState.misty-equip == 0;
-            enabled: HomeState.premium;
+            active: SkinState.show-cape;
             clicked => {
-                SkinState.show-cape = !SkinState.show-cape || SkinState.misty-equip != 0;
-                SkinState.misty-equip = 0;
+                SkinState.show-cape = !SkinState.show-cape;
                 SkinState.look-changed();
             }
         }
@@ -731,6 +733,10 @@ component TuileCos inherits Rectangle {
     in property <string> pseudo;
     in property <bool> equipe;
     in property <bool> verrou;
+    /// pastille en haut à gauche de l'aperçu (capes : « Vanilla » ou « Mistly Client »)
+    in property <string> badge;
+    /// pastille violette (Mistly Client) plutôt que grise (vanilla)
+    in property <bool> badge-mistly;
     callback clicked;
     property <color> teinte: root.equipe ? Theme.active : root.verrou ? Theme.ink-3 : Theme.online-text;
     border-radius: 22px;
@@ -779,6 +785,21 @@ component TuileCos inherits Rectangle {
                 text: root.pseudo;
                 style: root.style-tag;
                 echelle: 0.8;
+            }
+            if root.badge != "": Rectangle {
+                x: 8px;
+                y: 8px;
+                width: badge-texte.preferred-width + 16px;
+                height: 20px;
+                border-radius: 10px;
+                background: root.badge-mistly ? (Theme.dark ? #8B7CF633 : #EDE9FE) : Theme.control;
+                badge-texte := Text {
+                    text: root.badge;
+                    font-family: Theme.sans-font;
+                    font-size: 10.5px;
+                    font-weight: 600;
+                    color: root.badge-mistly ? (Theme.dark ? #C4B5FD : #6D28D9) : Theme.ink-2;
+                }
             }
             if root.verrou: IconeNuit {
                 x: parent.width - 26px;
@@ -882,7 +903,6 @@ export component SkinPanel inherits Rectangle {
     property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? 1 : 0);
     property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? 2 : 0);
     property <int> total: root.onglet == 5 ? 7 : root.i-tags + (root.voir-tags ? 2 : 0);
-    property <bool> cape-misty: SkinState.misty-equip == 1 || SkinState.misty-equip == 3;
     function essayer(genre: int) {
         if (genre == 4) {
             SkinState.misty-hat = !SkinState.misty-hat;
@@ -896,6 +916,7 @@ export component SkinPanel inherits Rectangle {
             SkinState.misty-equip = SkinState.misty-equip == genre ? 0 : genre;
             if (genre == 1 || genre == 3) {
                 SkinState.show-cape = true;
+                SkinState.apercu-vanilla = false;
             }
         }
         SkinState.look-changed();
@@ -988,6 +1009,14 @@ export component SkinPanel inherits Rectangle {
                 }
             }
 
+            // capes : une vanilla (Mojang) et une Mistly Client, choisies séparément
+            if root.onglet == 1: Text {
+                text: Tr.t("Cos_Capes_Aide");
+                font-family: Theme.sans-font;
+                font-size: 12.5px;
+                color: Theme.ink-3;
+                wrap: word-wrap;
+            }
             // message (fichier choisi, erreur) et avertissement « pas de Mistly Client »
             if SkinState.info != "" || (HomeState.premium && SkinState.has-file): Text {
                 text: SkinState.info != "" ? SkinState.info : SkinState.file-name;
@@ -1098,11 +1127,14 @@ export component SkinPanel inherits Rectangle {
                         image: c.image;
                         a-image: c.has-image;
                         forme: 0;
-                        equipe: c.active && !root.cape-misty;
+                        badge: Tr.t("Cos_Badge_Vanilla");
+                        // la cape Mojang reste équipée même avec une cape Mistly : ce sont deux choix
+                        equipe: c.active;
                         clicked => {
-                            SkinState.misty-equip = 0;
                             SkinState.show-cape = true;
+                            SkinState.apercu-vanilla = true;
                             SkinState.select-cape(c.id);
+                            SkinState.look-changed();
                         }
                     }
                 }
@@ -1115,6 +1147,8 @@ export component SkinPanel inherits Rectangle {
                     image: SkinState.misty-cape;
                     a-image: true;
                     forme: 0;
+                    badge: "Mistly Client";
+                    badge-mistly: true;
                     equipe: SkinState.misty-equip == 1;
                     verrou: !SkinState.misty-cape-ok;
                     clicked => { root.essayer(1); }
@@ -1128,6 +1162,8 @@ export component SkinPanel inherits Rectangle {
                     image: SkinState.misty-early-cape;
                     a-image: true;
                     forme: 0;
+                    badge: "Mistly Client";
+                    badge-mistly: true;
                     equipe: SkinState.misty-equip == 3;
                     verrou: !SkinState.misty-early;
                     clicked => { root.essayer(3); }

@@ -279,6 +279,11 @@ pub(super) async fn lancer_jeu(
         serde_json::json!({ "minecraft": version, "loader": mode, "profile": instance.is_some() }),
     );
     let (v_tel, m_tel, pseudo_tel) = (version.to_string(), mode.to_string(), pseudo_joueur.clone());
+    // Mistly Client était dans la partie : conseillé de l'enlever si elle plante
+    let sans_misty = misty_core::systeme::diagnostic::conseiller_sans_misty(
+        mode,
+        voulu && client::compatible(version, mode),
+    );
 
     let detail = match &instance {
         Some(i) => format!("{mode} · {}", i.nom),
@@ -322,11 +327,18 @@ pub(super) async fn lancer_jeu(
             "game_end",
             serde_json::json!({ "minecraft": v_tel, "loader": m_tel, "code": code, "seconds": etat.duree.as_secs(), "crashed": plante, "stopped": etat.arretee, "errors": etat.erreurs }),
         );
-        if plante {
+        // cause connue (mods incompatibles…) : expliquée au joueur, rien d'envoyé
+        let diagnostic = plante
+            .then(|| misty_core::systeme::diagnostic::analyser(&journal::dernieres(partie, 2000)))
+            .flatten();
+        if plante && diagnostic.is_none() {
             telemetry::plantage(partie, &pseudo_tel);
         }
-        let _ = faible.upgrade_in_event_loop(|_| {
+        let _ = faible.upgrade_in_event_loop(move |_| {
             if let Some(a) = crate::APP.with(|a| a.borrow().clone()) {
+                if plante {
+                    crate::ui::console::signaler_plantage(&a, diagnostic, sans_misty);
+                }
                 let reste = {
                     let mut e = a.home.borrow_mut();
                     e.jeux_en_cours = e.jeux_en_cours.saturating_sub(1);

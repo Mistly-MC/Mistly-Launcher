@@ -22,6 +22,7 @@
 pub mod accueil;
 pub mod amis;
 pub mod arriere_plan;
+pub mod avis;
 pub mod browser;
 pub mod changelog;
 pub mod console;
@@ -307,6 +308,7 @@ pub fn installer(app: &Rc<App>) {
     browser::installer(app);
     settings::installer(app);
     changelog::installer(app);
+    avis::installer(app);
     nouveautes::installer(app);
     amis::installer(app);
     skin::installer(app);
@@ -333,6 +335,26 @@ pub fn installer(app: &Rc<App>) {
                     h.set_install_step(3);
                     h.set_files_text("412 / 660 files · 18.0 MB/s".into());
                     h.set_progress(0.62);
+                } else if n == 95 {
+                    // la fenêtre d'avis, 4 étoiles
+                    let s = a.ui.global::<crate::AvisState>();
+                    s.set_rating(4);
+                    s.set_text(
+                        "Love the new wardrobe! Would be great to have modpack folders.".into(),
+                    );
+                    s.set_visible(true);
+                } else if n == 96 {
+                    // un plantage reconnu (mods incompatibles), avec Mistly Client
+                    let lignes: Vec<String> = [
+                        "[12:00:00] [main/ERROR]: Incompatible mods found!",
+                        "\t - Mod 'Sodium Extra' (sodium-extra) 0.5.4 requires any version of fabric-api, which is missing!",
+                        "\t - Install fabric-api, any version.",
+                    ]
+                    .iter()
+                    .map(|l| l.to_string())
+                    .collect();
+                    let d = misty_core::systeme::diagnostic::analyser(&lignes);
+                    console::signaler_plantage(&a, d, true);
                 } else if n == 98 {
                     // le choix de version (Java)
                     let h = a.ui.global::<crate::HomeState>();
@@ -578,6 +600,33 @@ pub async fn demarrer(app: Rc<App>) {
         }
     };
     let precedente = nouveautes::version_precedente(vient_de_maj);
+    // mise à jour automatique pendant le chargement (pas au premier lancement, ni juste après une
+    // mise à jour, ni dans une build de développement) : si elle s'installe, le launcher redémarre
+    // sur la nouvelle version
+    if !cfg!(debug_assertions)
+        && !vient_de_maj
+        && reglages::lire().maj_auto
+        && reglages::lire().accueil_termine()
+    {
+        etape_chargement(&app, 0.2, "Charg_Etape_Maj");
+        let verif = app
+            .bg(async {
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(6),
+                    misty_core::systeme::update::verifier(),
+                )
+                .await
+            })
+            .await;
+        if let Ok(Ok(Some(release))) = verif {
+            journal::info(&format!(
+                "Démarrage : mise à jour automatique vers {}",
+                release.version
+            ));
+            installer_mise_a_jour(&app, release).await;
+            // échec : le launcher continue de démarrer normalement (l'erreur est affichée)
+        }
+    }
     // lanceur fixe, et raccourcis (épingles de la barre des tâches comprises) redirigés vers lui
     std::thread::spawn(|| {
         misty_core::systeme::lanceur::installer(false);
@@ -598,6 +647,8 @@ pub async fn demarrer(app: Rc<App>) {
             nouveautes::afficher(&app, avant.as_deref());
         }
     }
+    // l'avis du joueur, une fois les patch notes fermées
+    avis::proposer(&app, app.ui.global::<BienvenueState>().get_visible());
     // la recherche de mise à jour, en fond
     let a = app.clone();
     lancer(async move { verifier_mise_a_jour(&a, false).await });
@@ -696,6 +747,11 @@ async fn verifier_mise_a_jour(app: &Rc<App>, manuel: bool) {
     if !installer {
         return;
     }
+    installer_mise_a_jour(app, release).await;
+}
+
+/// Télécharge et installe la mise à jour (fenêtre de progression), puis relance le launcher.
+async fn installer_mise_a_jour(app: &Rc<App>, release: misty_core::systeme::update::ReleaseInfo) {
     {
         let st = app.ui.global::<AppState>();
         st.set_update_title(loc::tf("Maj_EnCours", &[&release.version]).into());

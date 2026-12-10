@@ -1,0 +1,238 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Avis du joueur, au démarrage après les patch notes : 5 étoiles, un texte facultatif, puis
+// « Ne plus afficher », « Me le rappeler » ou « Envoyer ».
+
+import { Theme, Tr, Assets } from "theme.slint";
+import { AvisState } from "state.slint";
+import { MButton } from "widgets.slint";
+
+/// Une étoile cliquable (pleine jusqu'à la note choisie, ou survolée).
+component Etoile inherits Rectangle {
+    in property <int> rang;
+    in property <int> survolee;
+    out property <bool> survol: zone.has-hover;
+    callback choisie();
+    width: 48px;
+    height: 48px;
+    property <bool> pleine: root.survolee > 0 ? root.rang <= root.survolee : root.rang <= AvisState.rating;
+    Path {
+        width: 38px;
+        height: 38px;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: "M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z";
+        fill: root.pleine ? #F5C451 : transparent;
+        stroke: root.pleine ? #E0A82E : Theme.ink-4;
+        stroke-width: 1.6px;
+        animate fill { duration: Theme.fast; }
+    }
+    transform-scale: zone.pressed ? 0.9 : zone.has-hover ? 1.12 : 1;
+    animate transform-scale { duration: 160ms; easing: ease-out; }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.choisie(); }
+    }
+}
+
+export component FenetreAvis inherits Rectangle {
+    background: Theme.scrim;
+    opacity: 0;
+    animate opacity { duration: 240ms; easing: ease-out; }
+    init => { self.opacity = 1; }
+    TouchArea { }
+
+    Rectangle {
+        width: min(520px, root.width - 80px);
+        height: min(AvisState.sent ? 300px : 500px, root.height - 80px);
+        border-radius: 28px;
+        background: Theme.surface;
+        border-width: 1.5px;
+        border-color: Theme.border-strong;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: #00000099;
+        clip: true;
+        transform-scale: 0.95;
+        animate transform-scale { duration: 420ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+        animate height { duration: 260ms; easing: ease-out; }
+        init => { self.transform-scale = 1; }
+
+        if AvisState.sent: VerticalLayout {
+            padding: 34px;
+            spacing: 14px;
+            alignment: center;
+            Text {
+                text: "♥";
+                font-size: 40px;
+                color: #F5C451;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: Tr.t("Avis_Merci");
+                font-family: Theme.sans-font;
+                font-size: 22px;
+                font-weight: 600;
+                color: Theme.ink-strong;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            Text {
+                text: Tr.t("Avis_Merci_Texte");
+                font-family: Theme.sans-font;
+                font-size: 13.5px;
+                color: Theme.ink-3;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: center;
+                padding-top: 8px;
+                MButton {
+                    kind: 1;
+                    text: Tr.t("Recap_Continuer");
+                    clicked => { AvisState.visible = false; }
+                }
+            }
+        }
+
+        if !AvisState.sent: VerticalLayout {
+            padding: 30px;
+            spacing: 16px;
+
+            HorizontalLayout {
+                spacing: 16px;
+                Rectangle {
+                    width: 56px;
+                    height: 56px;
+                    border-radius: 18px;
+                    background: Theme.control;
+                    border-width: 1.5px;
+                    border-color: Theme.border-strong;
+                    Image {
+                        width: 30px;
+                        height: 30px;
+                        source: Assets.logo;
+                        colorize: Theme.ink;
+                        image-fit: contain;
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 4px;
+                    Text {
+                        text: Tr.t("Avis_Titre");
+                        font-family: Theme.sans-font;
+                        font-size: 22px;
+                        font-weight: 600;
+                        letter-spacing: -0.5px;
+                        color: Theme.ink-strong;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: Tr.t("Avis_Texte");
+                        font-family: Theme.sans-font;
+                        font-size: 13.5px;
+                        color: Theme.ink-3;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            // les 5 étoiles
+            etoiles := HorizontalLayout {
+                property <int> survolee: e1.survol ? 1 : e2.survol ? 2 : e3.survol ? 3 : e4.survol ? 4 : e5.survol ? 5 : 0;
+                alignment: center;
+                spacing: 4px;
+                e1 := Etoile { rang: 1; survolee: etoiles.survolee; choisie => { AvisState.rating = 1; } }
+                e2 := Etoile { rang: 2; survolee: etoiles.survolee; choisie => { AvisState.rating = 2; } }
+                e3 := Etoile { rang: 3; survolee: etoiles.survolee; choisie => { AvisState.rating = 3; } }
+                e4 := Etoile { rang: 4; survolee: etoiles.survolee; choisie => { AvisState.rating = 4; } }
+                e5 := Etoile { rang: 5; survolee: etoiles.survolee; choisie => { AvisState.rating = 5; } }
+            }
+
+            // le texte
+            Rectangle {
+                vertical-stretch: 1;
+                min-height: 96px;
+                border-radius: 18px;
+                background: Theme.surface-2;
+                border-width: 1.5px;
+                border-color: saisie.has-focus ? Theme.border-strong : Theme.border-field;
+                animate border-color { duration: Theme.fast; }
+                if AvisState.text == "": Text {
+                    x: 18px;
+                    y: 14px;
+                    width: parent.width - 36px;
+                    text: Tr.t("Avis_Placeholder");
+                    font-family: Theme.sans-font;
+                    font-size: 13.5px;
+                    color: Theme.ink-3;
+                    wrap: word-wrap;
+                }
+                defile := Flickable {
+                    x: 18px;
+                    y: 14px;
+                    width: parent.width - 36px;
+                    height: parent.height - 28px;
+                    content-height: max(self.height, saisie.preferred-height);
+                    interactive: false;
+                    saisie := TextInput {
+                        width: defile.width;
+                        text <=> AvisState.text;
+                        font-family: Theme.sans-font;
+                        font-size: 13.5px;
+                        color: Theme.ink;
+                        single-line: false;
+                        wrap: word-wrap;
+                        cursor-position-changed(pos) => {
+                            if (pos.y + defile.content-y < 0) {
+                                defile.content-y = -pos.y;
+                            } else if (pos.y + defile.content-y + 20px > defile.height) {
+                                defile.content-y = defile.height - pos.y - 20px;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if AvisState.error != "": Text {
+                text: AvisState.error;
+                font-family: Theme.sans-font;
+                font-size: 12.5px;
+                color: Theme.danger-text;
+                wrap: word-wrap;
+            }
+
+            HorizontalLayout {
+                spacing: 10px;
+                MButton {
+                    text: Tr.t("Avis_Jamais");
+                    clicked => { AvisState.never(); }
+                }
+                Rectangle { horizontal-stretch: 1; }
+                MButton {
+                    text: Tr.t("Avis_PlusTard");
+                    clicked => { AvisState.later(); }
+                }
+                MButton {
+                    kind: 1;
+                    enabled: AvisState.rating > 0 && !AvisState.sending;
+                    text: AvisState.sending ? Tr.t("Avis_Envoi") : Tr.t("Avis_Envoyer");
+                    clicked => { AvisState.submit(); }
+                }
+            }
+        }
+    }
+}

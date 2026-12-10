@@ -201,6 +201,11 @@ pub struct Reglages {
     /// Toujours avec `maj_prerelease` (voir `canal_maj`).
     #[serde(default)]
     pub maj_dev: bool,
+    /// Réseau Mistly coupé par le joueur (Paramètres → Réseau Mistly → Se déconnecter) : le
+    /// launcher n'envoie plus de signe de vie et n'utilise plus le réseau (amis, messages) jusqu'à
+    /// « Se reconnecter »
+    #[serde(default)]
+    pub reseau_deconnecte: bool,
     /// Mistly Client en jeu sur les profils compatibles (mistyclient)
     #[serde(default = "vrai")]
     pub misty_client: bool,
@@ -266,9 +271,19 @@ pub struct Reglages {
     /// (coupées, on ne voit pas non plus celles des autres)
     #[serde(default = "vrai")]
     pub confirmations_lecture: bool,
+    /// Mise à jour du launcher installée toute seule pendant l'écran de chargement (sinon : la
+    /// question « Installer ? » une fois le launcher ouvert)
+    #[serde(default = "vrai")]
+    pub maj_auto: bool,
     /// Patch notes affichées au démarrage qui suit une mise à jour
     #[serde(default = "vrai")]
     pub nouveautes_demarrage: bool,
+    /// Fenêtre d'avis (« Qu'est-ce qu'on peut améliorer ? ») : « Ne plus afficher »
+    #[serde(default)]
+    pub avis_jamais: bool,
+    /// Fenêtre d'avis : pas avant cette date (secondes Unix ; 0 : jamais proposée)
+    #[serde(default)]
+    pub avis_prochain: i64,
     /// Rangée des profils en bas de l'accueil (Mistly Client, Java)
     #[serde(default = "vrai")]
     pub profils_recents: bool,

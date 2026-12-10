@@ -157,6 +157,40 @@
       ],
       "language": "EN",
       "description": "The oldest anarchy server: no rules, no resets since 2010."
+    },
+    {
+      "name": "MCPVP",
+      "address": "mcpvp.club",
+      "category": "",
+      "tags": [
+        "PvP",
+        "Practice"
+      ],
+      "language": "EN",
+      "description": "PvP server: duels, practice and competitive fights."
+    },
+    {
+      "name": "DonutSMP",
+      "address": "donutsmp.net",
+      "category": "",
+      "tags": [
+        "SMP",
+        "Survival",
+        "PvP"
+      ],
+      "language": "EN",
+      "description": "Popular survival SMP with an economy, PvP and a big community."
+    },
+    {
+      "name": "9b9t",
+      "address": "9b9t.com",
+      "category": "",
+      "tags": [
+        "Anarchy",
+        "Survival"
+      ],
+      "language": "EN",
+      "description": "Anarchy server with no rules, in the spirit of 2b2t."
     }
   ]
 }

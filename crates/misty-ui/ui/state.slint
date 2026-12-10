@@ -96,6 +96,22 @@ export global RecapState {
     callback open-notes();
 }
 
+/// Fenêtre d'avis (« Qu'est-ce qu'on peut améliorer ? ») : affichée au démarrage, après les
+/// patch notes, quand `visible` (et seulement quand aucune autre fenêtre n'est ouverte).
+export global AvisState {
+    in-out property <bool> visible;
+    /// étoiles choisies (0 : pas encore)
+    in-out property <int> rating: 0;
+    in-out property <string> text;
+    in property <bool> sending;
+    /// erreur d'envoi (vide : aucune) ; `sent` : merci affiché
+    in property <string> error;
+    in property <bool> sent;
+    callback submit();
+    callback later();
+    callback never();
+}
+
 export global DialogState {
     in-out property <bool> visible;
     in property <string> title;
@@ -687,6 +703,9 @@ export global SettingsState {
     in-out property <bool> network-log-open;
     callback network-refresh();
     callback network-reconnect();
+    /// le joueur s'est déconnecté du réseau Mistly (bouton « Se reconnecter » à la place)
+    in property <bool> network-off;
+    callback network-disconnect();
     callback network-copy();
 
     callback add-pseudo();
@@ -725,6 +744,9 @@ export global SettingsState {
     callback message-notifications-toggled(bool);
     in-out property <bool> patch-notes-startup: true;
     callback patch-notes-startup-toggled(bool);
+    /// mise à jour du launcher installée pendant le chargement
+    in-out property <bool> auto-update: true;
+    callback auto-update-toggled(bool);
     callback recent-profiles-toggled(bool);
     /// Confirmations de lecture (« Vu », deux coches bleues)
     in-out property <bool> read-receipts: true;
