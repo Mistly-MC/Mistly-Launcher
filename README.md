@@ -29,7 +29,7 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 
 ## 📥 Installation
 
-Download `Mistly-Setup-<version>.exe` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest) and run it (it asks for your language, then Release, Beta or Dev build, and downloads the latest version of that channel), or in PowerShell: `irm https://mistly.cc/install.ps1 | iex` (downloads the installer and starts it).
+Download `Mistly-Setup.exe` from [mistly.cc](https://mistly.cc/#download) or the [Mistly Installer releases](https://github.com/Mistly-MC/Mistly-Installer/releases/latest) and run it (it asks for your language, then Release, Beta or Dev build, and downloads the latest version of that channel), or in PowerShell: `irm https://mistly.cc/install.ps1 | iex` (downloads the installer and starts it).
 
 - No admin rights needed: Mistly installs into `%LOCALAPPDATA%\Programs\Misty`.
 - Nothing else to install: Java is downloaded automatically when the game needs it.
@@ -44,7 +44,7 @@ Updates install themselves afterwards.
 Mistly runs natively on Linux since 0.4.0, from the same code as the Windows version.
 
 - **Systems:** x86_64 with glibc 2.35 or newer: Ubuntu 22.04, Debian 12, Fedora 36, Linux Mint 21 and later, and the distributions based on them.
-- **Install:** run `curl -fsSL https://mistly.cc/install.sh | sh` (it checks the archive's SHA-256 and extracts it in `~/.local/share/Mistly-Launcher`), or download `Misty-<version>-linux-x86_64.tar.gz` from [mistly.cc](https://mistly.cc/#download) or the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), extract it where you want to keep it (`tar -xzf Misty-<version>-linux-x86_64.tar.gz`) and run `Misty-<version>/Misty`. On first start it adds itself to your applications menu.
+- **Install:** download the installer from [mistly.cc](https://mistly.cc/#download) (`Mistly-Setup-linux-x86_64.tar.gz`, extract it and run `Mistly-Setup`: same steps as on Windows, with an applications menu entry), or run `curl -fsSL https://mistly.cc/install.sh | sh` (it checks the archive's SHA-256 and extracts it in `~/.local/share/Mistly-Launcher`), or download `Misty-<version>-linux-x86_64.tar.gz` from [mistly.cc](https://mistly.cc/#download) or the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), extract it where you want to keep it (`tar -xzf Misty-<version>-linux-x86_64.tar.gz`) and run `Misty-<version>/Misty`. On first start it adds itself to your applications menu.
 - **Needs:** GTK 3 for the file dialogs, and a keyring (GNOME Keyring or KWallet) to keep your Microsoft sign-in safe. Without one, the sign-in is kept in `msa.json` in the data folder, like before 0.4.0.
 - **Microsoft sign-in:** Mistly shows a short code; type it on [microsoft.com/link](https://www.microsoft.com/link) in your browser, and Mistly signs in on its own (same on Windows).
 - **Data:** `~/.local/share/Misty` (versions, profiles, settings). Java is downloaded for Linux automatically, like on Windows.
@@ -60,10 +60,10 @@ To build it yourself: `scripts/build-linux.sh` (the packages it needs are listed
 Cargo.toml             Cargo workspace (version, shared dependencies, build profiles)
 CHANGELOG.md           patch notes (embedded in the exe)
 curseforge.key         CurseForge API key (private, ignored by git)
-scripts/               release scripts (build.ps1, build-linux.sh); the Windows installer is the mistly-installer submodule (Mistly-MC/Mistly-Installer)
+scripts/               release scripts (build.ps1, build-linux.sh)
 .github/workflows/     CI (format, clippy, tests) and signed releases from a version tag
 misty-client/          Mistly Client (submodule → Mistly-MC/Mistly-Client): the in-game Fabric mod, used by the tests
-mistly-installer/      Mistly Installer (submodule → Mistly-MC/Mistly-Installer): the Windows installer, Mistly-Setup.exe
+mistly-installer/      Mistly Installer (submodule → Mistly-MC/Mistly-Installer, read-only copy): the installer, built and published by its own repo
 crates/
 ├── misty-core/        all the logic, no UI and no Slint (cargo test -p misty-core)
 │   ├── build.rs       embeds the CurseForge key
@@ -86,7 +86,7 @@ crates/
 
 The version comes from the root `Cargo.toml` only (`[workspace.package]`): the app, `scripts/build.ps1` and the release workflow all read it there, and the release tag (without `v`) must match it.
 
-To publish a release, push a tag such as `0.4.0`: `.github/workflows/release.yml` builds the zip and the installer, signs the zip with minisign and publishes them. The launcher refuses an update whose signature or SHA-256 checksum doesn't match.
+To publish a release, push a tag such as `0.4.0`: `.github/workflows/release.yml` builds the Windows zip and the Linux archive, signs them with minisign and publishes them. The launcher refuses an update whose signature or SHA-256 checksum doesn't match.
 
 User data lives in `%LOCALAPPDATA%\Misty\` (`~/.local/share/Misty` on Linux) (`reglages.json` settings, `msa.json` Microsoft accounts (names only: the sign-in tokens are kept in the Windows Credential Manager, or the keyring on Linux, one `msa-<uuid>.Misty` entry per account), `instances/<id>/` profiles, plus versions, libraries, assets and Java). The old `data.txt` settings file is converted to `reglages.json` on first start and kept as `data.txt.old`. To add a setting, add a field with `#[serde(default)]` to `Reglages` in `crates/misty-core/src/systeme/reglages.rs`.
 

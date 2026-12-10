@@ -83,7 +83,7 @@ jobs:
         with:
           toolchain: stable
 
-      - name: Compilation, zip et installateur (scripts/build.ps1)
+      - name: Compilation et zip (scripts/build.ps1)
         run: powershell -ExecutionPolicy Bypass -File scripts\build.ps1
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -91,7 +91,6 @@ jobs:
           name: windows
           path: |
             publish/Misty-${{ needs.version.outputs.version }}.zip
-            publish/Mistly-Setup-${{ needs.version.outputs.version }}.exe
           if-no-files-found: error
 
   linux:
@@ -159,8 +158,6 @@ jobs:
           set -euo pipefail
           v="${{ needs.version.outputs.version }}"
           cd publish
-          # l'installateur garde un nom fixe : .../releases/download/dev-latest/Mistly-Setup-dev.exe
-          mv "Mistly-Setup-$v.exe" Mistly-Setup-dev.exe
           # les archives gardent leur version : la mise à jour automatique la lit dans leur nom
           for archive in "Misty-$v.zip" "Misty-$v-linux-x86_64.tar.gz"; do
             sha256sum "$archive" > "$archive.sha256"
@@ -196,7 +193,6 @@ jobs:
             echo
             echo "| File | For |"
             echo "| --- | --- |"
-            echo "| \`Mistly-Setup-dev.exe\` | Windows, installer |"
             echo "| \`Misty-$v.zip\` | Windows, portable |"
             echo "| \`Misty-$v-linux-x86_64.tar.gz\` | Linux x86_64 |"
             echo
