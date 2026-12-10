@@ -9,6 +9,10 @@ repository.workspace = true
 publish = false
 build = "build.rs"
 
+# Pas d'exemples dans la documentation : pas de doctests à compiler à chaque `cargo test`
+[lib]
+doctest = false
+
 [dependencies]
 tokio.workspace = true
 reqwest.workspace = true

@@ -11,6 +11,10 @@ publish = false
 
 [lib]
 path = "src/lib.rs"
+# Aucun test ici, mais `cargo test` recompilerait quand même les 20 Mo de Rust générés en mode
+# test (plus de 4 minutes sous Windows en CI) : seul le launcher les compile, dans son propre build
+test = false
+doctest = false
 
 [dependencies]
 slint.workspace = true
