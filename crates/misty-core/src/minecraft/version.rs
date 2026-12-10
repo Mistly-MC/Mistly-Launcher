@@ -147,6 +147,20 @@ pub struct FichierLib {
     pub cle: String,
 }
 
+/// Les bibliothèques sont du code exécuté par le jeu : jamais en HTTP simple (un réseau hostile
+/// pourrait les remplacer). Anciens JSON de Forge et de LiteLoader : leurs dépôts servent aussi
+/// le HTTPS (Maven Central refuse même le HTTP).
+fn en_https(url: &str) -> String {
+    let url = url.replace(
+        "http://files.minecraftforge.net/maven/",
+        "https://maven.minecraftforge.net/",
+    );
+    match url.strip_prefix("http://") {
+        Some(reste) => format!("https://{reste}"),
+        None => url,
+    }
+}
+
 fn cle_lib(nom: &str) -> String {
     let p: Vec<&str> = nom.split('@').next().unwrap_or(nom).split(':').collect();
     match p.len() {
@@ -195,12 +209,7 @@ fn fichier_depuis(
     };
     Some(FichierLib {
         chemin: dirs.libraries().join(chemin.replace('/', "\\")),
-        url: url.map(|u| {
-            u.replace(
-                "http://files.minecraftforge.net/maven/",
-                "https://maven.minecraftforge.net/",
-            )
-        }),
+        url: url.map(|u| en_https(&u)),
         sha1,
         taille,
         natif: false,
@@ -311,4 +320,23 @@ pub fn java_requis(version: &Value) -> (String, u32) {
         .and_then(Value::as_u64)
         .unwrap_or(8) as u32;
     (composant, majeure)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn bibliotheques_en_https() {
+        assert_eq!(
+            super::en_https("http://repo.maven.apache.org/maven2/a.jar"),
+            "https://repo.maven.apache.org/maven2/a.jar"
+        );
+        assert_eq!(
+            super::en_https("http://files.minecraftforge.net/maven/b.jar"),
+            "https://maven.minecraftforge.net/b.jar"
+        );
+        assert_eq!(
+            super::en_https("https://libraries.minecraft.net/c.jar"),
+            "https://libraries.minecraft.net/c.jar"
+        );
+    }
 }

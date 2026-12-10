@@ -1110,5 +1110,11 @@
   "Instance_ChangerVersion": "버전 변경",
   "Instance_RechercheVersions": "버전을 찾는 중…",
   "Instance_VersionInstallee": "설치됨",
-  "Instance_AucuneVersion": "Minecraft {1} ({2})에서 작동하는 {0} 버전이 없습니다."
+  "Instance_AucuneVersion": "Minecraft {1} ({2})에서 작동하는 {0} 버전이 없습니다.",
+  "Param_TailleInterface": "인터페이스 크기",
+  "Param_TailleInterface_Texte": "작은 화면을 위해 런처 창을 줄입니다. 다시 시작하면 적용됩니다.",
+  "Param_TailleInterface_Relancer": "런처를 다시 시작할까요?",
+  "Param_TailleInterface_Relancer_Texte": "새 인터페이스 크기({0})는 런처를 시작할 때 적용됩니다.",
+  "Param_TailleInterface_RelancerOui": "다시 시작",
+  "Param_TailleInterface_Plustard": "나중에"
 }

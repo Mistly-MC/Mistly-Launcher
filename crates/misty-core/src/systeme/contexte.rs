@@ -69,6 +69,13 @@ static ACTUEL: RwLock<Option<Arc<Contexte>>> = RwLock::new(None);
 
 /// Installe le contexte de l'application (au démarrage, dans `main`).
 pub fn installer(contexte: Contexte) -> Arc<Contexte> {
+    // Linux : le dossier de données (comptes, sessions, journaux) n'est ouvert qu'au joueur
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let _ = std::fs::create_dir_all(&contexte.dossier);
+        let _ = std::fs::set_permissions(&contexte.dossier, std::fs::Permissions::from_mode(0o700));
+    }
     let contexte = Arc::new(contexte);
     *ACTUEL.write().unwrap_or_else(|e| e.into_inner()) = Some(contexte.clone());
     contexte

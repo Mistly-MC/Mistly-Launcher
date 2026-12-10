@@ -1747,6 +1747,29 @@ export component SettingsModal inherits Rectangle {
                                     text: SettingsState.bg-visibility == 0 ? Tr.t("Param_FondVisible_Off") : round(SettingsState.bg-visibility * 10) + "%";
                                 }
                             }
+                            Ligne {
+                                titre: Tr.t("Param_TailleInterface");
+                                texte: Tr.t("Param_TailleInterface_Texte");
+                                VerticalLayout {
+                                    alignment: center;
+                                    Blocs {
+                                        // 7 blocs : 70 % à 100 %, 5 % par bloc
+                                        width: 7 * 12px + 6 * 4px;
+                                        height: 14px;
+                                        bloc-max: 12px;
+                                        espace: 4px;
+                                        zero-en-bloc: true;
+                                        minimum: 0;
+                                        maximum: 6;
+                                        step: 1;
+                                        value <=> SettingsState.ui-size;
+                                        changed(v) => { SettingsState.ui-size-changed(v); }
+                                    }
+                                }
+                                ValeurBlocs {
+                                    text: round(70 + SettingsState.ui-size * 5) + "%";
+                                }
+                            }
                         }
                         // les onglets de la barre du haut
                         Groupe {

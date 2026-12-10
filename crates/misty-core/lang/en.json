@@ -1140,5 +1140,11 @@
   "Instance_ChangerVersion": "Change version",
   "Instance_RechercheVersions": "Looking for versions…",
   "Instance_VersionInstallee": "installed",
-  "Instance_AucuneVersion": "No version of {0} works with Minecraft {1} ({2})."
+  "Instance_AucuneVersion": "No version of {0} works with Minecraft {1} ({2}).",
+  "Param_TailleInterface": "Interface size",
+  "Param_TailleInterface_Texte": "Make the launcher window smaller for small screens. Applied after a restart.",
+  "Param_TailleInterface_Relancer": "Restart the launcher?",
+  "Param_TailleInterface_Relancer_Texte": "The new interface size ({0}) is applied when the launcher starts.",
+  "Param_TailleInterface_RelancerOui": "Restart",
+  "Param_TailleInterface_Plustard": "Later"
 }

@@ -101,6 +101,9 @@ fn main() {
     loc::initialiser();
     discord::definir(discord::Statut::Launcher(discord::Page::Accueil));
 
+    // Taille de l'interface choisie dans les paramètres (avant la création de la fenêtre)
+    ui::echelle::preparer();
+
     // Dessin de l'interface : par le processeur (logiciel) sauf si le joueur a activé
     // l'accélération matérielle. Le rendu OpenGL charge le pilote graphique dans le launcher
     // (environ 150 Mo de plus pour la même image). SLINT_BACKEND garde la priorité.

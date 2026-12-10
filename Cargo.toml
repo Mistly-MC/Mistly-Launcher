@@ -28,7 +28,7 @@ misty-ui = { path = "crates/misty-ui" }
 slint = { version = "1.18", default-features = false, features = ["std", "backend-default", "renderer-femtovg", "renderer-software", "accessibility", "compat-1-2", "unstable-winit-030"] }
 slint-build = "1.18"
 # Asynchrone + réseau
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "process", "sync", "time", "io-util", "net"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "fs", "sync", "time", "io-util", "net"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls", "gzip", "query", "form", "http2", "charset"] }
 futures = "0.3"
 # Fils persistants du rendu du studio de skin (media/skins.rs)
@@ -72,7 +72,7 @@ base64 = "0.23"
 # Windows
 winreg = "0.56"
 mslnk = "0.1"
-windows-sys = { version = "0.101", features = ["Win32_System_SystemInformation", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_System_SystemInformation", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging", "Win32_UI_HiDpi"] }
 # Musique en jeu : morceau lu par les contrôles multimédia de Windows (media/musique.rs)
 # + raccourcis et barre des tâches (systeme/lanceur.rs)
 tray-icon = { version = "0.28", default-features = false }

@@ -1110,5 +1110,11 @@
   "Instance_ChangerVersion": "バージョンを変更",
   "Instance_RechercheVersions": "バージョンを検索中…",
   "Instance_VersionInstallee": "インストール済み",
-  "Instance_AucuneVersion": "Minecraft {1}（{2}）で動作する {0} のバージョンはありません。"
+  "Instance_AucuneVersion": "Minecraft {1}（{2}）で動作する {0} のバージョンはありません。",
+  "Param_TailleInterface": "インターフェースのサイズ",
+  "Param_TailleInterface_Texte": "小さな画面向けにランチャーのウィンドウを小さくします。再起動後に適用されます。",
+  "Param_TailleInterface_Relancer": "ランチャーを再起動しますか？",
+  "Param_TailleInterface_Relancer_Texte": "新しいインターフェースのサイズ（{0}）はランチャーの起動時に適用されます。",
+  "Param_TailleInterface_RelancerOui": "再起動",
+  "Param_TailleInterface_Plustard": "後で"
 }

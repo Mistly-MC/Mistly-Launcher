@@ -18,6 +18,9 @@
 - Home: the "Recent profiles on Home" switch also hides the Horizon build card at the bottom (the build is still chosen with the game button)
 - Profiles: the All / Mods / Resource packs / … / Maps filters sit on the same row as Content and Discover, which leaves much more room for the search field
 - Profiles: a "Change version" button on each mod, resource pack or shader from Modrinth or CurseForge lists the versions that work with the profile (the installed one is marked) and swaps the file, to go back to an older version or try a beta
+- Settings → Appearance: an "Interface size" setting (70 % to 100 %) makes the launcher window and everything in it smaller for small screens; the launcher offers to restart to apply it
+- Home: the "Latest news" card no longer shows raw Markdown links (like the commit links of dev builds)
+- Security: game libraries (LiteLoader, old Forge versions) are always downloaded over HTTPS, Horizon build names are checked before being used as folder names, and on Linux the Mistly data folder and its files (accounts, sessions) are only readable by you
 
 ## 0.5.2
 ### Launcher

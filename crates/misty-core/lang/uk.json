@@ -1110,5 +1110,11 @@
   "Instance_ChangerVersion": "Змінити версію",
   "Instance_RechercheVersions": "Пошук версій…",
   "Instance_VersionInstallee": "встановлена",
-  "Instance_AucuneVersion": "Жодна версія {0} не працює з Minecraft {1} ({2})."
+  "Instance_AucuneVersion": "Жодна версія {0} не працює з Minecraft {1} ({2}).",
+  "Param_TailleInterface": "Розмір інтерфейсу",
+  "Param_TailleInterface_Texte": "Зменшує вікно лаунчера для малих екранів. Застосовується після перезапуску.",
+  "Param_TailleInterface_Relancer": "Перезапустити лаунчер?",
+  "Param_TailleInterface_Relancer_Texte": "Новий розмір інтерфейсу ({0}) застосовується під час запуску лаунчера.",
+  "Param_TailleInterface_RelancerOui": "Перезапустити",
+  "Param_TailleInterface_Plustard": "Пізніше"
 }

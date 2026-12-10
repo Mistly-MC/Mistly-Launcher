@@ -37,7 +37,13 @@ pub fn ecrire_atomique(chemin: impl AsRef<Path>, contenu: impl AsRef<[u8]>) -> s
     let tmp = temporaire(chemin);
     let _verrou = VERROU.lock().unwrap_or_else(|e| e.into_inner());
     let resultat = (|| {
-        let mut fichier = std::fs::File::create(&tmp)?;
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create(true).truncate(true);
+        // Linux : lisible par le joueur seulement (comptes, jetons de secours si le coffre du
+        // système manque, sessions) ; les autres utilisateurs de la machine n'y ont pas accès
+        #[cfg(unix)]
+        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        let mut fichier = options.open(&tmp)?;
         fichier.write_all(contenu.as_ref())?;
         fichier.sync_all()?;
         drop(fichier);

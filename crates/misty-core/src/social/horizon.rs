@@ -82,7 +82,7 @@ pub async fn builds_disponibles() -> anyhow::Result<Vec<Build>> {
         .flatten()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false))
         .filter_map(|r| {
-            let tag = r["tag_name"].as_str()?.to_string();
+            let tag = r["tag_name"].as_str().filter(|t| tag_sur(t))?.to_string();
             let nightly = tag.starts_with("nightly-");
             if !nightly && !tag.starts_with('v') {
                 return None; // launcher@…, « nightly » mobile…
@@ -179,7 +179,24 @@ pub async fn installer_build(build: &Build, avancement: impl Fn(f32)) -> anyhow:
     Ok(())
 }
 
+/// Un tag sert de nom de dossier (installation, suppression) : seulement des caractères simples,
+/// jamais `..`, `/` ou `\`, pour ne jamais sortir du dossier des builds.
+fn tag_sur(tag: &str) -> bool {
+    !tag.is_empty()
+        && tag.len() <= 100
+        && !tag.starts_with('.')
+        && tag
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+'))
+}
+
 pub fn supprimer_build(tag: &str) -> std::io::Result<()> {
+    if !tag_sur(tag) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "build invalide",
+        ));
+    }
     std::fs::remove_dir_all(dossier_builds().join(tag))
 }
 
@@ -556,5 +573,18 @@ pub fn jouer(
         Ok(())
     } else {
         anyhow::bail!("{}", resume_erreur(&erreur, "horizon-client s'est arrêté"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn tags_surs() {
+        assert!(super::tag_sur("v0.3.1"));
+        assert!(super::tag_sur("nightly-2026-12-01"));
+        assert!(!super::tag_sur("../../x"));
+        assert!(!super::tag_sur("v1/.."));
+        assert!(!super::tag_sur("..\\a"));
+        assert!(!super::tag_sur(""));
     }
 }
