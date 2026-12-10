@@ -393,6 +393,49 @@ fn copier(texte: &str) {
     misty_core::systeme::system_info::copier_texte(texte);
 }
 
+/// Fin d'une partie plantée : explique la cause reconnue dans une boîte (sans lire les logs),
+/// et propose de jouer sans Mistly Client quand il était dans la partie (Fabric, NeoForge).
+/// Rien à afficher (cause inconnue, sans Mistly Client) : la console suffit.
+pub fn signaler_plantage(
+    app: &Rc<App>,
+    diagnostic: Option<misty_core::systeme::diagnostic::Diagnostic>,
+    sans_misty: bool,
+) {
+    if diagnostic.is_none() && !sans_misty {
+        return;
+    }
+    let mut message = match &diagnostic {
+        Some(d) => loc::t(d.cle),
+        None => loc::t("Crash_Inconnu"),
+    };
+    if let Some(d) = &diagnostic {
+        if !d.details.is_empty() {
+            message.push_str("\n\n");
+            let liste: Vec<String> = d.details.iter().map(|l| format!("• {l}")).collect();
+            message.push_str(&liste.join("\n"));
+        }
+    }
+    if sans_misty {
+        message.push_str("\n\n");
+        message.push_str(&loc::t("Crash_EssayerSansMisty"));
+    }
+    let a = app.clone();
+    lancer(async move {
+        let console = dialogs::confirmer(
+            &a,
+            &loc::t("Crash_Titre"),
+            message.trim(),
+            Some(&loc::t("Crash_VoirConsole")),
+            Some("OK"),
+            true,
+        )
+        .await;
+        if console {
+            ouvrir(&a);
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests_lignes {
     use super::decouper;

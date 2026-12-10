@@ -70,7 +70,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 31] = [
+const REGLAGES: [(&str, i32); 32] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -101,6 +101,7 @@ const REGLAGES: [(&str, i32); 31] = [
     ("Param_Canal", 7),
     ("Param_Canal_Beta", 7),
     ("Param_Canal_Dev", 7),
+    ("Param_MajAuto", 7),
     ("Param_MistyClient", 7),
 ];
 
@@ -396,6 +397,7 @@ pub fn installer(app: &Rc<App>) {
     st.on_patch_notes_startup_toggled(|actif| {
         reglages::modifier(|r| r.nouveautes_demarrage = actif)
     });
+    st.on_auto_update_toggled(|actif| reglages::modifier(|r| r.maj_auto = actif));
     {
         let a = app.clone();
         st.on_recent_profiles_toggled(move |actif| {
@@ -445,6 +447,14 @@ pub fn installer(app: &Rc<App>) {
         reseau::reconnecter();
         s(&a).set_network_log_open(true);
         rafraichir_reseau(&a);
+    });
+    let a = app.clone();
+    st.on_network_disconnect(move || {
+        let a = a.clone();
+        lancer(async move {
+            a.bg(reseau::deconnecter()).await;
+            rafraichir_reseau(&a);
+        });
     });
     st.on_network_copy(|| {
         let r = reseau::statut();
@@ -608,6 +618,7 @@ fn texte_reseau(r: &reseau::Statut) -> String {
         ),
         Connexion::Erreur(e) => loc::tf("Reseau_Erreur", &[e]),
         Connexion::Demarrage => loc::t("Reseau_Demarrage"),
+        Connexion::Deconnecte => loc::t("Reseau_Deconnecte"),
     };
     if r.telemetrie || r.connexion == Connexion::SansCompteMicrosoft {
         etat
@@ -636,9 +647,11 @@ fn rafraichir_reseau(app: &Rc<App>) {
         reseau::Connexion::Connecte(_) => (0, "Reseau_Pastille_Connecte"),
         reseau::Connexion::Erreur(_) => (2, "Reseau_Pastille_Erreur"),
         reseau::Connexion::SansCompteMicrosoft => (3, "Reseau_Pastille_Indisponible"),
+        reseau::Connexion::Deconnecte => (3, "Reseau_Pastille_Deconnecte"),
         _ => (1, "Reseau_Pastille_Attente"),
     };
     st.set_network_state(etat);
+    st.set_network_off(r.connexion == reseau::Connexion::Deconnecte);
     st.set_network_badge(loc::t(pastille).into());
     st.set_network_status(texte_reseau(&r).into());
     if st.get_network_log_open() {
@@ -784,6 +797,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_gpu(reglages::lire().acceleration_gpu);
     st.set_console_auto(reglages::lire().console);
     st.set_patch_notes_startup(reglages::lire().nouveautes_demarrage);
+    st.set_auto_update(reglages::lire().maj_auto);
     app.ui
         .global::<AppState>()
         .set_recent_profiles(reglages::lire().profils_recents);

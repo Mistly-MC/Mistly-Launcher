@@ -6,6 +6,15 @@
 - Light theme: the dark veil behind a mod, resource pack or shader card now covers the whole window, top bar included, like the other popups
 - Microsoft sign-in now uses the launcher's own Xbox Live chain only (same device code on microsoft.com/link): faster to build, and every error is the exact one from Xbox
 - Welcome → Telemetry: "Share nothing" now says what still goes out: no logs or crashes, but your profile and online status stay shared with your friends and the Mistly team (see the privacy policy)
+- Wardrobe → Capes: pick a vanilla cape (Mojang, seen by everyone) and a Mistly Client cape separately; each tile says which one it is, and the cape switch under the character shows or hides the cape for everyone
+- Crashes: when the game crashes for a common reason (incompatible or missing mods, a mod for another Minecraft version, the same mod twice, Java too old for a mod, not enough memory, graphics drivers), a window explains it and lists the mods in cause, without reading the logs; these crashes are not sent by the telemetry
+- Crashes: on Fabric and NeoForge with Mistly Client, the crash window also suggests trying again without Mistly Client
+- Startup: a launcher update is now installed during the loading screen, then Mistly restarts; Settings → About has a switch to turn it off (Mistly then asks first)
+- Settings → Mistly network: a "Disconnect" button; your friends no longer see you online and the launcher sends nothing until you press Reconnect
+- Startup: after the patch notes, a "What can we improve?" window asks for a rating from 1 to 5 stars and a comment, with "Don't show again", "Remind me later" and "Submit" (one review per player: a new one replaces the old)
+- Servers: MCPVP (mcpvp.club), DonutSMP (donutsmp.net) and 9b9t (9b9t.com) are in the server list
+### Mistly Client (in game)
+- Early cape: in elytra mode, the wings now have feathers like the Mistly cape instead of big blocks
 
 ## 0.5.3-beta.1
 ### Launcher

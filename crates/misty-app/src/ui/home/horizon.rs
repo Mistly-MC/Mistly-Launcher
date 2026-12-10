@@ -407,8 +407,14 @@ pub(super) async fn horizon_jouer(app: &Rc<App>) {
             "game_end",
             serde_json::json!({ "minecraft": exigences.minecraft, "loader": "horizon", "build": tag, "code": etat.code, "seconds": etat.duree.as_secs(), "crashed": plante, "stopped": etat.arretee, "errors": etat.erreurs }),
         );
-        if plante {
+        let diagnostic = plante
+            .then(|| misty_core::systeme::diagnostic::analyser(&journal::dernieres(partie, 2000)))
+            .flatten();
+        if plante && diagnostic.is_none() {
             telemetry::plantage(partie, &pseudo);
+        }
+        if diagnostic.is_some() {
+            crate::ui::console::signaler_plantage(app, diagnostic, false);
         }
         let reste = {
             let mut e = app.home.borrow_mut();

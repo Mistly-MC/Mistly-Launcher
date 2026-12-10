@@ -55,7 +55,7 @@ pub fn activer(oui: bool) {
 }
 
 /// Identifiant d'installation (aléatoire, sans lien avec le compte).
-fn id() -> String {
+pub fn id() -> String {
     let id = reglages::lire().telemetrie_id;
     if !id.trim().is_empty() {
         return id;

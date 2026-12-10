@@ -15,7 +15,7 @@
 // dialogue et les boutons de la fenêtre.
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { AppState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState, ServersState } from "state.slint";
+import { AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState, ServersState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, ChromeButton, MButton, SlimProgress, Spinner, OutlinedText, IconeNuit, IconeAuto } from "widgets.slint";
 import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
@@ -27,6 +27,7 @@ import { SettingsModal } from "settings.slint";
 import { ChangelogPage } from "changelog.slint";
 import { FriendsPage } from "friends.slint";
 import { Nouveautes } from "nouveautes.slint";
+import { FenetreAvis } from "avis.slint";
 import { ServersPage } from "servers.slint";
 import { SkinState } from "skin.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
@@ -35,7 +36,7 @@ import { ConsoleOverlay, ConsoleState, LogLine, LogPane } from "console.slint";
 
 export { ConsoleState, LogLine, LogPane }
 export { BienvenueState, ConnexionState }
-export { Theme, Tr, Assets, Bulle, AppState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState, ServersState }
+export { Theme, Tr, Assets, Bulle, AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState, ServersState }
 
 /// Bouton rond de la fenêtre (réduire, agrandir, fermer) : 30 px, rouge au survol pour fermer.
 component BoutonFenetre inherits Rectangle {
@@ -493,6 +494,9 @@ export component MainWindow inherits Window {
 
         // ═══ Après une mise à jour : quoi de neuf ═══
         if RecapState.visible: Nouveautes { }
+
+        // ═══ Avis du joueur, après les patch notes (jamais par-dessus une autre fenêtre) ═══
+        if AvisState.visible && !RecapState.visible && !BienvenueState.visible && !ConnexionState.visible && !DialogState.visible: FenetreAvis { }
 
         // ═══ Fiche d'un contenu d'un profil ═══
         if InstanceState.detail-open && AppState.page == 5: FicheContenu { }

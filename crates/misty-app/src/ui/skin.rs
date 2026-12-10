@@ -198,26 +198,31 @@ pub fn installer(app: &Rc<App>) {
     });
 }
 
-/// Cape et élytres affichées : l'article Misty essayé, sinon la cape Mojang portée (si elle est montrée).
+/// Cape et élytres affichées. La cape vanilla (Mojang) et la cape Mistly se choisissent à part :
+/// l'aperçu montre la cape Mistly équipée (ce que voient les joueurs Mistly Client), sauf juste
+/// après un clic sur une cape Mojang (ce que voient les autres).
 fn tenue(app: &App) -> (Option<Vec<u8>>, bool) {
     let st = s(app);
-    match st.get_misty_equip() {
-        1 => (Some(skins::texture_misty().to_vec()), st.get_elytra()),
-        2 => (Some(skins::texture_misty().to_vec()), true),
-        3 => (Some(skins::texture_early().to_vec()), st.get_elytra()),
-        _ => {
-            let cape = if st.get_show_cape() {
-                let e = app.skin.borrow();
-                e.profil
-                    .as_ref()
-                    .and_then(|p| p.capes.iter().position(|c| c.active))
-                    .and_then(|i| e.capes_img.get(i).cloned().flatten())
-            } else {
-                None
-            };
-            (cape, st.get_elytra())
-        }
+    let mistly = match st.get_misty_equip() {
+        1 => Some(skins::texture_misty()),
+        2 => return (Some(skins::texture_misty().to_vec()), true),
+        3 => Some(skins::texture_early()),
+        _ => None,
+    };
+    if !st.get_show_cape() {
+        return (None, st.get_elytra());
     }
+    let cape = match mistly {
+        Some(t) if !st.get_apercu_vanilla() => Some(t.to_vec()),
+        _ => {
+            let e = app.skin.borrow();
+            e.profil
+                .as_ref()
+                .and_then(|p| p.capes.iter().position(|c| c.active))
+                .and_then(|i| e.capes_img.get(i).cloned().flatten())
+        }
+    };
+    (cape, st.get_elytra())
 }
 
 /// Les cosmétiques Mistly du compte connecté, tels que le site les donne (pour tous, y compris la
