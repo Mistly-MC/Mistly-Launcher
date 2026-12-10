@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "Anonieme gegevens delen",
   "Bienvenue_TelemetrieOuiTexte": "Aanbevolen. Crashes en gebruik, nooit je account.",
   "Bienvenue_TelemetrieNon": "Niet delen",
-  "Bienvenue_TelemetrieNonTexte": "Mistly verstuurt niets. Updates werken nog steeds.",
+  "Bienvenue_TelemetrieNonTexte": "Geen logs of crashes. Je profiel en online status worden nog gedeeld (vrienden, Mistly-team).",
   "Bienvenue_Envoye": "WAT WORDT VERSTUURD",
   "Bienvenue_Envoye1": "Een willekeurig installatie-ID, de Mistly-versie en je systeem",
   "Bienvenue_Envoye2": "Je RAM en de taal van de launcher",

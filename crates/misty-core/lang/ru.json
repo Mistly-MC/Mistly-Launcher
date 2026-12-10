@@ -830,7 +830,7 @@
   "Bienvenue_TelemetrieOui": "Отправлять анонимные данные",
   "Bienvenue_TelemetrieOuiTexte": "Рекомендуется. Сбои и использование, но не ваш аккаунт.",
   "Bienvenue_TelemetrieNon": "Не отправлять",
-  "Bienvenue_TelemetrieNonTexte": "Mistly ничего не отправляет. Обновления работают.",
+  "Bienvenue_TelemetrieNonTexte": "Без логов и сбоев. Профиль и статус в сети по-прежнему видны (друзья, команда Mistly).",
   "Bienvenue_Envoye": "ЧТО ОТПРАВЛЯЕТСЯ",
   "Bienvenue_Envoye1": "Случайный ID установки, версия Mistly и ваша система",
   "Bienvenue_Envoye2": "Объём ОЗУ и язык лаунчера",

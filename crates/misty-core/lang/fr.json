@@ -830,7 +830,7 @@
   "Bienvenue_TelemetrieOui": "Partager des données anonymes",
   "Bienvenue_TelemetrieOuiTexte": "Recommandé. Plantages et utilisation, jamais ton compte.",
   "Bienvenue_TelemetrieNon": "Ne rien partager",
-  "Bienvenue_TelemetrieNonTexte": "Mistly n'envoie rien. Les mises à jour fonctionnent quand même.",
+  "Bienvenue_TelemetrieNonTexte": "Aucun log ni plantage. Ton profil et ton statut en ligne restent partagés (amis, équipe Mistly).",
   "Bienvenue_Envoye": "CE QUI EST ENVOYÉ",
   "Bienvenue_Envoye1": "Un identifiant d'installation aléatoire, la version de Mistly et ton système",
   "Bienvenue_Envoye2": "Ta mémoire vive et la langue du launcher",

@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "匿名データを共有",
   "Bienvenue_TelemetrieOuiTexte": "おすすめ。クラッシュと使用状況のみ、アカウントは送信しません。",
   "Bienvenue_TelemetrieNon": "共有しない",
-  "Bienvenue_TelemetrieNonTexte": "Mistly は何も送信しません。アップデートは引き続き動作します。",
+  "Bienvenue_TelemetrieNonTexte": "ログやクラッシュは送信しません。プロフィールとオンライン状態は引き続き共有されます（フレンド、Mistly チーム）。",
   "Bienvenue_Envoye": "送信するもの",
   "Bienvenue_Envoye1": "ランダムなインストール ID、Mistly のバージョン、システム",
   "Bienvenue_Envoye2": "RAM とランチャーの言語",

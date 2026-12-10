@@ -800,7 +800,7 @@
   "Bienvenue_TelemetrieOui": "Ділитися анонімними даними",
   "Bienvenue_TelemetrieOuiTexte": "Рекомендовано. Збої та використання, ніколи не твій обліковий запис.",
   "Bienvenue_TelemetrieNon": "Не ділитися",
-  "Bienvenue_TelemetrieNonTexte": "Mistly нічого не надсилає. Оновлення все одно працюють.",
+  "Bienvenue_TelemetrieNonTexte": "Без логів і збоїв. Профіль і статус у мережі й далі видно (друзі, команда Mistly).",
   "Bienvenue_Envoye": "ЩО НАДСИЛАЄТЬСЯ",
   "Bienvenue_Envoye1": "Випадковий ідентифікатор встановлення, версія Mistly і твоя система",
   "Bienvenue_Envoye2": "Твоя RAM і мова лаунчера",
