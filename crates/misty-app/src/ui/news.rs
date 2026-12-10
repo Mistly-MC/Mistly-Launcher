@@ -227,8 +227,49 @@ fn premiere_ligne(markdown: &str) -> String {
                 .replace("**", "")
                 .replace('`', "")
         })
+        .map(|l| sans_liens(&l))
         .find(|l| l.chars().filter(|c| c.is_alphanumeric()).count() > 3)
         .unwrap_or_default()
+}
+
+/// Markdown → texte : `[texte](url)` devient `texte`, les images disparaissent, et les
+/// renvois de commit des dev builds (`([bfd45993](https://…))`) aussi.
+fn sans_liens(ligne: &str) -> String {
+    let mut sortie = String::new();
+    let mut reste = ligne;
+    while let Some(debut) = reste.find('[') {
+        let lien = reste[debut..].find("](").and_then(|milieu| {
+            let fin = reste[debut + milieu..].find(')')?;
+            Some((milieu, milieu + fin))
+        });
+        let Some((milieu, fin)) = lien else {
+            break;
+        };
+        let image = reste[..debut].ends_with('!');
+        sortie.push_str(&reste[..debut - usize::from(image)]);
+        if !image {
+            sortie.push_str(&reste[debut + 1..debut + milieu]);
+        }
+        reste = &reste[debut + fin + 1..];
+    }
+    sortie.push_str(reste);
+    // « (bfd45993) » : un commit seul entre parenthèses
+    let mut texte = String::new();
+    let mut reste = sortie.as_str();
+    while let Some(debut) = reste.find('(') {
+        let Some(fin) = reste[debut..].find(')') else {
+            break;
+        };
+        let dedans = &reste[debut + 1..debut + fin];
+        if (7..=40).contains(&dedans.len()) && dedans.chars().all(|c| c.is_ascii_hexdigit()) {
+            texte.push_str(reste[..debut].trim_end());
+        } else {
+            texte.push_str(&reste[..=debut + fin]);
+        }
+        reste = &reste[debut + fin + 1..];
+    }
+    texte.push_str(reste);
+    texte.trim().to_string()
 }
 
 /// « 8 nov. 2026 » dans la langue du launcher.
@@ -249,6 +290,20 @@ mod tests {
         assert_eq!(
             super::premiere_ligne("\n- \n- Options en fenêtre"),
             "Options en fenêtre"
+        );
+        assert_eq!(
+            super::premiere_ligne(
+                "- Add filters ([bfd45993](https://github.com/x/y/commit/bfd45993)) now"
+            ),
+            "Add filters now"
+        );
+        assert_eq!(
+            super::premiere_ligne("Voir [le site](https://mistly.cc) ![i](https://a/b.png)"),
+            "Voir le site"
+        );
+        assert_eq!(
+            super::premiere_ligne("Fix [crash (Linux)"),
+            "Fix [crash (Linux)"
         );
     }
 

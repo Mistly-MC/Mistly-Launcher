@@ -24,6 +24,10 @@ use misty_core::{
 use slint::ComponentHandle;
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Un message « Relancer maintenant ? » est déjà affiché (taille de l'interface).
+static DEMANDE_RELANCE: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default)]
 pub struct Etat {
@@ -66,7 +70,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 30] = [
+const REGLAGES: [(&str, i32); 31] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -75,6 +79,7 @@ const REGLAGES: [(&str, i32); 30] = [
     ("Param_Theme", 0),
     ("Param_Saison", 0),
     ("Param_FondVisible", 0),
+    ("Param_TailleInterface", 0),
     ("Param_ProfilsRecents", 0),
     ("Param_Microsoft_Titre", 2),
     ("Param_Memoire_Titre", 4),
@@ -517,6 +522,38 @@ pub fn installer(app: &Rc<App>) {
         }
     });
 
+    let a = app.clone();
+    st.on_ui_size_changed(move |v| {
+        let taille = 70 + 5 * v.round().clamp(0.0, 6.0) as u32;
+        if taille == reglages::lire().taille_interface {
+            return;
+        }
+        reglages::modifier(|r| r.taille_interface = taille);
+        // un seul message à la fois (plusieurs clics de suite sur les blocs)
+        if DEMANDE_RELANCE.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let a = a.clone();
+        lancer(async move {
+            let relancer = dialogs::confirmer(
+                &a,
+                &loc::t("Param_TailleInterface_Relancer"),
+                &loc::tf(
+                    "Param_TailleInterface_Relancer_Texte",
+                    &[&format!("{taille}%")],
+                ),
+                Some(&loc::t("Param_TailleInterface_RelancerOui")),
+                Some(&loc::t("Param_TailleInterface_Plustard")),
+                false,
+            )
+            .await;
+            DEMANDE_RELANCE.store(false, Ordering::Relaxed);
+            if relancer {
+                super::echelle::relancer();
+            }
+        });
+    });
+
     // Ressources
     st.on_downloads_changed(|v| reglages::modifier(|r| r.telechargements = v.round() as usize));
 
@@ -764,6 +801,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_update_channel(reglages::lire().canal_maj().index());
     st.set_telemetry(misty_core::systeme::telemetry::active());
     st.set_bg_visibility(reglages::lire().fond_visible as f32);
+    st.set_ui_size(((reglages::lire().taille_interface.clamp(70, 100) - 70) / 5) as f32);
 
     maj_textes(app);
     calculer_depannage(app);

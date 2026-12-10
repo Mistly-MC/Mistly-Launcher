@@ -27,6 +27,7 @@ pub mod changelog;
 pub mod console;
 pub mod couleur;
 pub mod dialogs;
+pub mod echelle;
 pub mod home;
 pub mod images;
 pub mod instance;

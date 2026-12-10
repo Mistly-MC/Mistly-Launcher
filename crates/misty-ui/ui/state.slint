@@ -775,6 +775,9 @@ export global SettingsState {
     callback seasonal-toggled(bool);
     in-out property <float> bg-visibility: 10;
     callback bg-visibility-changed(float);
+    // taille de l'interface : 0 à 6 blocs (70 % à 100 %), appliquée au redémarrage
+    in-out property <float> ui-size: 6;
+    callback ui-size-changed(float);
     in-out property <bool> seasonal: true;
     /// Accélération matérielle (prise en compte au prochain démarrage)
     in-out property <bool> gpu;

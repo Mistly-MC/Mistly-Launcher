@@ -1110,5 +1110,11 @@
   "Instance_ChangerVersion": "Sürümü değiştir",
   "Instance_RechercheVersions": "Sürümler aranıyor…",
   "Instance_VersionInstallee": "yüklü",
-  "Instance_AucuneVersion": "{0} için Minecraft {1} ({2}) ile çalışan bir sürüm yok."
+  "Instance_AucuneVersion": "{0} için Minecraft {1} ({2}) ile çalışan bir sürüm yok.",
+  "Param_TailleInterface": "Arayüz boyutu",
+  "Param_TailleInterface_Texte": "Küçük ekranlar için launcher penceresini küçültür. Yeniden başlattıktan sonra uygulanır.",
+  "Param_TailleInterface_Relancer": "Launcher yeniden başlatılsın mı?",
+  "Param_TailleInterface_Relancer_Texte": "Yeni arayüz boyutu ({0}) launcher başlatıldığında uygulanır.",
+  "Param_TailleInterface_RelancerOui": "Yeniden başlat",
+  "Param_TailleInterface_Plustard": "Daha sonra"
 }

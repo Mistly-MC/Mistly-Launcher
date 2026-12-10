@@ -18,7 +18,7 @@ use crate::systeme::http;
 use serde_json::{json, Value};
 use tokio::sync::Mutex;
 
-const BASE: &str = "http://dl.liteloader.com/versions/";
+const BASE: &str = "https://dl.liteloader.com/versions/";
 
 async fn versions() -> anyhow::Result<Value> {
     static CACHE: Mutex<Option<Value>> = Mutex::const_new(None);
@@ -63,9 +63,9 @@ pub async fn installer(dirs: &McDirs, mc: &str) -> anyhow::Result<String> {
         .unwrap_or("com.mumfrey.liteloader.launch.LiteLoaderTweaker");
 
     let mut libs = vec![if snapshot {
-        json!({ "name": format!("com.mumfrey:liteloader:{version_ll}"), "url": "http://repo.mumfrey.com/content/repositories/snapshots/" })
+        json!({ "name": format!("com.mumfrey:liteloader:{version_ll}"), "url": "https://repo.mumfrey.com/content/repositories/snapshots/" })
     } else {
-        json!({ "name": format!("com.mumfrey:liteloader:{version_ll}"), "url": "http://dl.liteloader.com/versions/" })
+        json!({ "name": format!("com.mumfrey:liteloader:{version_ll}"), "url": "https://dl.liteloader.com/versions/" })
     }];
     for lib in infos["libraries"].as_array().into_iter().flatten() {
         let mut l = json!({ "name": lib["name"] });

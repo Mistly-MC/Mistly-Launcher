@@ -1110,5 +1110,11 @@
   "Instance_ChangerVersion": "Versie wijzigen",
   "Instance_RechercheVersions": "Versies zoeken…",
   "Instance_VersionInstallee": "geïnstalleerd",
-  "Instance_AucuneVersion": "Geen enkele versie van {0} werkt met Minecraft {1} ({2})."
+  "Instance_AucuneVersion": "Geen enkele versie van {0} werkt met Minecraft {1} ({2}).",
+  "Param_TailleInterface": "Grootte van de interface",
+  "Param_TailleInterface_Texte": "Maakt het launchervenster kleiner voor kleine schermen. Wordt toegepast na een herstart.",
+  "Param_TailleInterface_Relancer": "Launcher herstarten?",
+  "Param_TailleInterface_Relancer_Texte": "De nieuwe interfacegrootte ({0}) wordt toegepast bij het starten van de launcher.",
+  "Param_TailleInterface_RelancerOui": "Herstarten",
+  "Param_TailleInterface_Plustard": "Later"
 }

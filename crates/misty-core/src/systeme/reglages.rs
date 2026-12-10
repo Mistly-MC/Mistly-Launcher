@@ -92,6 +92,9 @@ fn fond_flou_par_defaut() -> u32 {
 fn fond_visible_par_defaut() -> u32 {
     10
 }
+fn taille_interface_par_defaut() -> u32 {
+    100
+}
 fn telechargements_par_defaut() -> usize {
     16
 }
@@ -172,6 +175,10 @@ pub struct Reglages {
     /// Visibilité du paysage en bas de l'accueil, de 0 (caché) à 10 (entier)
     #[serde(default = "fond_visible_par_defaut")]
     pub fond_visible: u32,
+    /// Taille de l'interface en % (70 à 100, par pas de 5) : plus petite pour les petits écrans.
+    /// Appliquée au démarrage (misty-app, ui/echelle.rs)
+    #[serde(default = "taille_interface_par_defaut")]
+    pub taille_interface: u32,
     /// Build d'Horizon lancé par JOUER, tag GitHub (horizonbuild)
     #[serde(default)]
     pub horizon_build: String,
@@ -339,6 +346,7 @@ impl Reglages {
         }
         self.fond_flou = self.fond_flou.min(10);
         self.fond_visible = self.fond_visible.min(10);
+        self.taille_interface = self.taille_interface.clamp(70, 100);
         self.telechargements = self.telechargements.clamp(2, 32);
         // fenêtre du jeu : 0 (taille du jeu) ou une taille raisonnable
         if self.fenetre_largeur != 0 || self.fenetre_hauteur != 0 {
@@ -630,6 +638,7 @@ tag=arc-en-ciel\r\n";
             saison: false,
             fond_flou: 4,
             fond_visible: 10,
+            taille_interface: 100,
             horizon_build: "v0.9.2".into(),
             telechargements: 24,
             console: true,
