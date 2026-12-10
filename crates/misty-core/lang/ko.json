@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "런처를 다시 시작할까요?",
   "Param_TailleInterface_Relancer_Texte": "새 인터페이스 크기({0})는 런처를 시작할 때 적용됩니다.",
   "Param_TailleInterface_RelancerOui": "다시 시작",
-  "Param_TailleInterface_Plustard": "나중에"
+  "Param_TailleInterface_Plustard": "나중에",
+  "Emote_Dos": "업기"
 }

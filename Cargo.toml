@@ -13,7 +13,7 @@ default-members = ["crates/misty-app", "crates/misty-core"]
 [workspace.package]
 # Seule source de la version du launcher (app_info::VERSION, scripts/build.ps1, release.yml).
 # Le tag de la release GitHub (sans « v ») doit être identique.
-version = "0.5.3-beta.1"
+version = "0.5.3-beta.2"
 edition = "2021"
 authors = ["xTheoxreborn"]
 license-file = "LICENSE.txt"
@@ -62,12 +62,7 @@ rfd = "0.18"
 discord-rich-presence = "1.1"
 md5 = "0.8"
 uuid = { version = "1", features = ["v4"] }
-# Connexion Microsoft (auth/account.rs) : OAuth 2 par code d'appareil et renouvellement (oauth2),
-# puis Xbox Live → Minecraft (minecraft-msa-auth). Les deux passent par le reqwest du launcher
-# (pour oauth2, avec `auth::account::HttpOauth`, oauth2 5 ne connaissant que reqwest 0.12).
-oauth2 = { version = "5", default-features = false }
-minecraft-msa-auth = "0.5"
-# Lecture du xuid dans le jeton Minecraft (JWT)
+# Images en base64 (icônes des serveurs, textures des modèles Blockbench)
 base64 = "0.23"
 # Windows
 winreg = "0.56"

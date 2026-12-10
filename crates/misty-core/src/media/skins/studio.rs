@@ -78,6 +78,8 @@ pub(super) struct Pose {
     ailes: (f32, f32),
     /// tout le personnage basculé (vol, course), autour de la taille
     global: f32,
+    /// le second joueur d'une emote à deux (sur le dos) : ses 6 membres
+    ami: Option<[Membre; 6]>,
 }
 
 pub(super) fn pose(anim: Anim, t: f32, b: f32) -> Pose {
@@ -96,6 +98,7 @@ pub(super) fn pose(anim: Anim, t: f32, b: f32) -> Pose {
         cape: CAPE_INCLINAISON,
         ailes: (0.26, 0.38),
         global: 0.0,
+        ami: None,
     };
     // respiration : les bras s'écartent à peine, la cape ondule doucement
     let souffle = (t * TAU / 3.2).sin();
@@ -147,6 +150,14 @@ pub(super) fn pose(anim: Anim, t: f32, b: f32) -> Pose {
             p.ailes = (0.26 + 0.04 * k, 0.38 + 0.52 * k);
         }
         Anim::Emote(k) => {
+            let membre = |o: super::emotes::PoseOs| Membre {
+                incline: 0.0,
+                roulis: 0.0,
+                pivot: o.pivot,
+                decale: o.decale,
+                rotation: Some(o.rotation),
+            };
+            p.ami = super::emotes::poser_ami(k as usize, t).map(|os| os.map(membre));
             if let Some(os) = super::emotes::poser(k as usize, t) {
                 let membres = [
                     &mut p.tete,
@@ -156,19 +167,95 @@ pub(super) fn pose(anim: Anim, t: f32, b: f32) -> Pose {
                     &mut p.jambe_d,
                     &mut p.jambe_g,
                 ];
-                for (membre, o) in membres.into_iter().zip(os) {
-                    *membre = Membre {
-                        incline: 0.0,
-                        roulis: 0.0,
-                        pivot: o.pivot,
-                        decale: o.decale,
-                        rotation: Some(o.rotation),
-                    };
+                for (m, o) in membres.into_iter().zip(os) {
+                    *m = membre(o);
                 }
             }
         }
     }
     p
+}
+
+/// Les boîtes d'un skin (couche de base et seconde couche), avec la partie du corps de chacune :
+/// 0 tête, 1 corps, 2 bras d, 3 bras g, 4 jambe d, 5 jambe g.
+fn boites_du_skin(bras: u32, moderne: bool) -> Vec<(Boite, usize)> {
+    let b = bras as f32;
+    let mut boites: Vec<(Boite, usize)> = vec![
+        (
+            boite_skin((0, 0), (8, 8, 8), [-4.0, 24.0, -4.0], 0.0, false),
+            0,
+        ),
+        (
+            boite_skin((16, 16), (8, 12, 4), [-4.0, 12.0, -2.0], 0.0, false),
+            1,
+        ),
+        (
+            boite_skin((40, 16), (bras, 12, 4), [-4.0 - b, 12.0, -2.0], 0.0, false),
+            2,
+        ),
+        (
+            boite_skin((0, 16), (4, 12, 4), [-4.0, 0.0, -2.0], 0.0, false),
+            4,
+        ),
+    ];
+    if moderne {
+        boites.push((
+            boite_skin((32, 48), (bras, 12, 4), [4.0, 12.0, -2.0], 0.0, false),
+            3,
+        ));
+        boites.push((
+            boite_skin((16, 48), (4, 12, 4), [0.0, 0.0, -2.0], 0.0, false),
+            5,
+        ));
+        boites.push((
+            boite_skin((32, 0), (8, 8, 8), [-4.0, 24.0, -4.0], 0.5, false),
+            0,
+        ));
+        boites.push((
+            boite_skin((16, 32), (8, 12, 4), [-4.0, 12.0, -2.0], 0.25, false),
+            1,
+        ));
+        boites.push((
+            boite_skin((40, 32), (bras, 12, 4), [-4.0 - b, 12.0, -2.0], 0.25, false),
+            2,
+        ));
+        boites.push((
+            boite_skin((48, 48), (bras, 12, 4), [4.0, 12.0, -2.0], 0.25, false),
+            3,
+        ));
+        boites.push((
+            boite_skin((0, 32), (4, 12, 4), [-4.0, 0.0, -2.0], 0.25, false),
+            4,
+        ));
+        boites.push((
+            boite_skin((0, 48), (4, 12, 4), [0.0, 0.0, -2.0], 0.25, false),
+            5,
+        ));
+    } else {
+        boites.push((
+            boite_skin((40, 16), (bras, 12, 4), [4.0, 12.0, -2.0], 0.0, true),
+            3,
+        ));
+        boites.push((
+            boite_skin((0, 16), (4, 12, 4), [0.0, 0.0, -2.0], 0.0, true),
+            5,
+        ));
+        boites.push((
+            boite_skin((32, 0), (8, 8, 8), [-4.0, 24.0, -4.0], 0.5, false),
+            0,
+        ));
+    }
+    boites
+}
+
+/// Skin du second joueur des emotes à deux (Alex, bras fins), comme sur la boutique.
+fn skin_ami() -> &'static RgbaImage {
+    static SKIN: std::sync::OnceLock<RgbaImage> = std::sync::OnceLock::new();
+    SKIN.get_or_init(|| {
+        image::load_from_memory(include_bytes!("../../../assets/alex.png"))
+            .map(|i| i.to_rgba8())
+            .unwrap_or_else(|_| RgbaImage::from_pixel(64, 64, Rgba([0, 0, 0, 0])))
+    })
 }
 
 /// Une boîte prête à être touchée par les rayons : la caméra est ramenée dans son repère une fois
@@ -283,72 +370,7 @@ pub fn rendre_live_modeles(
     let b = bras as f32;
     let p = pose(anim, t, b);
 
-    // (boîte, partie du corps) ; 0 tête, 1 corps, 2 bras d, 3 bras g, 4 jambe d, 5 jambe g
-    let mut boites: Vec<(Boite, usize)> = vec![
-        (
-            boite_skin((0, 0), (8, 8, 8), [-4.0, 24.0, -4.0], 0.0, false),
-            0,
-        ),
-        (
-            boite_skin((16, 16), (8, 12, 4), [-4.0, 12.0, -2.0], 0.0, false),
-            1,
-        ),
-        (
-            boite_skin((40, 16), (bras, 12, 4), [-4.0 - b, 12.0, -2.0], 0.0, false),
-            2,
-        ),
-        (
-            boite_skin((0, 16), (4, 12, 4), [-4.0, 0.0, -2.0], 0.0, false),
-            4,
-        ),
-    ];
-    if moderne {
-        boites.push((
-            boite_skin((32, 48), (bras, 12, 4), [4.0, 12.0, -2.0], 0.0, false),
-            3,
-        ));
-        boites.push((
-            boite_skin((16, 48), (4, 12, 4), [0.0, 0.0, -2.0], 0.0, false),
-            5,
-        ));
-        boites.push((
-            boite_skin((32, 0), (8, 8, 8), [-4.0, 24.0, -4.0], 0.5, false),
-            0,
-        ));
-        boites.push((
-            boite_skin((16, 32), (8, 12, 4), [-4.0, 12.0, -2.0], 0.25, false),
-            1,
-        ));
-        boites.push((
-            boite_skin((40, 32), (bras, 12, 4), [-4.0 - b, 12.0, -2.0], 0.25, false),
-            2,
-        ));
-        boites.push((
-            boite_skin((48, 48), (bras, 12, 4), [4.0, 12.0, -2.0], 0.25, false),
-            3,
-        ));
-        boites.push((
-            boite_skin((0, 32), (4, 12, 4), [-4.0, 0.0, -2.0], 0.25, false),
-            4,
-        ));
-        boites.push((
-            boite_skin((0, 48), (4, 12, 4), [0.0, 0.0, -2.0], 0.25, false),
-            5,
-        ));
-    } else {
-        boites.push((
-            boite_skin((40, 16), (bras, 12, 4), [4.0, 12.0, -2.0], 0.0, true),
-            3,
-        ));
-        boites.push((
-            boite_skin((0, 16), (4, 12, 4), [0.0, 0.0, -2.0], 0.0, true),
-            5,
-        ));
-        boites.push((
-            boite_skin((32, 0), (8, 8, 8), [-4.0, 24.0, -4.0], 0.5, false),
-            0,
-        ));
-    }
+    let mut boites = boites_du_skin(bras, moderne);
     let nb_skin = boites.len();
     let membres = [p.tete, p.corps, p.bras_d, p.bras_g, p.jambe_d, p.jambe_g];
     for (boite, partie) in boites.iter_mut() {
@@ -401,6 +423,20 @@ pub fn rendre_live_modeles(
         }
     }
 
+    // le second joueur (sur le dos) : ses boîtes, posées comme celles du personnage
+    let nb_avant_ami = boites.len();
+    if let Some(ami) = &p.ami {
+        for (mut boite, partie) in boites_du_skin(3, true) {
+            let m = ami[partie];
+            boite.incline = m.incline;
+            boite.roulis = m.roulis;
+            boite.pivot = m.pivot;
+            boite.decale = m.decale;
+            boite.rotation_membre = m.rotation;
+            boites.push((boite, partie));
+        }
+    }
+
     // Caméra orthographique sur une sphère autour du personnage
     let (sy_, cy_) = yaw.sin_cos();
     let (sp, cp) = pitch.sin_cos();
@@ -413,14 +449,16 @@ pub fn rendre_live_modeles(
         vers_camera[0] * droite[1] - vers_camera[1] * droite[0],
     ];
     // un chapeau 3D dépasse de la tête : le cadre monte un peu
-    let chapeau = if modeles.iter().any(|m| m.attache == Attache::Tete) {
+    let chapeau: f32 = if modeles.iter().any(|m| m.attache == Attache::Tete) {
         2.5
     } else {
         0.0
     };
+    // le second joueur, sur le dos, monte bien au-dessus de la tête : le cadre monte avec lui
+    let porte = if p.ami.is_some() { 5.0 } else { 0.0 };
     let centre = [
         0.0,
-        16.0 + chapeau - 4.0 * (p.global / 1.25).clamp(0.0, 1.0),
+        16.0 + chapeau.max(porte) - 4.0 * (p.global / 1.25).clamp(0.0, 1.0),
         0.0,
     ];
     let origine = [
@@ -457,7 +495,10 @@ pub fn rendre_live_modeles(
         .iter()
         .enumerate()
         .map(|(i, (_, partie))| {
-            if i >= nb_avant_modeles {
+            if i >= nb_avant_ami {
+                // on ne clique pas sur le second joueur
+                partie::AUCUNE
+            } else if i >= nb_avant_modeles {
                 *partie as u8
             } else if i >= nb_skin {
                 if elytres {
@@ -474,7 +515,9 @@ pub fn rendre_live_modeles(
         .iter()
         .enumerate()
         .map(|(i, (boite, _))| {
-            let texture = if i >= nb_avant_modeles {
+            let texture = if i >= nb_avant_ami {
+                skin_ami()
+            } else if i >= nb_avant_modeles {
                 textures_modeles[i - nb_avant_modeles]
             } else if i >= nb_skin {
                 cape_img.as_ref().unwrap()
@@ -544,7 +587,7 @@ pub fn rendre_live_modeles(
     // des ailes 3D (plus larges que le personnage) : la caméra recule un peu pour les montrer
     // en entier
     let echelle = FACTEUR_LIVE
-        * if modeles.iter().any(|m| m.attache == Attache::Corps) {
+        * if p.ami.is_some() || modeles.iter().any(|m| m.attache == Attache::Corps) {
             ECHELLE * 0.78
         } else {
             ECHELLE

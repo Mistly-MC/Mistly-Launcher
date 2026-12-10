@@ -55,7 +55,6 @@ export global SkinState {
     in property <bool> misty-early: false;
     /// Cosmétiques permis par le site (mistly.cc) au compte connecté ; sans compte : ceux pour tous
     in property <bool> misty-cape-ok: true;
-    in property <bool> misty-elytra-ok: true;
     in property <bool> misty-cloudly-ok: true;
     /// Cosmétiques 3D du site, gratuits pour tous pour l'instant : oreilles de lapin (chapeau) et
     /// ailes de brume (portées en plus de la cape)
@@ -74,9 +73,8 @@ export global SkinState {
     in property <bool> misty-in-game;
     /// Version de Minecraft de Misty Client
     in property <string> misty-mc;
-    /// Aperçus de la cape et des élytres Misty (face extérieure de la texture)
+    /// Aperçu de la cape Misty (face extérieure de la texture)
     in property <image> misty-cape;
-    in property <image> misty-elytra;
     callback elytra-toggled();
     callback walk-toggled();
     callback look-changed();
@@ -638,7 +636,7 @@ component Scene3D inherits Rectangle {
         choisi(i) => {
             SkinState.anim = i;
             // en vol, on sort les élytres ; on les range en quittant le vol si c'est nous qui les avions sorties
-            if (i == 3 && !SkinState.elytra && SkinState.misty-equip != 2) {
+            if (i == 3 && !SkinState.elytra) {
                 SkinState.elytra = true;
                 SkinState.elytra-auto = true;
                 SkinState.elytra-toggled();
@@ -668,14 +666,9 @@ component Scene3D inherits Rectangle {
         Bascule {
             icon: "\u{E709}";
             text: "";
-            active: SkinState.elytra || SkinState.misty-equip == 2;
+            active: SkinState.elytra;
             clicked => {
-                if (SkinState.misty-equip == 2) {
-                    SkinState.misty-equip = 0;
-                    SkinState.elytra = false;
-                } else {
-                    SkinState.elytra = !SkinState.elytra;
-                }
+                SkinState.elytra = !SkinState.elytra;
                 SkinState.elytra-auto = false;
                 SkinState.elytra-toggled();
             }
@@ -882,12 +875,13 @@ export component SkinPanel inherits Rectangle {
     property <bool> voir-chapeaux: root.onglet == 0 || root.onglet == 3;
     property <bool> voir-tags: root.onglet == 0 || root.onglet == 4;
     // place de chaque tuile dans la grille (dans l'ordre : capes Mojang, cape Mistly, cape Early,
-    // élytres, Cloudly, les deux étiquettes)
+    // ailes de brume, Cloudly, oreilles, les deux étiquettes). Pas d'« élytres Mistly » : ce sont
+    // celles de la cape Mistly (le bouton des élytres sous le personnage)
     property <int> n-mojang: root.voir-capes ? SkinState.capes.length : 0;
     property <int> i-ailes: root.voir-capes ? root.n-mojang + 2 : 0;
-    property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? 2 : 0);
+    property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? 1 : 0);
     property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? 2 : 0);
-    property <int> total: root.onglet == 5 ? 6 : root.i-tags + (root.voir-tags ? 2 : 0);
+    property <int> total: root.onglet == 5 ? 7 : root.i-tags + (root.voir-tags ? 2 : 0);
     property <bool> cape-misty: SkinState.misty-equip == 1 || SkinState.misty-equip == 3;
     function essayer(genre: int) {
         if (genre == 4) {
@@ -1081,7 +1075,7 @@ export component SkinPanel inherits Rectangle {
                 // emotes du site : un clic la joue sur le personnage (la roue pour les équiper
                 // en jeu viendra ensuite)
                 if root.onglet == 5: Rectangle {
-                    for e[i] in [Tr.t("Emote_Saluer"), Tr.t("Emote_Applaudir"), Tr.t("Emote_Danser"), Tr.t("Emote_Acclamer"), "Facepalm", Tr.t("Emote_Calin")]: TuileCos {
+                    for e[i] in [Tr.t("Emote_Saluer"), Tr.t("Emote_Applaudir"), Tr.t("Emote_Danser"), Tr.t("Emote_Acclamer"), "Facepalm", Tr.t("Emote_Calin"), Tr.t("Emote_Dos")]: TuileCos {
                         x: Math.mod(i, 3) * (grille.case + 14px);
                         y: floor(i / 3) * (grille.haut + 14px);
                         width: grille.case;
@@ -1141,19 +1135,6 @@ export component SkinPanel inherits Rectangle {
                 if root.voir-ailes: TuileCos {
                     x: Math.mod(root.i-ailes, 3) * (grille.case + 14px);
                     y: floor(root.i-ailes / 3) * (grille.haut + 14px);
-                    width: grille.case;
-                    height: grille.haut;
-                    nom: Tr.t("Cos_ElytresMisty");
-                    image: SkinState.misty-elytra;
-                    a-image: true;
-                    forme: 1;
-                    equipe: SkinState.misty-equip == 2;
-                    verrou: !SkinState.misty-elytra-ok;
-                    clicked => { root.essayer(2); }
-                }
-                if root.voir-ailes: TuileCos {
-                    x: Math.mod(root.i-ailes + 1, 3) * (grille.case + 14px);
-                    y: floor((root.i-ailes + 1) / 3) * (grille.haut + 14px);
                     width: grille.case;
                     height: grille.haut;
                     nom: Tr.t("Cos_AilesBrume");

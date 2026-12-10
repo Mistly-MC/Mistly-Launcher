@@ -13,8 +13,8 @@
 //
 //! Emotes du site (`mistly.cc/models/emotes.bbmodel`, animations Blockbench au format Bedrock) :
 //! saluer, applaudir, danser… jouées sur le personnage du studio, comme sur la boutique.
-//! Seules les emotes en solo sont reprises (le câlin à deux et le porté demandent un second
-//! joueur).
+//! Le porté (« piggyback ») montre aussi le second joueur du rig, « ami », sur le dos (skin d'Alex,
+//! comme sur la boutique).
 
 use super::modele::{appliquer, produit, rotation, Matrice};
 use serde_json::Value;
@@ -22,7 +22,15 @@ use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Les emotes du studio, dans l'ordre de leurs boutons.
-pub const EMOTES: [&str; 6] = ["wave", "clap", "dance", "cheer", "facepalm", "hug"];
+pub const EMOTES: [&str; 7] = [
+    "wave",
+    "clap",
+    "dance",
+    "cheer",
+    "facepalm",
+    "hug",
+    "piggyback",
+];
 
 /// Une image clé : temps (s), valeur (x, y, z), interpolation.
 #[derive(Clone)]
@@ -37,6 +45,7 @@ struct Cle {
 struct Pistes {
     rotation: Vec<Cle>,
     position: Vec<Cle>,
+    echelle: Vec<Cle>,
 }
 
 struct Emote {
@@ -100,11 +109,13 @@ fn lire(json: &str) -> Option<HashMap<String, Emote>> {
                     match k["channel"].as_str() {
                         Some("rotation") => pistes.rotation.push(cle),
                         Some("position") => pistes.position.push(cle),
+                        Some("scale") => pistes.echelle.push(cle),
                         _ => {}
                     }
                 }
                 pistes.rotation.sort_by(|a, b| a.t.total_cmp(&b.t));
                 pistes.position.sort_by(|a, b| a.t.total_cmp(&b.t));
+                pistes.echelle.sort_by(|a, b| a.t.total_cmp(&b.t));
             }
         }
         liste.insert(
@@ -179,14 +190,30 @@ pub(super) struct PoseOs {
 /// (voir `EMOTES`) à l'instant `t` (secondes, l'emote boucle). None : emote inconnue.
 pub(super) fn poser(k: usize, t: f32) -> Option<[PoseOs; 6]> {
     let emote = emotes().get(*EMOTES.get(k)?)?;
+    Some(poser_rig(emote, t % emote.duree, "joueur", ""))
+}
+
+/// Le second joueur (« ami ») de l'emote `k` à l'instant `t`, s'il est montré : dans les emotes en
+/// solo, son échelle est nulle.
+pub(super) fn poser_ami(k: usize, t: f32) -> Option<[PoseOs; 6]> {
+    let emote = emotes().get(*EMOTES.get(k)?)?;
     let t = t % emote.duree;
-    let racine = emote.os.get("joueur");
+    let echelle = emote.os.get("ami").map(|p| valeur(&p.echelle, t))?;
+    if echelle[0] <= 0.01 {
+        return None;
+    }
+    Some(poser_rig(emote, t, "ami", "ami_"))
+}
+
+/// Les 6 os d'un joueur du rig : `racine` (« joueur » ou « ami ») et ses os, nommés avec `prefixe`.
+fn poser_rig(emote: &Emote, t: f32, nom_racine: &str, prefixe: &str) -> [PoseOs; 6] {
+    let racine = emote.os.get(nom_racine);
     let r_racine = racine
         .map(|p| rotation(valeur(&p.rotation, t)))
         .unwrap_or(rotation([0.0; 3]));
     let p_racine = racine.map(|p| valeur(&p.position, t)).unwrap_or([0.0; 3]);
-    let poses = OS.map(|(nom, pivot)| {
-        let pistes = emote.os.get(nom);
+    OS.map(|(nom, pivot)| {
+        let pistes = emote.os.get(&format!("{prefixe}{nom}"));
         let r_os = pistes
             .map(|p| rotation(valeur(&p.rotation, t)))
             .unwrap_or(rotation([0.0; 3]));
@@ -210,8 +237,7 @@ pub(super) fn poser(k: usize, t: f32) -> Option<[PoseOs; 6]> {
             pivot: f(pivot),
             decale: f(decale),
         }
-    });
-    Some(poses)
+    })
 }
 
 #[cfg(test)]
@@ -225,6 +251,10 @@ mod tests {
             assert!(poser(k, 0.7).is_some());
         }
         assert!(poser(EMOTES.len(), 0.0).is_none());
+        // le second joueur : seulement sur le dos
+        let dos = EMOTES.iter().position(|e| *e == "piggyback").unwrap();
+        assert!(poser_ami(dos, 0.3).is_some());
+        assert!(poser_ami(0, 0.3).is_none());
     }
 
     #[test]

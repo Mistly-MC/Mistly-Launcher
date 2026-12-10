@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "ランチャーを再起動しますか？",
   "Param_TailleInterface_Relancer_Texte": "新しいインターフェースのサイズ（{0}）はランチャーの起動時に適用されます。",
   "Param_TailleInterface_RelancerOui": "再起動",
-  "Param_TailleInterface_Plustard": "後で"
+  "Param_TailleInterface_Plustard": "後で",
+  "Emote_Dos": "おんぶ"
 }

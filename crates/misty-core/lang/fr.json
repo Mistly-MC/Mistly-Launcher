@@ -1146,5 +1146,6 @@
   "Param_TailleInterface_Relancer": "Redémarrer le launcher ?",
   "Param_TailleInterface_Relancer_Texte": "La nouvelle taille de l'interface ({0}) s'applique au démarrage du launcher.",
   "Param_TailleInterface_RelancerOui": "Redémarrer",
-  "Param_TailleInterface_Plustard": "Plus tard"
+  "Param_TailleInterface_Plustard": "Plus tard",
+  "Emote_Dos": "Sur le dos"
 }

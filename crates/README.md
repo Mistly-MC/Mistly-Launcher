@@ -73,7 +73,7 @@ misty-app/          l'application : produit Misty.exe
 | `Dialogs.ConfirmerAsync`        | `dialogs::confirmer(&app, …).await`    |
 | `ObservableCollection`          | `VecModel` / `ModelRc`                 |
 | CmlLib.Core                     | `misty-core`, `minecraft/`             |
-| CmlLib.Core.Auth.Microsoft      | `misty-core`, `auth/account.rs` (crates `oauth2` et `minecraft-msa-auth`) |
+| CmlLib.Core.Auth.Microsoft      | `misty-core`, `auth/account.rs` (code d'appareil et chaîne Xbox en requêtes HTTP directes) |
 
 ## Ce qui a changé
 

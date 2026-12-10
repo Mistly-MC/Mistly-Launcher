@@ -1116,5 +1116,6 @@
   "Param_TailleInterface_Relancer": "Launcher yeniden başlatılsın mı?",
   "Param_TailleInterface_Relancer_Texte": "Yeni arayüz boyutu ({0}) launcher başlatıldığında uygulanır.",
   "Param_TailleInterface_RelancerOui": "Yeniden başlat",
-  "Param_TailleInterface_Plustard": "Daha sonra"
+  "Param_TailleInterface_Plustard": "Daha sonra",
+  "Emote_Dos": "Sırtta taşıma"
 }
