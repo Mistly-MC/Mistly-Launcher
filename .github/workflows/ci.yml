@@ -1,9 +1,11 @@
-# Vérifications à chaque push et chaque PR, sous Windows et sous Linux : format, clippy
-# (avertissements = erreurs), tests.
+# Vérifications de chaque PR et de chaque push sur main, sous Windows et sous Linux : format,
+# clippy (avertissements = erreurs), tests. Pas sur les autres branches ni les tags : la PR les
+# vérifie déjà (sinon deux fois les mêmes vérifications dans la liste des Actions).
 name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:

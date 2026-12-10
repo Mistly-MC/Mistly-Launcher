@@ -43,10 +43,27 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
+      # false : le tag vient d'être créé par une release lancée à la main (déjà publiée)
+      publier: ${{ steps.deja.outputs.publier }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # Le bouton « Run workflow » crée le tag en publiant la release, et ce tag relance ce
+      # workflow : rien à refaire (sinon 25 minutes de compilation pour finir en erreur)
+      - name: Release déjà publiée ?
+        id: deja
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && gh release view "${{ github.ref_name }}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "La release ${{ github.ref_name }} existe déjà (publiée par le bouton) : rien à faire"
+            echo "publier=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "publier=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Le tag doit être la version de Cargo.toml
+        if: steps.deja.outputs.publier == 'true'
         id: v
         env:
           # entrée du bouton, passée par une variable (jamais collée dans le script)
@@ -75,6 +92,7 @@ jobs:
           case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
 
       - name: Secrets obligatoires
+        if: steps.deja.outputs.publier == 'true'
         env:
           CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_KEY }}
         run: |
@@ -82,6 +100,7 @@ jobs:
 
   windows:
     needs: version
+    if: needs.version.outputs.publier == 'true'
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -124,6 +143,7 @@ jobs:
 
   linux:
     needs: version
+    if: needs.version.outputs.publier == 'true'
     # même système que la CI : glibc 2.35, compatible avec la plupart des distributions récentes
     runs-on: ubuntu-22.04
     steps:
