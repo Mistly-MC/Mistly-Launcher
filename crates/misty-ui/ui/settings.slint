@@ -174,14 +174,99 @@ component Blocs inherits Rectangle {
     }
 }
 
+/// Curseur : une piste arrondie, la partie choisie en couleur et une poignée ronde qu'on glisse ou
+/// qu'on clique ; s'arrête sur chaque pas (petits points sur la piste).
+component Curseur inherits Rectangle {
+    in property <float> minimum;
+    in property <float> maximum;
+    in property <float> step: 1;
+    in-out property <float> value;
+    callback changed(float);
+    property <int> pas: max(1, round((root.maximum - root.minimum) / root.step));
+    property <float> ratio: max(0, min(1, (root.value - root.minimum) / max(0.0001, root.maximum - root.minimum)));
+    // la poignée reste entière dans le composant
+    property <length> poignee: 18px;
+    property <length> course: root.width - root.poignee;
+    width: 220px;
+    height: 24px;
+    // piste
+    Rectangle {
+        x: root.poignee / 2;
+        y: (root.height - 6px) / 2;
+        width: root.course;
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.control;
+    }
+    // partie choisie
+    Rectangle {
+        x: root.poignee / 2;
+        y: (root.height - 6px) / 2;
+        width: root.course * root.ratio;
+        height: 6px;
+        border-radius: 3px;
+        background: Theme.active;
+        animate width { duration: zone.pressed ? 0ms : Theme.fast; easing: ease-out; }
+    }
+    // un point par pas (seulement s'il y en a peu)
+    if root.pas <= 12: Rectangle {
+        for i in root.pas + 1: Rectangle {
+            x: root.poignee / 2 + root.course * i / root.pas - 2px;
+            y: (root.height - 4px) / 2;
+            width: 4px;
+            height: 4px;
+            border-radius: 2px;
+            background: i / root.pas <= root.ratio ? Theme.on-active.with-alpha(0.55) : Theme.ink-4.with-alpha(0.6);
+        }
+    }
+    // poignée
+    Rectangle {
+        x: root.course * root.ratio;
+        y: (root.height - root.poignee) / 2;
+        width: root.poignee;
+        height: root.poignee;
+        border-radius: root.poignee / 2;
+        background: Theme.surface;
+        border-width: 2px;
+        border-color: Theme.active;
+        drop-shadow-blur: 6px;
+        drop-shadow-color: #00000033;
+        transform-scale: zone.pressed ? 1.15 : zone.has-hover ? 1.08 : 1;
+        animate x { duration: zone.pressed ? 0ms : Theme.fast; easing: ease-out; }
+        animate transform-scale { duration: 140ms; easing: ease-out; }
+    }
+    function choisir(mx: length) {
+        let r = max(0, min(1, (mx - root.poignee / 2) / max(1px, root.course)));
+        let v = root.minimum + round(r * root.pas) * root.step;
+        if (v != root.value) {
+            root.value = v;
+            root.changed(v);
+        }
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(e) => {
+            if (e.kind == PointerEventKind.down && e.button == PointerEventButton.left) {
+                root.choisir(self.mouse-x);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.choisir(self.mouse-x);
+            }
+        }
+    }
+}
+
 /// Petit nombre à droite des blocs.
 component ValeurBlocs inherits Text {
     font-family: Theme.mono-font;
     font-size: 12px;
     color: Theme.ink;
     vertical-alignment: center;
-    // assez large pour « 100% », plus pour un mot (« Caché », « Hidden ») au lieu de le couper
-    min-width: 34px;
+    // largeur fixe : un mot (« Caché », « Hidden ») ne déplace pas le curseur
+    width: 64px;
+    overflow: elide;
     horizontal-alignment: right;
 }
 
@@ -1729,13 +1814,7 @@ export component SettingsModal inherits Rectangle {
                                 texte: Tr.t("Param_FondVisible_Texte");
                                 VerticalLayout {
                                     alignment: center;
-                                    Blocs {
-                                        // 11 blocs : le premier pour « Caché », puis 10 % par bloc
-                                        width: 11 * 12px + 10 * 4px;
-                                        height: 14px;
-                                        bloc-max: 12px;
-                                        espace: 4px;
-                                        zero-en-bloc: true;
+                                    Curseur {
                                         minimum: 0;
                                         maximum: 10;
                                         step: 1;
@@ -1750,20 +1829,20 @@ export component SettingsModal inherits Rectangle {
                             Ligne {
                                 titre: Tr.t("Param_TailleInterface");
                                 texte: Tr.t("Param_TailleInterface_Texte");
+                                // la nouvelle taille ne s'applique qu'au démarrage : « Appliquer » relance
+                                // (à gauche du curseur, qui ne bouge donc pas quand le bouton apparaît)
+                                if SettingsState.ui-size != SettingsState.ui-size-applied: MButton {
+                                    kind: 1;
+                                    text: Tr.t("Param_Appliquer");
+                                    clicked => { SettingsState.ui-size-apply(); }
+                                }
                                 VerticalLayout {
                                     alignment: center;
-                                    Blocs {
-                                        // 7 blocs : 70 % à 100 %, 5 % par bloc
-                                        width: 7 * 12px + 6 * 4px;
-                                        height: 14px;
-                                        bloc-max: 12px;
-                                        espace: 4px;
-                                        zero-en-bloc: true;
+                                    Curseur {
                                         minimum: 0;
                                         maximum: 6;
                                         step: 1;
                                         value <=> SettingsState.ui-size;
-                                        changed(v) => { SettingsState.ui-size-changed(v); }
                                     }
                                 }
                                 ValeurBlocs {
@@ -1986,11 +2065,7 @@ export component SettingsModal inherits Rectangle {
                                 texte: Tr.t("Param_Telechargements_Texte");
                                 VerticalLayout {
                                     alignment: center;
-                                    Blocs {
-                                        width: 16 * 10px + 15 * 4px;
-                                        height: 14px;
-                                        bloc-max: 10px;
-                                        espace: 4px;
+                                    Curseur {
                                         minimum: 2;
                                         maximum: 32;
                                         step: 2;

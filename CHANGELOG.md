@@ -13,6 +13,9 @@
 - Settings → Mistly network: a "Disconnect" button; your friends no longer see you online and the launcher sends nothing until you press Reconnect
 - Startup: after the patch notes, a "What can we improve?" window asks for a rating from 1 to 5 stars and a comment, with "Don't show again", "Remind me later" and "Submit" (one review per player: a new one replaces the old)
 - Servers: MCPVP (mcpvp.club), DonutSMP (donutsmp.net) and 9b9t (9b9t.com) are in the server list
+- Settings: the "Home background", "Interface size" and "Simultaneous downloads" bars are now smooth sliders with a handle; the value next to them has a fixed width, so "Hidden" no longer moves the slider
+- Settings → Appearance: "Interface size" no longer asks to restart after every change; an "Apply" button appears when the size changed and restarts the launcher
+- Choose a version: Snapshots, Betas and Alphas show their versions directly in the big middle area instead of a single row
 ### Mistly Client (in game)
 - Early cape: in elytra mode, the wings now have feathers like the Mistly cape instead of big blocks
 

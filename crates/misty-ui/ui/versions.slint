@@ -624,6 +624,9 @@ export component VersionPicker inherits Rectangle {
     property <bool> ouvert: HomeState.picker-open;
     property <bool> a-groupe: HomeState.picker-group >= 0 && HomeState.picker-group < HomeState.picker-groups.length;
     property <VersionGroup> groupe: self.a-groupe ? HomeState.picker-groups[HomeState.picker-group] : { title: "", name: "" };
+    /// Snapshots, bêtas, alphas : un seul groupe, ses versions s'affichent directement au milieu
+    /// (la grande zone) au lieu d'une seule ligne, et le panneau de droite garde la bannière et les loaders
+    property <bool> plat: !HomeState.picker-release && HomeState.picker-groups.length == 1 && self.a-groupe;
     opacity: root.ouvert ? 1 : 0;
     visible: self.opacity > 0.01;
     animate opacity { duration: root.ouvert ? 200ms : 150ms; easing: ease-out; }
@@ -763,7 +766,38 @@ export component VersionPicker inherits Rectangle {
                 vertical-stretch: 1;
                 spacing: 16px;
 
-                affiches := ScrollView {
+                // les versions du seul groupe, en grille dans la grande zone
+                if root.plat: milieu := ScrollView {
+                    horizontal-stretch: 1;
+                    property <int> colonnes: max(2, floor((self.visible-width - 8px + 8px) / 150px));
+                    property <length> largeur: (self.visible-width - 8px - (self.colonnes - 1) * 8px) / self.colonnes;
+                    content-width: self.visible-width;
+                    content-height: ceil(HomeState.picker-sub.length / self.colonnes) * 50px + 8px;
+                    for v[i] in HomeState.picker-sub: PuceVersion {
+                        x: 4px + Math.mod(i, milieu.colonnes) * (milieu.largeur + 8px);
+                        y: 4px + floor(i / milieu.colonnes) * 50px + (root.ouvert ? 0px : -30px);
+                        opacity: root.ouvert ? 1 : 0;
+                        animate y { duration: 420ms; delay: root.ouvert ? min(i, 24) * 12ms : 0ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+                        animate opacity { duration: 260ms; delay: root.ouvert ? min(i, 24) * 12ms : 0ms; easing: ease-out; }
+                        width: milieu.largeur;
+                        height: 42px;
+                        v: v;
+                        checked: HomeState.quick && !HomeState.horizon-selected && !HomeState.misty-selected && v.id == HomeState.card-version;
+                        clicked => { HomeState.version-picked(v.id); }
+                    }
+                    if HomeState.picker-sub.length == 0: Text {
+                        x: 0;
+                        y: 40px;
+                        width: milieu.visible-width;
+                        text: Tr.t("Ver_Aucune");
+                        font-size: 13px;
+                        color: Theme.text-muted;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+
+                if !root.plat: affiches := ScrollView {
                     horizontal-stretch: 1;
                     content-width: self.visible-width;
                     content-height: HomeState.picker-groups.length * 80px + 8px;
@@ -844,11 +878,18 @@ export component VersionPicker inherits Rectangle {
                                 }
                             }
                         }
-                        PixelLabel {
+                        if !root.plat: PixelLabel {
                             text: Tr.t("Ver_Onglet_Versions");
                             font-size: 11px;
                         }
-                        grille := ScrollView {
+                        if root.plat: Text {
+                            text: root.groupe.count + "  ·  " + root.groupe.years;
+                            font-family: Theme.mono-font;
+                            font-size: 12px;
+                            color: Theme.text-muted;
+                        }
+                        if root.plat: Rectangle { vertical-stretch: 1; }
+                        if !root.plat: grille := ScrollView {
                             vertical-stretch: 1;
                             property <int> colonnes: 3;
                             property <length> largeur: (self.visible-width - 8px - (self.colonnes - 1) * 6px) / self.colonnes;

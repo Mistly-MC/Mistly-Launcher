@@ -24,10 +24,6 @@ use misty_core::{
 use slint::ComponentHandle;
 use std::path::Path;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering};
-
-/// Un message « Relancer maintenant ? » est déjà affiché (taille de l'interface).
-static DEMANDE_RELANCE: AtomicBool = AtomicBool::new(false);
 
 #[derive(Default)]
 pub struct Etat {
@@ -532,36 +528,15 @@ pub fn installer(app: &Rc<App>) {
         }
     });
 
+    // taille de l'interface : choisie avec le curseur, enregistrée et appliquée par « Appliquer »
+    // (le launcher redémarre aussitôt, la taille n'est lue qu'au démarrage)
     let a = app.clone();
-    st.on_ui_size_changed(move |v| {
-        let taille = 70 + 5 * v.round().clamp(0.0, 6.0) as u32;
-        if taille == reglages::lire().taille_interface {
-            return;
-        }
-        reglages::modifier(|r| r.taille_interface = taille);
-        // un seul message à la fois (plusieurs clics de suite sur les blocs)
-        if DEMANDE_RELANCE.swap(true, Ordering::Relaxed) {
-            return;
-        }
-        let a = a.clone();
-        lancer(async move {
-            let relancer = dialogs::confirmer(
-                &a,
-                &loc::t("Param_TailleInterface_Relancer"),
-                &loc::tf(
-                    "Param_TailleInterface_Relancer_Texte",
-                    &[&format!("{taille}%")],
-                ),
-                Some(&loc::t("Param_TailleInterface_RelancerOui")),
-                Some(&loc::t("Param_TailleInterface_Plustard")),
-                false,
-            )
-            .await;
-            DEMANDE_RELANCE.store(false, Ordering::Relaxed);
-            if relancer {
-                super::echelle::relancer();
-            }
-        });
+    st.on_ui_size_apply(move || {
+        let st = a.ui.global::<SettingsState>();
+        let v = st.get_ui_size().round().clamp(0.0, 6.0);
+        reglages::modifier(|r| r.taille_interface = 70 + 5 * v as u32);
+        st.set_ui_size_applied(v);
+        super::echelle::relancer();
     });
 
     // Ressources
@@ -815,7 +790,9 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_update_channel(reglages::lire().canal_maj().index());
     st.set_telemetry(misty_core::systeme::telemetry::active());
     st.set_bg_visibility(reglages::lire().fond_visible as f32);
-    st.set_ui_size(((reglages::lire().taille_interface.clamp(70, 100) - 70) / 5) as f32);
+    let taille = ((reglages::lire().taille_interface.clamp(70, 100) - 70) / 5) as f32;
+    st.set_ui_size(taille);
+    st.set_ui_size_applied(taille);
 
     maj_textes(app);
     calculer_depannage(app);

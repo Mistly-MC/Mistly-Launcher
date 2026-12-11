@@ -335,6 +335,55 @@ pub fn installer(app: &Rc<App>) {
                     h.set_install_step(3);
                     h.set_files_text("412 / 660 files · 18.0 MB/s".into());
                     h.set_progress(0.62);
+                } else if n == 94 {
+                    // le choix de version, onglet Snapshots : un seul groupe, ses versions au milieu
+                    let h = a.ui.global::<crate::HomeState>();
+                    h.set_edition(1);
+                    h.set_picker_misty(false);
+                    h.set_picker_horizon(false);
+                    h.set_picker_release(false);
+                    h.set_picker_snapshot(true);
+                    h.set_picker_groups(modele(vec![crate::VersionGroup {
+                        key: "snapshot".into(),
+                        title: "Snapshots".into(),
+                        name: "Test versions".into(),
+                        art: picker::illustration(&picker::cle_groupe("26.3", 0)),
+                        count: "767 versions".into(),
+                        years: "2012 – 2026".into(),
+                    }]));
+                    h.set_picker_group(0);
+                    let ids = [
+                        "26.4.1-rc-1",
+                        "26.4-rc-2",
+                        "26.4-rc-1",
+                        "26.4-pre-3",
+                        "26.4-pre-2",
+                        "26.4-pre-1",
+                        "26.4-snapshot-6",
+                        "26.4-snapshot-5",
+                        "26.4-snapshot-4",
+                        "26.4-snapshot-3",
+                        "26.4-snapshot-2",
+                        "26.4-snapshot-1",
+                        "26.3-rc-1",
+                        "26.3-pre-2",
+                        "26.3-pre-1",
+                        "25w46a",
+                        "25w45a",
+                        "25w44a",
+                        "25w43a",
+                        "25w42a",
+                        "25w41a",
+                    ];
+                    let sous: Vec<crate::VersionItem> = ids
+                        .iter()
+                        .map(|i| crate::VersionItem {
+                            id: (*i).into(),
+                            kind: 1,
+                        })
+                        .collect();
+                    h.set_picker_sub(modele(sous));
+                    h.set_picker_open(true);
                 } else if n == 95 {
                     // la fenêtre d'avis, 4 étoiles
                     let s = a.ui.global::<crate::AvisState>();
