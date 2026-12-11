@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.3-beta.2
 ### Launcher
+- Wardrobe → Hats: a Christmas hat, a red Santa hat with its white pompom, to try on your character (like on the shop; not shown in game yet)
 - Wardrobe → Emotes: "Piggyback", like on the shop: you carry a second player (Alex) on your back
 - Wardrobe → Wings: "Mistly elytra" is gone, it was the Mistly cape on elytra (the elytra button under the character already shows it); players who had it equipped get the Mistly cape with elytra shown
 - Light theme: the dark veil behind a mod, resource pack or shader card now covers the whole window, top bar included, like the other popups
