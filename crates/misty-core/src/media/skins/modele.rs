@@ -42,7 +42,7 @@ pub struct Modele3d {
 }
 
 /// Les modèles connus, par clé (celle du site) : « cloudly », « bunny_ears », « christmas_hat »,
-/// « mist_wings ».
+/// « witch_hat », « mist_wings ».
 pub fn modele(cle: &str) -> Option<&'static Modele3d> {
     static MODELES: OnceLock<HashMap<&'static str, Modele3d>> = OnceLock::new();
     MODELES
@@ -62,6 +62,11 @@ pub fn modele(cle: &str) -> Option<&'static Modele3d> {
                 (
                     "christmas_hat",
                     include_str!("../../../assets/modeles/christmas_hat.bbmodel"),
+                    Attache::Tete,
+                ),
+                (
+                    "witch_hat",
+                    include_str!("../../../assets/modeles/witch_hat.bbmodel"),
                     Attache::Tete,
                 ),
                 (
@@ -487,7 +492,13 @@ mod tests {
 
     #[test]
     fn les_modeles_du_site_se_lisent() {
-        for cle in ["cloudly", "bunny_ears", "christmas_hat", "mist_wings"] {
+        for cle in [
+            "cloudly",
+            "bunny_ears",
+            "christmas_hat",
+            "witch_hat",
+            "mist_wings",
+        ] {
             let m = modele(cle).unwrap_or_else(|| panic!("{cle} illisible"));
             assert!(!m.boites.is_empty(), "{cle} sans cube");
         }
@@ -542,6 +553,7 @@ mod tests {
             ("chapeaux", vec!["cloudly"]),
             ("lapin", vec!["bunny_ears"]),
             ("noel", vec!["christmas_hat"]),
+            ("sorciere", vec!["witch_hat"]),
             ("ailes", vec!["mist_wings"]),
         ] {
             let modeles: Vec<&Modele3d> = cles.iter().filter_map(|c| modele(c)).collect();

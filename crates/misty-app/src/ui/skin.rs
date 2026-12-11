@@ -77,6 +77,7 @@ pub fn installer(app: &Rc<App>) {
     );
     st.set_misty_bunny_img(apercu("bunny_ears").unwrap_or_default());
     st.set_misty_xmas_img(apercu("christmas_hat").unwrap_or_default());
+    st.set_misty_witch_img(apercu("witch_hat").unwrap_or_default());
     st.set_misty_wings_img(apercu("mist_wings").unwrap_or_default());
     // les articles Misty équipés la dernière fois le sont toujours
     // Les anciennes « élytres Mistly » (retirées : ce sont celles de la cape Mistly) deviennent
@@ -93,6 +94,7 @@ pub fn installer(app: &Rc<App>) {
     st.set_misty_hat(client::chapeau() == client::CLOUDLY);
     st.set_misty_bunny(client::chapeau() == client::OREILLES);
     st.set_misty_xmas(client::chapeau() == client::BONNET_NOEL);
+    st.set_misty_witch(client::chapeau() == client::CHAPEAU_SORCIERE);
     st.set_misty_wings(misty_core::systeme::reglages::lire().ailes_brume);
     {
         let r = misty_core::systeme::reglages::lire();
@@ -287,6 +289,9 @@ fn porter_modeles(app: &Rc<App>) {
     if st.get_misty_xmas() {
         cles.push("christmas_hat");
     }
+    if st.get_misty_witch() {
+        cles.push("witch_hat");
+    }
     if st.get_misty_wings() {
         cles.push("mist_wings");
     }
@@ -309,6 +314,8 @@ fn changer_tenue(app: &Rc<App>) {
         client::OREILLES
     } else if st.get_misty_xmas() {
         client::BONNET_NOEL
+    } else if st.get_misty_witch() {
+        client::CHAPEAU_SORCIERE
     } else {
         ""
     });
