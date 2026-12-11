@@ -68,6 +68,9 @@ export global SkinState {
     /// Bonnet de Noël (chapeau, modèle du site)
     in-out property <bool> misty-xmas: false;
     in property <image> misty-xmas-img;
+    /// Chapeau de sorcière (chapeau, modèle du site)
+    in-out property <bool> misty-witch: false;
+    in property <image> misty-witch-img;
     in property <image> misty-wings-img;
     /// Couleur des ailes de brume : préréglage (ordre de skins::TEINTES_AILES) et couleurs libres
     in-out property <int> wings-preset: 0;
@@ -899,26 +902,34 @@ export component SkinPanel inherits Rectangle {
     property <bool> voir-chapeaux: root.onglet == 0 || root.onglet == 3;
     property <bool> voir-tags: root.onglet == 0 || root.onglet == 4;
     // place de chaque tuile dans la grille (dans l'ordre : capes Mojang, cape Mistly, cape Early,
-    // ailes de brume, Cloudly, oreilles, bonnet de Noël, les deux étiquettes). Pas d'« élytres Mistly » : ce sont
+    // ailes de brume, Cloudly, oreilles, bonnet de Noël, chapeau de sorcière, les deux étiquettes). Pas d'« élytres Mistly » : ce sont
     // celles de la cape Mistly (le bouton des élytres sous le personnage)
     property <int> n-mojang: root.voir-capes ? SkinState.capes.length : 0;
     property <int> i-ailes: root.voir-capes ? root.n-mojang + 2 : 0;
     property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? 1 : 0);
-    property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? 3 : 0);
+    property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? 4 : 0);
     property <int> total: root.onglet == 5 ? 7 : root.i-tags + (root.voir-tags ? 2 : 0);
     function essayer(genre: int) {
         if (genre == 4) {
             SkinState.misty-hat = !SkinState.misty-hat;
             SkinState.misty-bunny = false;
             SkinState.misty-xmas = false;
+            SkinState.misty-witch = false;
         } else if (genre == 5) {
             SkinState.misty-bunny = !SkinState.misty-bunny;
             SkinState.misty-hat = false;
             SkinState.misty-xmas = false;
+            SkinState.misty-witch = false;
         } else if (genre == 7) {
             SkinState.misty-xmas = !SkinState.misty-xmas;
             SkinState.misty-hat = false;
             SkinState.misty-bunny = false;
+            SkinState.misty-witch = false;
+        } else if (genre == 8) {
+            SkinState.misty-witch = !SkinState.misty-witch;
+            SkinState.misty-hat = false;
+            SkinState.misty-bunny = false;
+            SkinState.misty-xmas = false;
         } else if (genre == 6) {
             SkinState.misty-wings = !SkinState.misty-wings;
         } else {
@@ -1225,6 +1236,18 @@ export component SkinPanel inherits Rectangle {
                     forme: 1;
                     equipe: SkinState.misty-xmas;
                     clicked => { root.essayer(7); }
+                }
+                if root.voir-chapeaux: TuileCos {
+                    x: Math.mod(root.i-chapeau + 3, 3) * (grille.case + 14px);
+                    y: floor((root.i-chapeau + 3) / 3) * (grille.haut + 14px);
+                    width: grille.case;
+                    height: grille.haut;
+                    nom: Tr.t("Cos_ChapeauSorciere");
+                    image: SkinState.misty-witch-img;
+                    a-image: true;
+                    forme: 1;
+                    equipe: SkinState.misty-witch;
+                    clicked => { root.essayer(8); }
                 }
                 if root.voir-tags: Rectangle {
                     for t[k] in ["", "nuage"]: TuileCos {

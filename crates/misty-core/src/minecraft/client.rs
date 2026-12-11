@@ -71,7 +71,9 @@ const DOS: &[&str] = &[CAPE, ELYTRES, CAPE_EARLY];
 pub const OREILLES: &str = "bunny";
 /// Bonnet de Noël (modèle du site ; Mistly Client ne le montre pas encore en jeu)
 pub const BONNET_NOEL: &str = "christmas_hat";
-const CHAPEAUX: &[&str] = &[CLOUDLY, OREILLES, BONNET_NOEL];
+/// Chapeau de sorcière (modèle du site ; Mistly Client ne le montre pas encore en jeu)
+pub const CHAPEAU_SORCIERE: &str = "witch_hat";
+const CHAPEAUX: &[&str] = &[CLOUDLY, OREILLES, BONNET_NOEL, CHAPEAU_SORCIERE];
 
 // ───────────────────────── Les jars : liste, téléchargement ─────────────────────────
 
