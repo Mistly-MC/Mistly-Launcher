@@ -231,6 +231,30 @@ pub(super) async fn lancer_jeu(
         None
     };
     connecteur::preparer(&options.dossier_jeu, connecteur, dependances.as_deref());
+    // le pack d'optimisation (Sodium, Iris…), avec Mistly Client, si le réglage est activé
+    let optimise = voulu
+        && reglages::lire().pack_optimisation
+        && client::compatible(version, mode)
+        && optimisation::existe(mode);
+    let pack = if optimise {
+        statut(app, &loc::t("Home_TelechargementOptimisation"));
+        let (v, m) = (version.to_string(), mode.to_string());
+        match app
+            .bg(async move { optimisation::telecharger(&v, &m).await })
+            .await
+        {
+            Ok(jars) => Some(jars),
+            Err(e) => {
+                journal::info(&format!(
+                    "Pack d'optimisation non téléchargé ({e:#}) : la partie démarre sans le mettre à jour"
+                ));
+                None
+            }
+        }
+    } else {
+        None
+    };
+    optimisation::preparer(&options.dossier_jeu, optimise, pack.as_deref());
     // le mod peut demander un Java plus récent que celui de Mojang (1.16.5 : Java 17)
     if let Some(majeure) = client::java_requis(version, mode).filter(|_| voulu) {
         let progression = progression_fichiers(app);

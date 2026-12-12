@@ -209,6 +209,10 @@ pub struct Reglages {
     /// Mistly Client en jeu sur les profils compatibles (mistyclient)
     #[serde(default = "vrai")]
     pub misty_client: bool,
+    /// Pack d'optimisation (Sodium, Iris, Lithium…) posé avec Mistly Client, sauf sur un profil
+    /// qui a déjà le sien (voir minecraft::optimisation)
+    #[serde(default = "vrai")]
+    pub pack_optimisation: bool,
     /// Cosmétique équipé : "" aucun, "misty_cape", "misty_elytra" (voir minecraft::client) (cosmetique)
     #[serde(default)]
     pub cosmetique: String,

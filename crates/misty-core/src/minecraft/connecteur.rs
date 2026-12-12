@@ -213,7 +213,7 @@ fn mod_ids(chemin: &Path) -> Vec<String> {
     ids_du_toml(&texte)
 }
 
-fn ids_du_toml(texte: &str) -> Vec<String> {
+pub(crate) fn ids_du_toml(texte: &str) -> Vec<String> {
     let mut ids = Vec::new();
     let mut dans_mods = false;
     for ligne in texte.lines().map(str::trim) {
