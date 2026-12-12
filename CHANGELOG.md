@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.3-beta.2
 ### Launcher
+- Mistly Client updates are now read on the Mistly site, which also keeps a copy of the mod: no more "Looking for the latest version…" stuck when GitHub limits your connection (60 requests an hour), and the mod downloads from the site. GitHub is still used if the site does not answer
 - Your Mistly outfit is shared with Mistly Client: what you equip in the wardrobe is worn in game at once, and what you equip in game shows here (hat, cape, mist wings and their colour; the Minime too). The Mistly site keeps it for your Microsoft account, so you find it again on another PC
 - Wardrobe: a cosmetic the Mistly team turns off is no longer offered or shown on your character; your choice comes back when it is turned on again. The bunny ears, the hats and the mist wings now show a padlock when your account does not have them
 - Wardrobe → Hats: a witch hat, black and pointed with a purple band and a silver buckle, to try on your character and wear in game with Mistly Client
