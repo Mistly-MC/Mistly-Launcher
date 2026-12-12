@@ -67,13 +67,21 @@ pub const CLOUDLY: &str = "cloudly";
 pub const TAGS: &[&str] = &["nuage"];
 
 const DOS: &[&str] = &[CAPE, ELYTRES, CAPE_EARLY];
-/// Oreilles de lapin (modèle du site ; Mistly Client ne les montre pas encore en jeu)
+/// Oreilles de lapin (modèle du site)
 pub const OREILLES: &str = "bunny";
-/// Bonnet de Noël (modèle du site ; Mistly Client ne le montre pas encore en jeu)
+/// Bonnet de Noël (modèle du site)
 pub const BONNET_NOEL: &str = "christmas_hat";
-/// Chapeau de sorcière (modèle du site ; Mistly Client ne le montre pas encore en jeu)
+/// Chapeau de sorcière (modèle du site)
 pub const CHAPEAU_SORCIERE: &str = "witch_hat";
 const CHAPEAUX: &[&str] = &[CLOUDLY, OREILLES, BONNET_NOEL, CHAPEAU_SORCIERE];
+/// Ailes de brume (modèle du site), portées avec ou sans cape
+pub const AILES: &str = "mist_wings";
+/// Minime : un mini toi assis sur une épaule (seulement en jeu)
+pub const MINIME: &str = "minime";
+/// Les couleurs des ailes que Mistly Client connaît (les préréglages du site)
+const TEINTES: &[&str] = &[
+    "misty", "crimson", "amethyst", "jade", "gold", "shadow", "snow",
+];
 
 // ───────────────────────── Les jars : liste, téléchargement ─────────────────────────
 
@@ -814,6 +822,15 @@ pub fn reprendre_du_jeu() {
     let Ok(texte) = fs::read_to_string(paths::data_dir().join("client.json")) else {
         return;
     };
+    // déjà pris en compte (ou écrit par le launcher lui-même) : le choix fait depuis dans le
+    // launcher ne doit pas être remplacé par celui du jeu
+    {
+        let mut deja = DEJA_LU.lock().unwrap();
+        if *deja == texte {
+            return;
+        }
+        deja.clone_from(&texte);
+    }
     let Ok(json) = serde_json::from_str::<serde_json::Value>(&texte) else {
         return;
     };
@@ -840,6 +857,173 @@ pub fn reprendre_du_jeu() {
             if chapeau.is_empty() { "aucun" } else { chapeau }
         ));
     }
+    // un Mistly Client plus ancien n'écrit que le dos et le chapeau
+    if json.get("wings").is_some() || json.get("pet").is_some() {
+        prendre_extras(&json);
+    }
+    let at = json["at"].as_u64().unwrap_or(0);
+    let attente = json["pending"].as_bool().unwrap_or(false);
+    let r = reglages::lire();
+    if at != r.tenue_at || attente != r.tenue_en_attente {
+        reglages::modifier(|r| {
+            r.tenue_at = at;
+            r.tenue_en_attente = attente;
+        });
+    }
+}
+
+/// Les ailes et le Minime d'une tenue (celle du jeu ou celle gardée par le site) dans les réglages.
+fn prendre_extras(json: &serde_json::Value) {
+    let texte = |cle: &str| json[cle].as_str().unwrap_or("").to_string();
+    let ailes = texte("wings") == AILES;
+    let teinte = texte("wingsTint");
+    let familier = texte("pet") == MINIME;
+    let droite = texte("petSide") == "right";
+    let skin = pseudo_familier(&texte("petSkin"));
+    let r = reglages::lire();
+    let teinte_change = TEINTES.contains(&teinte.as_str()) && teinte != r.ailes_teinte;
+    if ailes != r.ailes_brume
+        || teinte_change
+        || familier != r.familier
+        || droite != r.familier_droite
+        || skin != r.familier_skin
+    {
+        reglages::modifier(|r| {
+            r.ailes_brume = ailes;
+            if teinte_change {
+                // une autre couleur choisie en jeu : celles du préréglage, pas les couleurs libres
+                r.ailes_teinte = teinte;
+                r.ailes_membrane.clear();
+                r.ailes_os.clear();
+            }
+            r.familier = familier;
+            r.familier_droite = droite;
+            r.familier_skin = skin;
+        });
+    }
+}
+
+/// Un pseudo Minecraft (1 à 16 lettres, chiffres ou _), sinon "".
+fn pseudo_familier(nom: &str) -> String {
+    let ok = (1..=16).contains(&nom.len())
+        && nom.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    if ok {
+        nom.to_string()
+    } else {
+        String::new()
+    }
+}
+
+/// Le dernier `client.json` pris en compte : écrit par le launcher, ou repris du jeu une fois.
+static DEJA_LU: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// Toute la tenue, comme le site Mistly et Mistly Client la nomment.
+pub fn corps_tenue() -> serde_json::Value {
+    let r = reglages::lire();
+    let valide = |v: &str, liste: &[&str]| {
+        if liste.contains(&v) {
+            v.to_string()
+        } else {
+            String::new()
+        }
+    };
+    let teinte = if TEINTES.contains(&r.ailes_teinte.as_str()) {
+        r.ailes_teinte.as_str()
+    } else {
+        TEINTES[0]
+    };
+    serde_json::json!({
+        "cosmetic": valide(&r.cosmetique, DOS),
+        "hat": valide(&r.chapeau, CHAPEAUX),
+        "wings": if r.ailes_brume { AILES } else { "" },
+        "wingsTint": teinte,
+        "pet": if r.familier { MINIME } else { "" },
+        "petSide": if r.familier_droite { "right" } else { "left" },
+        "petSkin": pseudo_familier(&r.familier_skin),
+    })
+}
+
+/// La tenue a changé dans le launcher : le mod la voit tout de suite, le site la garde bientôt.
+pub fn tenue_changee() {
+    reglages::modifier(|r| r.tenue_en_attente = true);
+    ecrire_lien();
+    REVEIL_TENUE.notify_one();
+}
+
+static REVEIL_TENUE: tokio::sync::Notify = tokio::sync::Notify::const_new();
+
+/// Attend la prochaine synchronisation de la tenue : au plus `max`, ou tout de suite quand elle change.
+pub async fn attendre_tenue(max: std::time::Duration) {
+    let _ = tokio::time::timeout(max, REVEIL_TENUE.notified()).await;
+}
+
+/// Prend la tenue gardée par le site (choisie sur un autre PC) : le launcher et le mod la portent.
+fn appliquer_tenue(tenue: &serde_json::Value) {
+    let texte = |cle: &str| tenue[cle].as_str().unwrap_or("").to_string();
+    let dos = texte("cosmetic");
+    let chapeau = texte("hat");
+    reglages::modifier(|r| {
+        r.cosmetique = if DOS.contains(&dos.as_str()) {
+            dos
+        } else {
+            String::new()
+        };
+        r.chapeau = if CHAPEAUX.contains(&chapeau.as_str()) {
+            chapeau
+        } else {
+            String::new()
+        };
+        r.tenue_at = tenue["at"].as_u64().unwrap_or(0);
+        r.tenue_en_attente = false;
+    });
+    prendre_extras(tenue);
+    ecrire_lien();
+}
+
+/// Synchronise la tenue avec le site Mistly : la sienne si elle est plus récente (choisie sur un
+/// autre PC), sinon celle d'ici, si le site ne l'a pas encore. Some(true) : la tenue d'ici a
+/// changé (l'interface doit la remontrer). None : pas de jeton (compte hors ligne, réseau coupé).
+pub async fn synchroniser_tenue() -> Option<bool> {
+    use crate::social::reseau;
+    reprendre_du_jeu();
+    let r = reseau::requete(|_| http::client().get(format!("{}/outfit", reseau::API)))
+        .await
+        .ok()??;
+    if !r.status().is_success() {
+        return Some(false);
+    }
+    let v: serde_json::Value = r.json().await.ok()?;
+    let en_attente = reglages::lire().tenue_en_attente;
+    let gardee = &v["outfit"];
+    if !en_attente && gardee.is_object() {
+        if gardee["at"].as_u64().unwrap_or(0) > reglages::lire().tenue_at {
+            appliquer_tenue(gardee);
+            journal::info("Tenue reprise du site Mistly (choisie sur un autre PC)");
+            return Some(true);
+        }
+        return Some(false);
+    }
+    // à garder : choisie ici (ou en jeu), ou le site n'en a pas encore pour ce compte
+    let corps = corps_tenue();
+    let r = reseau::requete(|_| {
+        http::client()
+            .post(format!("{}/outfit", reseau::API))
+            .json(&corps)
+    })
+    .await
+    .ok()??;
+    if r.status().is_success() {
+        let v: serde_json::Value = r.json().await.ok()?;
+        let at = v["outfit"]["at"].as_u64().unwrap_or(0);
+        // changée pendant l'envoi : encore à garder
+        let encore = corps_tenue() != corps;
+        reglages::modifier(|r| {
+            r.tenue_at = at;
+            r.tenue_en_attente = encore;
+        });
+        ecrire_lien();
+    }
+    Some(false)
 }
 
 /// Cosmétique Misty porté dans le dos ("" : aucun).
@@ -888,25 +1072,42 @@ pub fn equiper_tag(tag: &str) {
 pub fn equiper_chapeau(chapeau: &str) {
     if chapeau != reglages::lire().chapeau {
         reglages::modifier(|r| r.chapeau = chapeau.to_string());
+        tenue_changee();
     }
     ecrire_lien();
 }
 
-/// Les cosmétiques Mistly que ce compte peut porter, d'après le site (cosmétiques pour tous,
-/// cape early player, ceux donnés depuis le tableau de bord ; aucun pour un compte banni).
-/// None : le site n'a pas répondu.
-pub async fn cosmetiques_permis(uuid: &str) -> Option<Vec<String>> {
+/// Ce que le site dit des cosmétiques Mistly pour un compte.
+#[derive(Clone, Debug, Default)]
+pub struct Permis {
+    /// Ceux que ce compte peut porter (cosmétiques pour tous, cape early player, ceux donnés
+    /// depuis le tableau de bord ; aucun pour un compte banni) : les autres sont verrouillés
+    pub permis: Vec<String>,
+    /// Ceux que l'équipe Mistly a désactivés : ils ne sont plus proposés ni montrés
+    pub desactives: Vec<String>,
+}
+
+/// Les cosmétiques Mistly de ce compte, d'après le site. None : le site n'a pas répondu.
+pub async fn cosmetiques_permis(uuid: &str) -> Option<Permis> {
     let url = format!("https://mistly.cc/api/client/cosmetics/{uuid}");
     let v = crate::systeme::http::get_json::<serde_json::Value>(&url)
         .await
         .ok()?;
-    Some(
-        v["cosmetics"]
-            .as_array()?
-            .iter()
-            .filter_map(|c| c.as_str().map(str::to_string))
-            .collect(),
-    )
+    let liste = |cle: &str| -> Vec<String> {
+        v[cle]
+            .as_array()
+            .map(|l| {
+                l.iter()
+                    .filter_map(|c| c.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    v["cosmetics"].as_array()?;
+    Some(Permis {
+        permis: liste("cosmetics"),
+        desactives: liste("disabled"),
+    })
 }
 
 /// Équipe un cosmétique Misty (ou aucun) : il est gardé d'une session à l'autre et le mod le
@@ -914,15 +1115,27 @@ pub async fn cosmetiques_permis(uuid: &str) -> Option<Vec<String>> {
 pub fn equiper(cosmetique: &str) {
     if cosmetique != reglages::lire().cosmetique {
         reglages::modifier(|r| r.cosmetique = cosmetique.to_string());
+        tenue_changee();
     }
     ecrire_lien();
 }
 
-/// Écrit `client.json` (lu par le mod) dans le dossier de Misty.
+/// Écrit `client.json` (lu par le mod) dans le dossier de Misty : toute la tenue, le tag, et
+/// où en est sa synchronisation avec le site.
 pub fn ecrire_lien() {
-    let contenu =
-        serde_json::json!({ "cosmetic": cosmetique(), "hat": chapeau(), "tag": tag() }).to_string();
+    let mut json = corps_tenue();
+    let r = reglages::lire();
+    json["tag"] = if TAGS.contains(&r.tag.as_str()) {
+        r.tag.clone()
+    } else {
+        String::new()
+    }
+    .into();
+    json["at"] = r.tenue_at.into();
+    json["pending"] = r.tenue_en_attente.into();
+    let contenu = json.to_string();
     let chemin = paths::data_dir().join("client.json");
+    DEJA_LU.lock().unwrap().clone_from(&contenu);
     if fs::read_to_string(&chemin).is_ok_and(|actuel| actuel == contenu) {
         return;
     }
@@ -1004,6 +1217,47 @@ mod tests {
             jar_pour("26.1.1").unwrap().fichier,
             "misty-client-1.0.0+mc26.1.2.jar"
         );
+    }
+
+    #[test]
+    fn tenue_partagee_avec_le_jeu() {
+        let d = std::env::temp_dir().join(format!("misty-tenue-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        {
+            let _garde = crate::systeme::contexte::pour_test(&d);
+            std::fs::create_dir_all(&d).unwrap();
+            equiper(CAPE);
+            equiper_chapeau(CLOUDLY);
+            let lien: serde_json::Value =
+                serde_json::from_str(&fs::read_to_string(d.join("client.json")).unwrap()).unwrap();
+            assert_eq!(lien["cosmetic"], CAPE);
+            assert_eq!(lien["hat"], CLOUDLY);
+            assert_eq!(lien["pending"], true);
+
+            // la garde-robe du jeu change toute la tenue
+            fs::write(
+                d.join("client.json"),
+                r#"{"cosmetic":"","hat":"witch_hat","wings":"mist_wings","wingsTint":"jade","pet":"minime","petSide":"right","petSkin":"Notch","at":5,"pending":true,"from":"game"}"#,
+            )
+            .unwrap();
+            assert_eq!(chapeau(), CHAPEAU_SORCIERE);
+            assert_eq!(cosmetique(), "");
+            let r = reglages::lire();
+            assert!(r.ailes_brume && r.familier && r.familier_droite);
+            assert_eq!(
+                (r.ailes_teinte.as_str(), r.familier_skin.as_str()),
+                ("jade", "Notch")
+            );
+
+            // puis le launcher : son choix reste, même si le jeu a écrit en dernier
+            equiper_chapeau(BONNET_NOEL);
+            assert_eq!(chapeau(), BONNET_NOEL);
+            let corps = corps_tenue();
+            assert_eq!(corps["hat"], BONNET_NOEL);
+            assert_eq!(corps["wings"], AILES);
+            assert_eq!(corps["pet"], MINIME);
+        }
+        let _ = std::fs::remove_dir_all(&d);
     }
 
     #[test]

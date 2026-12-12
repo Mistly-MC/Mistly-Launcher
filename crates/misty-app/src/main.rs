@@ -97,6 +97,7 @@ fn main() {
     misty_core::auth::account::migrer_jetons();
     misty_core::social::presence::demarrer(&contexte);
     misty_core::social::reseau::demarrer(&contexte);
+    ui::skin::demarrer_synchro_tenue(&contexte);
     misty_core::media::musique::demarrer();
     loc::initialiser();
     discord::definir(discord::Statut::Launcher(discord::Page::Accueil));
