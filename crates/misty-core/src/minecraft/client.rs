@@ -21,7 +21,9 @@
 //! jars Fabric (`jars`), ceux qui demandent un Java plus récent que celui de Mojang pour leur
 //! version (`newer_java` : la 1.16.5, lancée avec Java 17) et les jars Forge (`forge` : 1.7.10,
 //! 1.8.9, 1.12.2). Une version de Minecraft n'a qu'un jar, Fabric ou Forge. Au
-//! démarrage, `actualiser` lit la dernière release et garde cette liste dans
+//! démarrage, `actualiser` lit la dernière release (sur le site Mistly, qui la lit sur GitHub pour
+//! tous les launchers et garde une copie des jars ; sur GitHub si le site ne répond pas) et garde
+//! cette liste dans
 //! `%LOCALAPPDATA%\Misty\misty-client\index.json` ; le jar d'une version n'est téléchargé qu'au
 //! premier lancement qui en a besoin (`telecharger`), puis gardé à côté. Sans Internet, la liste
 //! et les jars déjà téléchargés servent encore.
@@ -51,6 +53,10 @@ use std::sync::RwLock;
 pub const DEPOT: &str = "Mistly-MC/Mistly-Client";
 /// Liste des jars publiée avec chaque release.
 const MANIFESTE: &str = "misty-client.json";
+/// Le site Mistly : la dernière release du mod, lue sur GitHub par le site pour tous les launchers
+/// (l'API de GitHub n'accepte que 60 requêtes par heure et par adresse IP), et ses jars, copiés sur
+/// le serveur (`/api/client/release`).
+const SITE: &str = "https://mistly.cc";
 
 /// Nom du mod dans le dossier `mods` : toujours le même, pour remplacer l'ancien à chaque mise à jour.
 const FICHIER: &str = "misty-client.jar";
@@ -294,27 +300,16 @@ pub async fn actualiser() -> anyhow::Result<bool> {
     *DERNIERE_LECTURE.lock().unwrap() = Some(std::time::Instant::now());
     // la dernière release publiée (une pré-release seulement si on suit les pré-releases)
     let pre = reglages::lire().maj_prerelease;
-    let liste: Vec<serde_json::Value> = http::get_json(&format!(
-        "https://api.github.com/repos/{DEPOT}/releases?per_page=20"
-    ))
-    .await?;
-    let release = liste
-        .iter()
-        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
-        .find(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
-        .ok_or_else(|| anyhow::anyhow!("{DEPOT} : aucune release publiée"))?;
-    let tag = release["tag_name"].as_str().unwrap_or_default().to_string();
-    let assets = release["assets"].as_array().cloned().unwrap_or_default();
-    let url_de = |nom: &str| {
-        assets
-            .iter()
-            .find(|a| a["name"].as_str() == Some(nom))
-            .and_then(|a| a["browser_download_url"].as_str())
-            .map(str::to_string)
+    let ReleaseLue { tag, doc, urls } = match release_du_site(pre).await {
+        Ok(r) => r,
+        Err(e) => {
+            journal::info(&format!(
+                "Mistly Client : site injoignable ({e}), lecture sur GitHub"
+            ));
+            release_de_github(pre).await?
+        }
     };
-    let manifeste =
-        url_de(MANIFESTE).ok_or_else(|| anyhow::anyhow!("{DEPOT} {tag} : pas de {MANIFESTE}"))?;
-    let doc: serde_json::Value = http::get_json(&manifeste).await?;
+    let url_de = |nom: &str| urls.get(nom).cloned();
     let mut jars: Vec<Jar> = Vec::new();
     // "jars" : Fabric ; "newer_java" : Fabric sur un Java plus récent ("java") ; "forge" : Forge
     for (liste, loader) in [
@@ -387,6 +382,76 @@ pub async fn actualiser() -> anyhow::Result<bool> {
     *PUBLIEE.write().unwrap() = Some(nouveau.release.clone());
     *INDEX.write().unwrap() = Some(nouveau);
     Ok(change)
+}
+
+/// Une release du mod : son tag, sa liste de jars (`misty-client.json`) et l'URL de chaque fichier.
+struct ReleaseLue {
+    tag: String,
+    doc: serde_json::Value,
+    urls: std::collections::HashMap<String, String>,
+}
+
+/// La dernière release, telle que le site Mistly la garde (`/api/client/release`) : les jars déjà
+/// copiés sur le site y sont téléchargés, les autres chez GitHub.
+async fn release_du_site(pre: bool) -> anyhow::Result<ReleaseLue> {
+    let doc: serde_json::Value = http::get_json(&format!(
+        "{SITE}/api/client/release{}",
+        if pre { "?pre=true" } else { "" }
+    ))
+    .await?;
+    release_du_site_depuis(&doc)
+}
+
+fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue> {
+    let tag = doc["tag"].as_str().unwrap_or_default().to_string();
+    anyhow::ensure!(!tag.is_empty(), "pas de release");
+    let urls = doc["files"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(nom, f)| {
+            let url = f["url"].as_str()?;
+            // seulement le site ou GitHub
+            (url.starts_with(SITE) || url.starts_with("https://github.com/"))
+                .then(|| (nom.clone(), url.to_string()))
+        })
+        .collect();
+    anyhow::ensure!(doc["manifest"].is_object(), "pas de {MANIFESTE}");
+    Ok(ReleaseLue {
+        tag,
+        doc: doc["manifest"].clone(),
+        urls,
+    })
+}
+
+/// La dernière release, lue directement sur GitHub (le site ne répond pas).
+async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
+    let liste: Vec<serde_json::Value> = http::get_json(&format!(
+        "https://api.github.com/repos/{DEPOT}/releases?per_page=20"
+    ))
+    .await?;
+    let release = liste
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .find(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
+        .ok_or_else(|| anyhow::anyhow!("{DEPOT} : aucune release publiée"))?;
+    let tag = release["tag_name"].as_str().unwrap_or_default().to_string();
+    let urls: std::collections::HashMap<String, String> = release["assets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|a| {
+            Some((
+                a["name"].as_str()?.to_string(),
+                a["browser_download_url"].as_str()?.to_string(),
+            ))
+        })
+        .collect();
+    let manifeste = urls
+        .get(MANIFESTE)
+        .ok_or_else(|| anyhow::anyhow!("{DEPOT} {tag} : pas de {MANIFESTE}"))?;
+    let doc: serde_json::Value = http::get_json(manifeste).await?;
+    Ok(ReleaseLue { tag, doc, urls })
 }
 
 /// La dernière release du mod lue sur GitHub pendant cette session (None : pas encore lue, ou
@@ -1145,6 +1210,29 @@ pub fn ecrire_lien() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn release_lue_sur_le_site() {
+        let doc = serde_json::json!({
+            "tag": "1.0.41",
+            "prerelease": false,
+            "manifest": { "version": "1.0.41", "jars": [] },
+            "files": {
+                "a.jar": { "url": "https://mistly.cc/download/client/a.jar", "size": 3 },
+                "b.jar": { "url": "https://github.com/Mistly-MC/Mistly-Client/releases/download/1.0.41/b.jar" },
+                // une URL ailleurs n'est jamais suivie
+                "c.jar": { "url": "https://exemple.com/c.jar" }
+            }
+        });
+        let r = release_du_site_depuis(&doc).unwrap();
+        assert_eq!(r.tag, "1.0.41");
+        assert_eq!(r.doc["version"], "1.0.41");
+        assert_eq!(r.urls.len(), 2);
+        assert!(r.urls["a.jar"].starts_with(SITE));
+        assert!(!r.urls.contains_key("c.jar"));
+        // le site sans release (503) : on passe à GitHub
+        assert!(release_du_site_depuis(&serde_json::json!({ "error": "unavailable" })).is_err());
+    }
 
     /// Un faux jar de Misty Client (juste son fabric.mod.json).
     fn faux_jar(version: &str) -> Vec<u8> {

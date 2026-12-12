@@ -1349,6 +1349,12 @@ export component SettingsModal inherits Rectangle {
                                 checked <=> SettingsState.misty-client;
                                 toggled(v) => { SettingsState.misty-client-toggled(v); }
                             }
+                            if SettingsState.misty-client-available: LigneInterrupteur {
+                                titre: Tr.t("Param_PackOptimisation");
+                                texte: Tr.t("Param_PackOptimisation_Texte");
+                                checked <=> SettingsState.optimisation-pack;
+                                toggled(v) => { SettingsState.optimisation-pack-toggled(v); }
+                            }
                             LigneInterrupteur {
                                 titre: Tr.t("Param_Console");
                                 texte: Tr.t("Param_Console_Texte");

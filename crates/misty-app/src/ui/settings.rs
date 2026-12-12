@@ -406,6 +406,7 @@ pub fn installer(app: &Rc<App>) {
     st.on_read_receipts_toggled(|actif| reglages::modifier(|r| r.confirmations_lecture = actif));
     st.on_share_game_data_toggled(|actif| reglages::modifier(|r| r.partage = actif));
     st.on_misty_client_toggled(|actif| reglages::modifier(|r| r.misty_client = actif));
+    st.on_optimisation_pack_toggled(|actif| reglages::modifier(|r| r.pack_optimisation = actif));
     let a = app.clone();
     st.on_update_channel_changed(move |i| {
         let canal = reglages::CanalMaj::depuis_index(i);
@@ -784,6 +785,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_misty_client_available(client::disponible());
     st.set_misty_client_mc(client::versions_texte().into());
     st.set_misty_client(client::active());
+    st.set_optimisation_pack(reglages::lire().pack_optimisation);
     if !st.get_misty_client_updating() {
         st.set_misty_client_status(texte_client().into());
     }

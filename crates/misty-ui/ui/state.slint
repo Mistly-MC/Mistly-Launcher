@@ -761,6 +761,8 @@ export global SettingsState {
     in property <string> misty-client-mc;
     in-out property <bool> misty-client: true;
     callback misty-client-toggled(bool);
+    in-out property <bool> optimisation-pack: true;
+    callback optimisation-pack-toggled(bool);
     /// Mistly Client : sa version et son état (« Version 1.0.21 · à jour »), et sa mise à jour
     in property <string> misty-client-status;
     in property <bool> misty-client-updating;
