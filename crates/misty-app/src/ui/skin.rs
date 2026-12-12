@@ -27,6 +27,14 @@ static EPOQUE: AtomicU64 = AtomicU64::new(0);
 /// UUID du compte dont le skin est chargé (ou en cours de chargement).
 static DERNIER_COMPTE: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
+/// Les cosmétiques Mistly désactivés par l'équipe (tableau de bord du site) : plus proposés ni
+/// montrés. Le choix du joueur est gardé : il revient quand ils sont réactivés.
+static DESACTIVES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn desactive(id: &str) -> bool {
+    !id.is_empty() && DESACTIVES.lock().unwrap().iter().any(|c| c == id)
+}
+
 /// Nombre de capes par ligne (doit correspondre à la largeur du panneau).
 const COLONNES: usize = 4;
 
@@ -86,27 +94,7 @@ pub fn installer(app: &Rc<App>) {
         client::equiper(client::CAPE);
         st.set_elytra(true);
     }
-    st.set_misty_equip(match client::cosmetique().as_str() {
-        client::CAPE => 1,
-        client::CAPE_EARLY => 3,
-        _ => 0,
-    });
-    st.set_misty_hat(client::chapeau() == client::CLOUDLY);
-    st.set_misty_bunny(client::chapeau() == client::OREILLES);
-    st.set_misty_xmas(client::chapeau() == client::BONNET_NOEL);
-    st.set_misty_witch(client::chapeau() == client::CHAPEAU_SORCIERE);
-    st.set_misty_wings(misty_core::systeme::reglages::lire().ailes_brume);
-    {
-        let r = misty_core::systeme::reglages::lire();
-        let preset = skins::TEINTES_AILES
-            .iter()
-            .position(|t| t.0 == r.ailes_teinte)
-            .unwrap_or(0);
-        st.set_wings_preset(preset as i32);
-        st.set_wings_membrane(r.ailes_membrane.into());
-        st.set_wings_bones(r.ailes_os.into());
-    }
-    teindre_ailes(app);
+    etat_tenue(app);
     let a = app.clone();
     st.on_wings_color_changed(move || {
         let st = s(&a);
@@ -115,14 +103,18 @@ pub fn installer(app: &Rc<App>) {
             .map(|t| t.0)
             .unwrap_or("misty");
         let (membrane, os) = (st.get_wings_membrane(), st.get_wings_bones());
+        let autre_preset = misty_core::systeme::reglages::lire().ailes_teinte != preset;
         misty_core::systeme::reglages::modifier(|r| {
             r.ailes_teinte = preset.to_string();
             r.ailes_membrane = membrane.to_string();
             r.ailes_os = os.to_string();
         });
+        // le préréglage est partagé avec le jeu et le site (les couleurs libres restent ici)
+        if autre_preset {
+            client::tenue_changee();
+        }
         teindre_ailes(&a);
     });
-    porter_modeles(app);
     st.set_tag(client::tag().into());
     st.on_tag_changed(|tag| client::equiper_tag(&tag));
     verifier_early(app);
@@ -229,9 +221,79 @@ fn tenue(app: &App) -> (Option<Vec<u8>>, bool) {
     (cape, st.get_elytra())
 }
 
+/// La tenue gardée sur la garde-robe (sans les cosmétiques désactivés), les ailes teintes et les
+/// modèles du site sur le personnage du studio.
+fn etat_tenue(app: &Rc<App>) {
+    let st = s(app);
+    let dos = client::cosmetique();
+    st.set_misty_equip(match dos.as_str() {
+        client::CAPE if !desactive(client::CAPE) => 1,
+        client::CAPE_EARLY if !desactive(client::CAPE_EARLY) => 3,
+        _ => 0,
+    });
+    let chapeau = client::chapeau();
+    let porte = |id: &str| chapeau == id && !desactive(id);
+    st.set_misty_hat(porte(client::CLOUDLY));
+    st.set_misty_bunny(porte(client::OREILLES));
+    st.set_misty_xmas(porte(client::BONNET_NOEL));
+    st.set_misty_witch(porte(client::CHAPEAU_SORCIERE));
+    let r = misty_core::systeme::reglages::lire();
+    st.set_misty_wings(r.ailes_brume && !desactive(client::AILES));
+    let preset = skins::TEINTES_AILES
+        .iter()
+        .position(|t| t.0 == r.ailes_teinte)
+        .unwrap_or(0);
+    st.set_wings_preset(preset as i32);
+    st.set_wings_membrane(r.ailes_membrane.into());
+    st.set_wings_bones(r.ailes_os.into());
+    teindre_ailes(app);
+    porter_modeles(app);
+}
+
+/// La tenue a changé ailleurs (reprise du site, choisie sur un autre PC ; ou des cosmétiques
+/// désactivés) : la garde-robe et le personnage la remontrent.
+pub fn montrer_tenue(app: &Rc<App>) {
+    etat_tenue(app);
+    let st = s(app);
+    if account::session().is_none() && st.get_misty_equip() == 0 && !st.get_elytra() {
+        afficher_steve(app, false);
+    } else {
+        afficher_personnage(app);
+    }
+}
+
+/// Synchronise la tenue avec le site Mistly toutes les 5 minutes, et dès qu'elle change : celle
+/// choisie sur un autre PC est remontrée tout de suite.
+pub fn demarrer_synchro_tenue(contexte: &misty_core::systeme::contexte::Contexte) {
+    let Some(rt) = &contexte.runtime else {
+        return;
+    };
+    rt.spawn(async {
+        loop {
+            let attente = match client::synchroniser_tenue().await {
+                Some(changee) => {
+                    if changee {
+                        let _ = slint::invoke_from_event_loop(|| {
+                            crate::APP.with(|a| {
+                                if let Some(app) = a.borrow().as_ref() {
+                                    montrer_tenue(app);
+                                }
+                            })
+                        });
+                    }
+                    300
+                }
+                // pas encore de jeton (compte pas chargé, hors ligne) : on réessaie bientôt
+                None => 30,
+            };
+            client::attendre_tenue(std::time::Duration::from_secs(attente)).await;
+        }
+    });
+}
+
 /// Les cosmétiques Mistly du compte connecté, tels que le site les donne (pour tous, y compris la
-/// cape early player, et ceux offerts depuis le tableau de bord) : les autres sont grisés. Sans
-/// compte, ou site injoignable : tous.
+/// cape early player, et ceux offerts depuis le tableau de bord) : les autres sont grisés, ceux
+/// désactivés par l'équipe Mistly ne sont plus proposés. Sans compte, ou site injoignable : tous.
 fn verifier_early(app: &Rc<App>) {
     let Some(uuid) = account::session().map(|s| s.uuid) else {
         let st = s(app);
@@ -247,11 +309,27 @@ fn verifier_early(app: &Rc<App>) {
             .await;
         let st = s(&a);
         match permis {
-            Some(liste) => {
-                let a_droit = |id: &str| liste.iter().any(|c| c == id);
+            Some(p) => {
+                let a_droit = |id: &str| p.permis.iter().any(|c| c == id);
                 st.set_misty_early(a_droit(client::CAPE_EARLY));
                 st.set_misty_cape_ok(a_droit(client::CAPE));
                 st.set_misty_cloudly_ok(a_droit(client::CLOUDLY));
+                st.set_misty_bunny_ok(a_droit(client::OREILLES));
+                st.set_misty_xmas_ok(a_droit(client::BONNET_NOEL));
+                st.set_misty_witch_ok(a_droit(client::CHAPEAU_SORCIERE));
+                st.set_misty_wings_ok(a_droit(client::AILES));
+                let off = |id: &str| p.desactives.iter().any(|c| c == id);
+                st.set_misty_cape_off(off(client::CAPE));
+                st.set_misty_early_off(off(client::CAPE_EARLY));
+                st.set_misty_wings_off(off(client::AILES));
+                st.set_misty_cloudly_off(off(client::CLOUDLY));
+                st.set_misty_bunny_off(off(client::OREILLES));
+                st.set_misty_xmas_off(off(client::BONNET_NOEL));
+                st.set_misty_witch_off(off(client::CHAPEAU_SORCIERE));
+                let avant = std::mem::replace(&mut *DESACTIVES.lock().unwrap(), p.desactives);
+                if avant != *DESACTIVES.lock().unwrap() {
+                    montrer_tenue(&a);
+                }
             }
             // le site ne répond pas : tout reste disponible (le site tranchera en jeu)
             None => st.set_misty_early(true),
@@ -301,14 +379,18 @@ fn porter_modeles(app: &Rc<App>) {
 /// Changement de tenue (cape montrée ou non, élytres, article Misty) : on recalcule le personnage.
 fn changer_tenue(app: &Rc<App>) {
     let st = s(app);
-    // l'article Misty choisi est équipé : Misty Client le montre en jeu
-    client::equiper(match st.get_misty_equip() {
+    // l'article Misty choisi est équipé : Misty Client le montre en jeu. Un cosmétique désactivé
+    // n'est pas montré, mais son choix reste tant qu'un autre n'est pas pris à sa place
+    let dos = match st.get_misty_equip() {
         1 => client::CAPE,
         2 => client::ELYTRES,
         3 => client::CAPE_EARLY,
         _ => "",
-    });
-    client::equiper_chapeau(if st.get_misty_hat() {
+    };
+    if !(dos.is_empty() && desactive(&client::cosmetique())) {
+        client::equiper(dos);
+    }
+    let chapeau = if st.get_misty_hat() {
         client::CLOUDLY
     } else if st.get_misty_bunny() {
         client::OREILLES
@@ -318,10 +400,16 @@ fn changer_tenue(app: &Rc<App>) {
         client::CHAPEAU_SORCIERE
     } else {
         ""
-    });
+    };
+    if !(chapeau.is_empty() && desactive(&client::chapeau())) {
+        client::equiper_chapeau(chapeau);
+    }
     let ailes = st.get_misty_wings();
-    if ailes != misty_core::systeme::reglages::lire().ailes_brume {
+    if ailes != misty_core::systeme::reglages::lire().ailes_brume
+        && (ailes || !desactive(client::AILES))
+    {
         misty_core::systeme::reglages::modifier(|r| r.ailes_brume = ailes);
+        client::tenue_changee();
     }
     porter_modeles(app);
     // Sans compte et sans rien d'essayé : Steve tel quel

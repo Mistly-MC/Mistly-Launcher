@@ -60,6 +60,18 @@ export global SkinState {
     /// Cosmétiques permis par le site (mistly.cc) au compte connecté ; sans compte : ceux pour tous
     in property <bool> misty-cape-ok: true;
     in property <bool> misty-cloudly-ok: true;
+    in property <bool> misty-bunny-ok: true;
+    in property <bool> misty-xmas-ok: true;
+    in property <bool> misty-witch-ok: true;
+    in property <bool> misty-wings-ok: true;
+    // désactivés par l'équipe Mistly (tableau de bord du site) : plus proposés ni montrés
+    in property <bool> misty-cape-off: false;
+    in property <bool> misty-early-off: false;
+    in property <bool> misty-wings-off: false;
+    in property <bool> misty-cloudly-off: false;
+    in property <bool> misty-bunny-off: false;
+    in property <bool> misty-xmas-off: false;
+    in property <bool> misty-witch-off: false;
     /// Cosmétiques 3D du site, gratuits pour tous pour l'instant : oreilles de lapin (chapeau) et
     /// ailes de brume (portées en plus de la cape)
     in-out property <bool> misty-bunny: false;
@@ -904,10 +916,18 @@ export component SkinPanel inherits Rectangle {
     // place de chaque tuile dans la grille (dans l'ordre : capes Mojang, cape Mistly, cape Early,
     // ailes de brume, Cloudly, oreilles, bonnet de Noël, chapeau de sorcière, les deux étiquettes). Pas d'« élytres Mistly » : ce sont
     // celles de la cape Mistly (le bouton des élytres sous le personnage)
+    // (un cosmétique désactivé par l'équipe Mistly n'a pas de place)
+    property <int> v-cape: SkinState.misty-cape-off ? 0 : 1;
+    property <int> v-early: SkinState.misty-early-off ? 0 : 1;
+    property <int> v-ailes: SkinState.misty-wings-off ? 0 : 1;
+    property <int> v-cloudly: SkinState.misty-cloudly-off ? 0 : 1;
+    property <int> v-bunny: SkinState.misty-bunny-off ? 0 : 1;
+    property <int> v-xmas: SkinState.misty-xmas-off ? 0 : 1;
+    property <int> v-witch: SkinState.misty-witch-off ? 0 : 1;
     property <int> n-mojang: root.voir-capes ? SkinState.capes.length : 0;
-    property <int> i-ailes: root.voir-capes ? root.n-mojang + 2 : 0;
-    property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? 1 : 0);
-    property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? 4 : 0);
+    property <int> i-ailes: root.voir-capes ? root.n-mojang + root.v-cape + root.v-early : 0;
+    property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? root.v-ailes : 0);
+    property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? root.v-cloudly + root.v-bunny + root.v-xmas + root.v-witch : 0);
     property <int> total: root.onglet == 5 ? 7 : root.i-tags + (root.voir-tags ? 2 : 0);
     function essayer(genre: int) {
         if (genre == 4) {
@@ -1158,7 +1178,7 @@ export component SkinPanel inherits Rectangle {
                         }
                     }
                 }
-                if root.voir-capes: TuileCos {
+                if root.voir-capes && !SkinState.misty-cape-off: TuileCos {
                     x: Math.mod(root.n-mojang, 3) * (grille.case + 14px);
                     y: floor(root.n-mojang / 3) * (grille.haut + 14px);
                     width: grille.case;
@@ -1173,9 +1193,9 @@ export component SkinPanel inherits Rectangle {
                     verrou: !SkinState.misty-cape-ok;
                     clicked => { root.essayer(1); }
                 }
-                if root.voir-capes: TuileCos {
-                    x: Math.mod(root.n-mojang + 1, 3) * (grille.case + 14px);
-                    y: floor((root.n-mojang + 1) / 3) * (grille.haut + 14px);
+                if root.voir-capes && !SkinState.misty-early-off: TuileCos {
+                    x: Math.mod(root.n-mojang + root.v-cape, 3) * (grille.case + 14px);
+                    y: floor((root.n-mojang + root.v-cape) / 3) * (grille.haut + 14px);
                     width: grille.case;
                     height: grille.haut;
                     nom: Tr.t("Cos_CapeEarly");
@@ -1188,7 +1208,7 @@ export component SkinPanel inherits Rectangle {
                     verrou: !SkinState.misty-early;
                     clicked => { root.essayer(3); }
                 }
-                if root.voir-ailes: TuileCos {
+                if root.voir-ailes && !SkinState.misty-wings-off: TuileCos {
                     x: Math.mod(root.i-ailes, 3) * (grille.case + 14px);
                     y: floor(root.i-ailes / 3) * (grille.haut + 14px);
                     width: grille.case;
@@ -1198,9 +1218,10 @@ export component SkinPanel inherits Rectangle {
                     a-image: true;
                     forme: 1;
                     equipe: SkinState.misty-wings;
+                    verrou: !SkinState.misty-wings-ok;
                     clicked => { root.essayer(6); }
                 }
-                if root.voir-chapeaux: TuileCos {
+                if root.voir-chapeaux && !SkinState.misty-cloudly-off: TuileCos {
                     x: Math.mod(root.i-chapeau, 3) * (grille.case + 14px);
                     y: floor(root.i-chapeau / 3) * (grille.haut + 14px);
                     width: grille.case;
@@ -1213,9 +1234,9 @@ export component SkinPanel inherits Rectangle {
                     verrou: !SkinState.misty-cloudly-ok;
                     clicked => { root.essayer(4); }
                 }
-                if root.voir-chapeaux: TuileCos {
-                    x: Math.mod(root.i-chapeau + 1, 3) * (grille.case + 14px);
-                    y: floor((root.i-chapeau + 1) / 3) * (grille.haut + 14px);
+                if root.voir-chapeaux && !SkinState.misty-bunny-off: TuileCos {
+                    x: Math.mod(root.i-chapeau + root.v-cloudly, 3) * (grille.case + 14px);
+                    y: floor((root.i-chapeau + root.v-cloudly) / 3) * (grille.haut + 14px);
                     width: grille.case;
                     height: grille.haut;
                     nom: Tr.t("Cos_Oreilles");
@@ -1223,11 +1244,12 @@ export component SkinPanel inherits Rectangle {
                     a-image: true;
                     forme: 1;
                     equipe: SkinState.misty-bunny;
+                    verrou: !SkinState.misty-bunny-ok;
                     clicked => { root.essayer(5); }
                 }
-                if root.voir-chapeaux: TuileCos {
-                    x: Math.mod(root.i-chapeau + 2, 3) * (grille.case + 14px);
-                    y: floor((root.i-chapeau + 2) / 3) * (grille.haut + 14px);
+                if root.voir-chapeaux && !SkinState.misty-xmas-off: TuileCos {
+                    x: Math.mod(root.i-chapeau + root.v-cloudly + root.v-bunny, 3) * (grille.case + 14px);
+                    y: floor((root.i-chapeau + root.v-cloudly + root.v-bunny) / 3) * (grille.haut + 14px);
                     width: grille.case;
                     height: grille.haut;
                     nom: Tr.t("Cos_BonnetNoel");
@@ -1235,11 +1257,12 @@ export component SkinPanel inherits Rectangle {
                     a-image: true;
                     forme: 1;
                     equipe: SkinState.misty-xmas;
+                    verrou: !SkinState.misty-xmas-ok;
                     clicked => { root.essayer(7); }
                 }
-                if root.voir-chapeaux: TuileCos {
-                    x: Math.mod(root.i-chapeau + 3, 3) * (grille.case + 14px);
-                    y: floor((root.i-chapeau + 3) / 3) * (grille.haut + 14px);
+                if root.voir-chapeaux && !SkinState.misty-witch-off: TuileCos {
+                    x: Math.mod(root.i-chapeau + root.v-cloudly + root.v-bunny + root.v-xmas, 3) * (grille.case + 14px);
+                    y: floor((root.i-chapeau + root.v-cloudly + root.v-bunny + root.v-xmas) / 3) * (grille.haut + 14px);
                     width: grille.case;
                     height: grille.haut;
                     nom: Tr.t("Cos_ChapeauSorciere");
@@ -1247,6 +1270,7 @@ export component SkinPanel inherits Rectangle {
                     a-image: true;
                     forme: 1;
                     equipe: SkinState.misty-witch;
+                    verrou: !SkinState.misty-witch-ok;
                     clicked => { root.essayer(8); }
                 }
                 if root.voir-tags: Rectangle {

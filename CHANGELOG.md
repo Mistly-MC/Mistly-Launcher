@@ -1,8 +1,10 @@
 # Changelog
 ## 0.5.3-beta.2
 ### Launcher
-- Wardrobe → Hats: a witch hat, black and pointed with a purple band and a silver buckle, to try on your character (like on the shop; not shown in game yet)
-- Wardrobe → Hats: a Christmas hat, a red Santa hat with its white pompom, to try on your character (like on the shop; not shown in game yet)
+- Your Mistly outfit is shared with Mistly Client: what you equip in the wardrobe is worn in game at once, and what you equip in game shows here (hat, cape, mist wings and their colour; the Minime too). The Mistly site keeps it for your Microsoft account, so you find it again on another PC
+- Wardrobe: a cosmetic the Mistly team turns off is no longer offered or shown on your character; your choice comes back when it is turned on again. The bunny ears, the hats and the mist wings now show a padlock when your account does not have them
+- Wardrobe → Hats: a witch hat, black and pointed with a purple band and a silver buckle, to try on your character and wear in game with Mistly Client
+- Wardrobe → Hats: a Christmas hat, a red Santa hat with its white pompom, to try on your character and wear in game with Mistly Client
 - Wardrobe → Emotes: "Piggyback", like on the shop: you carry a second player (Alex) on your back
 - Wardrobe → Wings: "Mistly elytra" is gone, it was the Mistly cape on elytra (the elytra button under the character already shows it); players who had it equipped get the Mistly cape with elytra shown
 - Light theme: the dark veil behind a mod, resource pack or shader card now covers the whole window, top bar included, like the other popups

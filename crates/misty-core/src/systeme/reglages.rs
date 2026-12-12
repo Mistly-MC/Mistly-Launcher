@@ -226,6 +226,20 @@ pub struct Reglages {
     pub ailes_membrane: String,
     #[serde(default)]
     pub ailes_os: String,
+    /// Minime (le familier du site, assis sur une épaule) : porté, sur l'épaule droite, et le
+    /// pseudo dont il prend le skin ("" : le sien). Choisi dans la garde-robe de Mistly Client
+    #[serde(default)]
+    pub familier: bool,
+    #[serde(default)]
+    pub familier_droite: bool,
+    #[serde(default)]
+    pub familier_skin: String,
+    /// Quand le site Mistly a gardé la tenue de ce compte (millisecondes Unix ; 0 : jamais)
+    #[serde(default)]
+    pub tenue_at: u64,
+    /// Tenue choisie ici ou en jeu, pas encore gardée par le site
+    #[serde(default)]
+    pub tenue_en_attente: bool,
     /// JOUER lance la version Mistly (Fabric + Mistly Client). None : pas encore choisi (mistychoisi)
     #[serde(default)]
     pub misty_choisi: Option<bool>,
