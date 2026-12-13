@@ -1167,8 +1167,6 @@
   "MistId_Pseudo_Premium": "Nama ini milik akun Minecraft premium: pilih nama lain untuk jaringan Mistly.",
   "MistId_Pseudo_Pris": "Nama ini sudah tertaut ke Mist ID lain.",
   "MistId_Pseudo_Trop": "Mist ID-mu sudah punya 3 nama: hapus satu di id.mistly.cc.",
-  "MistId_Navigateur_Ok": "Berhasil masuk. Kamu bisa menutup tab ini dan kembali ke launcher.",
-  "MistId_Navigateur_Echec": "Masuk tidak berhasil. Kembali ke launcher untuk mencoba lagi.",
   "Amis_MistId_Bouton": "Masuk dengan Mist ID",
   "Amis_MistId_Texte": "Akun offline? Masuk dengan Mist ID-mu (Google atau Discord) untuk punya teman dan pesan."
 }
