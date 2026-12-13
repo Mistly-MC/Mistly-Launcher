@@ -1202,6 +1202,7 @@
   "MistId_Pseudo_Premium": "This username belongs to a premium Minecraft account: pick another one for the Mistly network.",
   "MistId_Pseudo_Pris": "This username is already linked to another Mist ID.",
   "MistId_Pseudo_Trop": "Your Mist ID already has 3 usernames: remove one on id.mistly.cc.",
+  "MistId_PseudoRefuse": "Username not added",
   "Amis_MistId_Bouton": "Sign in with Mist ID",
   "Amis_MistId_Texte": "Offline account? Sign in with your Mist ID (Google or Discord) to get friends and messages."
 }

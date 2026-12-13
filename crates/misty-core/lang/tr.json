@@ -1172,6 +1172,7 @@
   "MistId_Pseudo_Premium": "Bu kullanıcı adı premium bir Minecraft hesabına ait: Mistly ağı için başka bir tane seç.",
   "MistId_Pseudo_Pris": "Bu kullanıcı adı zaten başka bir Mist ID'ye bağlı.",
   "MistId_Pseudo_Trop": "Mist ID'nin zaten 3 kullanıcı adı var: id.mistly.cc'den birini kaldır.",
+  "MistId_PseudoRefuse": "Kullanıcı adı eklenmedi",
   "Amis_MistId_Bouton": "Mist ID ile giriş yap",
   "Amis_MistId_Texte": "Çevrimdışı hesap mı? Arkadaşlar ve mesajlar için Mist ID'nle (Google veya Discord) giriş yap."
 }

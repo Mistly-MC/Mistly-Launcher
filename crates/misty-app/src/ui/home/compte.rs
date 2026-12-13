@@ -20,6 +20,47 @@ pub fn comptes_hors_ligne_changes(app: &Rc<App>) {
     charger_pseudos(app);
 }
 
+/// Avant d'ajouter un compte hors ligne : avec un Mist ID, le pseudo y est lié d'abord. Un pseudo
+/// déjà lié à un autre Mist ID, celui d'un compte premium, ou un quatrième est refusé (`false`,
+/// le joueur voit pourquoi). Mistly ID injoignable : il est ajouté, et lié plus tard.
+pub async fn pseudo_accepte(app: &Rc<App>, pseudo: &str) -> bool {
+    use misty_core::auth::mistid::{self, MistIdErreur};
+    if !mistid::connecte() {
+        return true;
+    }
+    let p = pseudo.to_string();
+    match app.bg(async move { mistid::lier_pseudo(&p).await }).await {
+        Err(
+            e @ (MistIdErreur::PseudoPris
+            | MistIdErreur::PseudoPremium
+            | MistIdErreur::TropDePseudos),
+        ) => {
+            dialogs::erreur(app, &loc::t("MistId_PseudoRefuse"), &loc::t(e.cle())).await;
+            false
+        }
+        _ => true,
+    }
+}
+
+/// Recharge la liste quand la synchronisation du Mist ID l'a changée en arrière-plan.
+pub(super) fn suivre_pseudos(app: &Rc<App>) {
+    let faible = Rc::downgrade(app);
+    let vue = std::cell::Cell::new(pseudos::version());
+    let minuterie = slint::Timer::default();
+    minuterie.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(2),
+        move || {
+            let Some(a) = faible.upgrade() else { return };
+            let v = pseudos::version();
+            if v != vue.replace(v) {
+                charger_pseudos(&a);
+            }
+        },
+    );
+    std::mem::forget(minuterie);
+}
+
 pub(super) fn charger_pseudos(app: &Rc<App>) {
     let liste = pseudos::lire();
     let dernier = reglages::lire().pseudo;

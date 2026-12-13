@@ -1172,6 +1172,7 @@
   "MistId_Pseudo_Premium": "Цей нік належить преміум-акаунту Minecraft: виберіть інший для мережі Mistly.",
   "MistId_Pseudo_Pris": "Цей нік уже прив'язаний до іншого Mist ID.",
   "MistId_Pseudo_Trop": "У вашого Mist ID уже 3 ніки: видаліть один на id.mistly.cc.",
+  "MistId_PseudoRefuse": "Нік не додано",
   "Amis_MistId_Bouton": "Увійти через Mist ID",
   "Amis_MistId_Texte": "Офлайн-акаунт? Увійдіть через Mist ID (Google або Discord), щоб мати друзів і повідомлення."
 }
