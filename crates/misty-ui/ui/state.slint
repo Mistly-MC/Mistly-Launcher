@@ -715,6 +715,15 @@ export global SettingsState {
     in property <bool> network-off;
     callback network-disconnect();
     callback network-copy();
+    /// Mist ID (id.mistly.cc) : état en une phrase, connecté ou non, connexion en cours dans le
+    /// navigateur
+    in property <string> mistid-status;
+    in property <bool> mistid-connected;
+    in property <bool> mistid-busy;
+    callback mistid-connect();
+    callback mistid-cancel();
+    callback mistid-disconnect();
+    callback mistid-manage();
 
     callback add-pseudo();
     callback remove-pseudo(string);
@@ -926,6 +935,9 @@ export global FriendsState {
     /// compte chez Mojang). Sinon la page propose de se connecter.
     in property <bool> premium: true;
     callback sign-in();
+    /// Se connecter avec Mist ID (compte hors ligne), et la connexion en cours dans le navigateur
+    callback mistid-sign-in();
+    in property <bool> mistid-busy;
     /// En ligne d'abord, puis par nom
     in property <[FriendCard]> list;
     /// Demandes d'ami en attente (reçues d'abord)

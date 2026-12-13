@@ -160,9 +160,10 @@ pub fn session_changee(app: &Rc<App>) {
 pub(super) fn maj_compte(app: &Rc<App>) {
     let session = account::session();
     h(app).set_premium(session.is_some());
+    // les amis : compte Microsoft, ou compte hors ligne avec un Mist ID
     app.ui
         .global::<crate::FriendsState>()
-        .set_premium(session.is_some());
+        .set_premium(session.is_some() || misty_core::auth::mistid::connecte());
     let courant = session.as_ref().map(|s| s.uuid.clone()).unwrap_or_default();
     h(app).set_premium_name(session.map(|s| s.pseudo).unwrap_or_default().into());
     let comptes = account::comptes();

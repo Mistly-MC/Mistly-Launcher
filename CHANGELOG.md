@@ -1,4 +1,11 @@
 # Changelog
+## 0.5.3-beta.3
+### Launcher
+- Mist ID: your Mistly account, with Google or Discord (Settings → Account → Mist ID, or the Friends page). Sign-in happens in your browser: the launcher never sees your Google or Discord password
+- Offline accounts get the Mistly network with a Mist ID: friends, messages and online status. The offline username is linked to your Mist ID (3 at most, never the username of a premium Minecraft account), so a ban follows the Mist ID instead of a username anyone can change
+### Mistly Client (in game)
+- Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
+
 ## 0.5.3-beta.2
 ### Launcher
 - Fixed: for about ten minutes after each Mistly Client release, "Check for updates" failed and the mod could not be downloaded, while the new release did not have its files yet. The previous release now keeps serving until then

@@ -20,11 +20,13 @@
 //!   (le jeton Minecraft ne part que chez Mojang, jamais chez Mistly), puis `POST /login` avec
 //!   le pseudo et l'identifiant de serveur. Une preuve à la fois, et une attente qui double à
 //!   chaque échec (Mojang répond 429 si un compte rejoint trop souvent).
-//! - Comptes hors ligne : pas de réseau Mistly.
+//! - Comptes hors ligne : réseau Mistly seulement avec un Mist ID (`auth::mistid`). Le pseudo est
+//!   lié au Mist ID (Mistly ID refuse le pseudo d'un compte premium), puis
+//!   `POST /login/mistid` avec le jeton d'accès Mist ID donne le jeton Mistly de l'UUID hors ligne.
 //! - Signe de vie du launcher (`POST /presence { "page": … }`) chaque minute et à chaque
 //!   changement de page : les amis voient « Dans le launcher · Serveurs ».
 
-use crate::auth::account;
+use crate::auth::{account, mistid};
 use crate::systeme::{contexte::Contexte, http, paths, reglages};
 use std::collections::VecDeque;
 use std::sync::Mutex;
@@ -131,7 +133,7 @@ fn noter(ligne: impl Into<String>) {
 /// Ce que voit le joueur dans Paramètres → À propos → Réseau Mistly.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Connexion {
-    /// compte hors ligne ou aucun compte : pas de réseau Mistly
+    /// aucun compte, ou compte hors ligne sans Mist ID : pas de réseau Mistly
     SansCompteMicrosoft,
     /// accueil pas encore terminé
     AccueilEnCours,
@@ -201,7 +203,7 @@ pub fn statut() -> Statut {
     };
     Statut {
         connexion,
-        pseudo: session.map(|s| s.pseudo),
+        pseudo: session.map(|s| s.pseudo).or_else(pseudo_hors_ligne),
         jeton,
         telemetrie: r.telemetrie == Some(true),
         journal: j
@@ -246,6 +248,20 @@ pub async fn deconnecter() {
     }
 }
 
+/// Le compte du réseau a changé (Mist ID connecté ou déconnecté) : un jeton d'un autre compte
+/// est oublié (Mistly Client ne le reprendra pas), et la synchronisation repart.
+pub fn compte_change() {
+    if lire_fichier().is_some_and(|(u, _)| Some(u) != compte()) {
+        let _ = std::fs::remove_file(fichier());
+    }
+    {
+        let mut a = ATTENTE.lock().unwrap();
+        a.prochaine = None;
+        a.delai = ATTENTE_MIN;
+    }
+    REVEIL.notify_one();
+}
+
 /// Le joueur s'est déconnecté du réseau Mistly (Paramètres).
 pub fn deconnecte() -> bool {
     reglages::lire().reseau_deconnecte
@@ -264,9 +280,26 @@ fn lire_fichier() -> Option<(String, String)> {
     Some((uuid, jeton.to_string()))
 }
 
-/// UUID (avec tirets) du compte Microsoft actif, seul compte qui a droit au réseau Mistly.
+/// UUID (avec tirets) du compte qui a droit au réseau Mistly : le compte Microsoft actif, sinon
+/// le pseudo hors ligne choisi quand un Mist ID est connecté.
 pub fn compte() -> Option<String> {
-    super::amis::tirets(&account::session()?.uuid)
+    match account::session() {
+        Some(s) => super::amis::tirets(&s.uuid),
+        None => {
+            let pseudo = pseudo_hors_ligne()?;
+            super::amis::tirets(&account::uuid_hors_ligne(&pseudo))
+        }
+    }
+}
+
+/// Le pseudo hors ligne choisi, s'il peut avoir le réseau Mistly (Mist ID connecté, pseudo valide).
+fn pseudo_hors_ligne() -> Option<String> {
+    if !mistid::connecte() {
+        return None;
+    }
+    let p = reglages::lire().pseudo;
+    ((3..=16).contains(&p.len()) && p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'))
+        .then_some(p)
 }
 
 struct Attente {
@@ -316,7 +349,11 @@ pub async fn jeton() -> Option<String> {
             a.prochaine = None;
             a.delai = ATTENTE_MIN;
             drop(a);
-            noter("connected (account proven with Mojang)");
+            noter(if account::session().is_some() {
+                "connected (account proven with Mojang)"
+            } else {
+                "connected (offline account proven with the Mist ID)"
+            });
             JOURNAL.lock().unwrap().preuve = Some((SystemTime::now(), Ok(())));
             Some(jeton)
         }
@@ -342,6 +379,9 @@ pub fn jeton_refuse(jeton: &str) {
 }
 
 async fn prouver() -> anyhow::Result<String> {
+    if account::session().is_none() {
+        return prouver_mistid().await;
+    }
     let session = account::session_pour_jouer()
         .await
         .ok_or_else(|| anyhow::anyhow!("pas de compte Microsoft"))?;
@@ -376,6 +416,47 @@ async fn prouver() -> anyhow::Result<String> {
         .ok_or_else(|| anyhow::anyhow!("Mistly : pas de jeton"))?
         .to_string();
     let uuid = super::amis::tirets(&session.uuid).unwrap_or(session.uuid);
+    let contenu = serde_json::json!({
+        "uuid": uuid,
+        "token": jeton,
+        "early": v["early"].as_bool().unwrap_or(false),
+    });
+    std::fs::write(fichier(), contenu.to_string())?;
+    Ok(jeton)
+}
+
+/// Compte hors ligne : le pseudo est lié au Mist ID, puis le jeton d'accès Mist ID est échangé
+/// contre un jeton Mistly pour l'UUID hors ligne.
+async fn prouver_mistid() -> anyhow::Result<String> {
+    let pseudo = pseudo_hors_ligne().ok_or_else(|| anyhow::anyhow!("pas de Mist ID"))?;
+    noter("linking the offline account to the Mist ID");
+    mistid::lier_pseudo(&pseudo)
+        .await
+        .map_err(|e| anyhow::anyhow!(crate::systeme::loc::t(e.cle())))?;
+    let acces = mistid::jeton_acces().await?;
+    let r = http::client()
+        .post(format!("{API}/login/mistid"))
+        .bearer_auth(&acces)
+        .timeout(Duration::from_secs(10))
+        .json(&serde_json::json!({ "name": pseudo }))
+        .send()
+        .await?;
+    if r.status() == reqwest::StatusCode::UNAUTHORIZED {
+        // le pseudo a pu être retiré sur id.mistly.cc : la liste est relue, il sera relié au
+        // prochain essai
+        let _ = mistid::actualiser().await;
+    }
+    if !r.status().is_success() {
+        anyhow::bail!("Mistly : {}", r.status());
+    }
+    let v: serde_json::Value = r.json().await?;
+    let jeton = v["token"]
+        .as_str()
+        .filter(|t| !t.is_empty())
+        .ok_or_else(|| anyhow::anyhow!("Mistly : pas de jeton"))?
+        .to_string();
+    let uuid = super::amis::tirets(&account::uuid_hors_ligne(&pseudo))
+        .ok_or_else(|| anyhow::anyhow!("uuid"))?;
     let contenu = serde_json::json!({
         "uuid": uuid,
         "token": jeton,
@@ -457,7 +538,7 @@ pub fn synchro_immediate() -> bool {
     reglages::lire().telemetrie == Some(true)
 }
 
-/// Lance les signes de vie du launcher (comptes Microsoft seulement : ils ne servent qu'aux amis).
+/// Lance les signes de vie du launcher (compte Microsoft, ou compte hors ligne avec un Mist ID).
 pub fn demarrer(contexte: &Contexte) {
     let Some(rt) = &contexte.runtime else {
         return;
@@ -472,7 +553,7 @@ pub fn demarrer(contexte: &Contexte) {
         let mut raison_notee = "";
         loop {
             let raison = if compte().is_none() {
-                "waiting for a Microsoft account (offline accounts have no Mistly network)"
+                "waiting for a Microsoft account, or a Mist ID for an offline account"
             } else if deconnecte() {
                 "disconnected by the player: nothing sent until Reconnect"
             } else if !reglages::lire().accueil_termine() {

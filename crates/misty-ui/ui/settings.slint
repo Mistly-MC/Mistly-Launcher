@@ -1488,6 +1488,36 @@ export component SettingsModal inherits Rectangle {
                                 }
                             }
                         }
+                        // Mist ID : le compte Mistly (Google ou Discord), qui donne aussi le réseau
+                        // Mistly aux comptes hors ligne
+                        Groupe {
+                            Ligne {
+                                trait: false;
+                                titre: Tr.t("MistId_Titre");
+                                texte: SettingsState.mistid-status;
+                                if SettingsState.mistid-connected: MButton {
+                                    horizontal-stretch: 0;
+                                    text: Tr.t("MistId_Gerer");
+                                    clicked => { SettingsState.mistid-manage(); }
+                                }
+                                if SettingsState.mistid-connected: MButton {
+                                    horizontal-stretch: 0;
+                                    text: Tr.t("MistId_Deconnecter");
+                                    clicked => { SettingsState.mistid-disconnect(); }
+                                }
+                                if !SettingsState.mistid-connected && SettingsState.mistid-busy: MButton {
+                                    horizontal-stretch: 0;
+                                    text: Tr.t("MistId_Annuler");
+                                    clicked => { SettingsState.mistid-cancel(); }
+                                }
+                                if !SettingsState.mistid-connected && !SettingsState.mistid-busy: MButton {
+                                    horizontal-stretch: 0;
+                                    kind: 1;
+                                    text: Tr.t("MistId_Connecter");
+                                    clicked => { SettingsState.mistid-connect(); }
+                                }
+                            }
+                        }
                         Groupe {
                             LigneInterrupteur {
                                 trait: false;
