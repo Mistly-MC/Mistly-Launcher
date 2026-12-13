@@ -57,6 +57,9 @@ pub struct Profil {
     pub nom: String,
     #[serde(default)]
     pub pseudos: Vec<String>,
+    /// UUID (avec tirets) des comptes Minecraft premium liés, prouvés chez Mojang
+    #[serde(default)]
+    pub premium: Vec<String>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -385,6 +388,14 @@ async fn moi(acces: &str) -> Result<Profil, MistIdErreur> {
                     .collect()
             })
             .unwrap_or_default(),
+        premium: v["premium"]
+            .as_array()
+            .map(|l| {
+                l.iter()
+                    .filter_map(|m| m["uuid"].as_str().map(str::to_ascii_lowercase))
+                    .collect()
+            })
+            .unwrap_or_default(),
     })
 }
 
@@ -460,6 +471,72 @@ pub async fn lier_pseudo(pseudo: &str) -> Result<(), MistIdErreur> {
         ecrire_profil(&p);
     }
     Ok(())
+}
+
+/// Lie le compte Microsoft actif au Mist ID, s'il ne l'est pas déjà : Mistly ID donne un défi, le
+/// launcher le « rejoint » chez Mojang comme un serveur (le jeton Minecraft ne part que chez
+/// Mojang), puis Mistly ID demande à Mojang si c'est fait. `Ok(false)` : rien à faire.
+pub async fn lier_premium() -> Result<bool, MistIdErreur> {
+    if !connecte() {
+        return Err(MistIdErreur::NonConnecte);
+    }
+    let Some(compte) = crate::auth::account::session() else {
+        return Ok(false);
+    };
+    let uuid = crate::social::amis::tirets(&compte.uuid)
+        .unwrap_or_else(|| compte.uuid.clone())
+        .to_ascii_lowercase();
+    if profil().is_some_and(|p| p.premium.contains(&uuid)) {
+        return Ok(false);
+    }
+    let Some(session) = crate::auth::account::session_pour_jouer().await else {
+        return Ok(false);
+    };
+    let acces = jeton_acces().await?;
+    let r = http::client()
+        .post(format!("{}/api/minecraft/premium/challenge", url()))
+        .bearer_auth(&acces)
+        .timeout(Duration::from_secs(10))
+        .send()
+        .await?;
+    if !r.status().is_success() {
+        return Err(MistIdErreur::Http(r.status().to_string()));
+    }
+    let v: serde_json::Value = r.json().await.map_err(|_| MistIdErreur::Reponse)?;
+    let defi = v["serverId"]
+        .as_str()
+        .filter(|d| d.len() == 40 && d.bytes().all(|b| b.is_ascii_hexdigit()))
+        .ok_or(MistIdErreur::Reponse)?
+        .to_string();
+    crate::social::reseau::rejoindre_mojang(&session, &defi)
+        .await
+        .map_err(|e| MistIdErreur::Http(e.to_string()))?;
+    let r = http::client()
+        .post(format!("{}/api/minecraft/premium", url()))
+        .bearer_auth(&acces)
+        .json(&serde_json::json!({ "name": session.pseudo, "serverId": defi }))
+        .timeout(Duration::from_secs(20))
+        .send()
+        .await?;
+    let statut = r.status();
+    let v: serde_json::Value = r.json().await.unwrap_or_default();
+    if !statut.is_success() {
+        return Err(match v["error"].as_str() {
+            Some("taken") => MistIdErreur::PseudoPris,
+            Some("too_many") => MistIdErreur::TropDePseudos,
+            _ => MistIdErreur::Http(statut.to_string()),
+        });
+    }
+    if let Some(j) = v["access_token"].as_str() {
+        let duree = Duration::from_secs(v["expires_in"].as_u64().unwrap_or(900).clamp(60, 3600));
+        *ACCES.lock().unwrap() = Some((j.to_string(), Instant::now() + duree));
+    }
+    if let Some(mut p) = profil() {
+        p.premium.push(uuid);
+        ecrire_profil(&p);
+    }
+    crate::systeme::journal::info("Mist ID: premium account linked");
+    Ok(true)
 }
 
 /// Recharge le nom et les pseudos depuis Mistly ID (ils ont pu changer sur id.mistly.cc).

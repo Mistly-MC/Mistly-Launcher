@@ -703,6 +703,14 @@ pub fn connecter_mistid(app: &Rc<App>) {
         let r = a
             .bg(async {
                 let r = mistid::connecter().await;
+                if r.is_ok() {
+                    // le compte Microsoft actif est lié et vérifié (Mojang) au Mist ID
+                    if let Err(e) = mistid::lier_premium().await {
+                        misty_core::systeme::journal::info(&format!(
+                            "Mist ID: premium link failed ({e})"
+                        ));
+                    }
+                }
                 reseau::compte_change();
                 r
             })
