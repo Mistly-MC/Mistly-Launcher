@@ -38,7 +38,16 @@ const ATTENTE_MAJ: Duration = Duration::from_secs(20);
 /// autre lancement le demande. false : un autre Mistly tourne déjà et vient d'être réveillé ; il
 /// faut quitter.
 pub fn premiere(montrer: impl Fn() + Send + Sync + 'static) -> bool {
-    let montrer: Montrer = Arc::new(montrer);
+    // réveillé par `mistly://sync` (id.mistly.cc) : la synchronisation part aussitôt
+    let montrer: Montrer = Arc::new(move || {
+        if std::fs::remove_file(marque_synchro()).is_ok() {
+            crate::auth::synchro::reveiller();
+        }
+        montrer();
+    });
+    if demande_synchro() {
+        crate::auth::synchro::reveiller();
+    }
     let apres_maj = std::env::args().any(|a| a == ARG_APRES_MAJ);
     let debut = Instant::now();
     loop {
@@ -48,11 +57,27 @@ pub fn premiere(montrer: impl Fn() + Send + Sync + 'static) -> bool {
                 std::thread::sleep(Duration::from_millis(250));
             }
             Prise::Occupee => {
+                if demande_synchro() {
+                    let _ = std::fs::write(marque_synchro(), b"");
+                }
                 reveiller();
                 return false;
             }
         }
     }
+}
+
+/// Lancé par le lien `mistly://sync` (bouton « Synchroniser » d'id.mistly.cc). Le reste du lien
+/// n'est jamais lu.
+fn demande_synchro() -> bool {
+    std::env::args()
+        .skip(1)
+        .any(|a| a.to_ascii_lowercase().starts_with("mistly://sync"))
+}
+
+/// Laissée par un second lancement `mistly://sync` pour le Mistly qui tourne déjà.
+fn marque_synchro() -> std::path::PathBuf {
+    super::paths::data_dir().join("mistid-sync-now")
 }
 
 enum Prise {
