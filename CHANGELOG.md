@@ -7,6 +7,9 @@
 - After you allow the launcher in your browser, it opens your Mist ID profile instead of a blank page
 - Launcher sync with your Mist ID (turn it on at id.mistly.cc): your settings and profiles are kept in your Mist ID, so a new PC or a reinstall gets them back when you sign in. Language, theme and anonymous statistics can be changed from id.mistly.cc. Settings tied to this PC (memory, graphics) stay on it, and profiles come back without their mods or worlds
 - A launcher already signed in to a Mist ID links its Microsoft account at startup, no need to sign in again
+- First launch: you now sign in to your Mist ID first, then pick your Microsoft account or an offline username; both are linked to your Mist ID (the Microsoft account is checked with Mojang)
+- The launcher shows its version on your Mist ID page (Connected services)
+- "Open Mistly Launcher" on id.mistly.cc opens the launcher, or brings its window to the front (mistly:// link)
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 

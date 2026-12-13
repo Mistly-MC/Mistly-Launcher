@@ -871,6 +871,8 @@
   "Param_Independant": "Mistly는 Mojang 또는 Microsoft와 관련 없는 독립 런처입니다.",
   "Param_Fenetre_Auto": "자동",
   "Connexion_Slogan": "안개처럼 가벼운 Minecraft 런처.",
+  "Connexion_MistId": "Mist ID로 계속하기",
+  "Connexion_MistId_Ensuite": "그다음: Microsoft 계정 또는 오프라인 닉네임.",
   "Connexion_MotDePasse": "비밀번호는 Microsoft에서 입력하며, Mistly에는 절대 입력하지 않습니다.",
   "Bienvenue_EtapeConnexion": "로그인",
   "Loader_Vanilla": "모드 없음",

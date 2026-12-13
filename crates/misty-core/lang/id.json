@@ -871,6 +871,8 @@
   "Param_Independant": "Mistly adalah launcher independen, tidak berafiliasi dengan Mojang atau Microsoft.",
   "Param_Fenetre_Auto": "Otomatis",
   "Connexion_Slogan": "Launcher Minecraft yang ringan seperti kabut.",
+  "Connexion_MistId": "Lanjutkan dengan Mist ID",
+  "Connexion_MistId_Ensuite": "Lalu: akun Microsoft-mu, atau nama offline.",
   "Connexion_MotDePasse": "Kata sandi Anda diketik di Microsoft, tidak pernah di Mistly.",
   "Bienvenue_EtapeConnexion": "Masuk",
   "Loader_Vanilla": "Tanpa mod",

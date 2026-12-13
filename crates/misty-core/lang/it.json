@@ -901,6 +901,8 @@
   "Param_Independant": "Mistly è un launcher indipendente, non affiliato a Mojang o Microsoft.",
   "Param_Fenetre_Auto": "Auto",
   "Connexion_Slogan": "Il launcher di Minecraft, leggero come la nebbia.",
+  "Connexion_MistId": "Continua con Mist ID",
+  "Connexion_MistId_Ensuite": "Poi: il tuo account Microsoft o un nome offline.",
   "Connexion_MotDePasse": "Inserisci la password su Microsoft, mai in Mistly.",
   "Bienvenue_EtapeConnexion": "Accesso",
   "Loader_Vanilla": "Senza mod",

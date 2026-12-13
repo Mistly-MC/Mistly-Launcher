@@ -871,6 +871,8 @@
   "Param_Independant": "Mistly は Mojang や Microsoft とは無関係の独立したランチャーです。",
   "Param_Fenetre_Auto": "自動",
   "Connexion_Slogan": "霧のように軽い Minecraft ランチャー。",
+  "Connexion_MistId": "Mist ID で続ける",
+  "Connexion_MistId_Ensuite": "次に：Microsoft アカウント、またはオフラインのユーザー名。",
   "Connexion_MotDePasse": "パスワードは Microsoft で入力し、Mistly には入力しません。",
   "Bienvenue_EtapeConnexion": "サインイン",
   "Loader_Vanilla": "MODなし",
