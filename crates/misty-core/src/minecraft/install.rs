@@ -125,12 +125,15 @@ fn json_a_jour(chemin: &Path, sha1_attendu: &str) -> bool {
 
 /// Installe tout ce qu'il faut pour lancer `id` (déjà présent : vérification rapide).
 /// Étapes de `installer`, dans l'ordre de l'écran « Launching » : Java, version du jeu (jar),
-/// bibliothèques, sons et textures, lancement.
+/// bibliothèques, sons et textures, puis (menés par le launcher) Mistly Client, le pack
+/// d'optimisation et le lancement.
 pub const ETAPE_JAVA: u8 = 1;
 pub const ETAPE_VERSION: u8 = 2;
 pub const ETAPE_BIBLIOTHEQUES: u8 = 3;
 pub const ETAPE_ASSETS: u8 = 4;
-pub const ETAPE_LANCEMENT: u8 = 5;
+pub const ETAPE_CLIENT: u8 = 5;
+pub const ETAPE_OPTIMISATION: u8 = 6;
+pub const ETAPE_LANCEMENT: u8 = 7;
 static ETAPE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
 /// L'étape en cours de la dernière installation (voir `ETAPE_JAVA`…), 0 avant la première.
@@ -141,6 +144,12 @@ pub fn etape() -> u8 {
 /// Une installation commence : le loader et le JSON de la version comptent dans « version du jeu ».
 pub fn commencer() {
     ETAPE.store(ETAPE_VERSION, Ordering::Relaxed);
+}
+
+/// Le launcher passe à une étape d'après l'installation (`ETAPE_CLIENT`…) : un téléchargement
+/// suivi ensuite (Java pour Mistly Client) ne fait pas revenir l'écran en arrière.
+pub fn passer_a(etape: u8) {
+    ETAPE.store(etape, Ordering::Relaxed);
 }
 
 pub async fn installer(
@@ -233,7 +242,8 @@ pub async fn installer(
     ETAPE.store(ETAPE_ASSETS, Ordering::Relaxed);
     let (assets_index, game_assets, map_to_resources) =
         installer_assets(dirs, &json, &progression).await?;
-    ETAPE.store(ETAPE_LANCEMENT, Ordering::Relaxed);
+    // la suite (Mistly Client, pack d'optimisation, lancement) est menée par le launcher
+    ETAPE.store(ETAPE_CLIENT, Ordering::Relaxed);
 
     // Jar à mettre dans le classpath : versions/<id>/<id>.jar (copie du jar vanilla pour les loaders,
     // Forge 1.17+ s'attend à ce nom), ou celui indiqué par "jar" (anciens Forge)

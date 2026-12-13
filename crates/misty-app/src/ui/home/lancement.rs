@@ -76,6 +76,15 @@ pub(super) async fn jouer(app: &Rc<App>) {
     install::commencer();
     h(app).set_install_step(install::ETAPE_VERSION as i32);
     h(app).set_files_text("".into());
+    // les étapes de Mistly Client et du pack d'optimisation, si la partie les pose
+    let poses = mods_poses(instance.as_ref(), &version, &mode, misty);
+    {
+        let s = h(app);
+        s.set_step_client(poses.client);
+        s.set_step_optimisation(poses.pack);
+        s.set_step_client_value("".into());
+        s.set_step_optimisation_value("".into());
+    }
     let resultat = an
         .tache(app, async move {
             let dirs = McDirs::misty();
@@ -88,8 +97,19 @@ pub(super) async fn jouer(app: &Rc<App>) {
 
     match resultat {
         Ok(installee) => {
+            // l'écran « Launching » reste affiché pendant que le launcher pose les mods
+            h(app).set_preparing_mods(poses.client || poses.pack);
             afficher_progression(app, 100.0, &loc::t("Home_Lancement"));
-            h(app).set_install_step(install::ETAPE_LANCEMENT as i32);
+            passer_a(
+                app,
+                if poses.client {
+                    install::ETAPE_CLIENT
+                } else if poses.pack {
+                    install::ETAPE_OPTIMISATION
+                } else {
+                    install::ETAPE_LANCEMENT
+                },
+            );
             lancer_jeu(app, &version, &mode, installee, instance, joueur, misty).await;
         }
         Err(e) if est_annule(&e) => {
@@ -115,6 +135,37 @@ pub(super) async fn jouer(app: &Rc<App>) {
     s.set_selectors_enabled(true);
     s.set_modes_enabled(app.home.borrow().modes_charges);
     s.set_percent_text("".into());
+}
+
+/// Ce qu'une partie pose en plus du jeu.
+struct ModsPoses {
+    /// Mistly Client voulu sur ce profil (posé s'il le supporte, retiré sinon)
+    voulu: bool,
+    /// Mistly Client posé : voulu, et il existe pour cette version et ce loader
+    client: bool,
+    /// le pack d'optimisation posé avec lui (réglage activé)
+    pack: bool,
+}
+
+fn mods_poses(instance: Option<&Instance>, version: &str, mode: &str, misty: bool) -> ModsPoses {
+    // toujours posé quand on lance la version Mistly
+    let voulu = misty
+        || instance
+            .map(client::voulu)
+            .unwrap_or_else(|| client::voulu_de_base(version, mode));
+    let client = voulu && client::compatible(version, mode);
+    let pack = client && reglages::lire().pack_optimisation && optimisation::existe(mode);
+    ModsPoses {
+        voulu,
+        client,
+        pack,
+    }
+}
+
+/// L'écran « Launching » passe à l'étape `etape` (voir `install::ETAPE_CLIENT`…).
+fn passer_a(app: &App, etape: u8) {
+    install::passer_a(etape);
+    h(app).set_install_step(etape as i32);
 }
 
 /// Le compte choisi maintenant : la session Microsoft, sinon le pseudo hors ligne.
@@ -173,17 +224,17 @@ pub(super) async fn lancer_jeu(
     };
     // Misty Client : posé dans les mods du profil s'il le supporte, retiré sinon (toujours posé
     // quand on lance la version Misty)
-    let voulu = misty
-        || instance
-            .as_ref()
-            .map(client::voulu)
-            .unwrap_or_else(|| client::voulu_de_base(version, mode));
-    // le jar de cette version, téléchargé depuis GitHub la première fois
+    let poses = mods_poses(instance.as_ref(), version, mode, misty);
+    let voulu = poses.voulu;
+    if poses.client {
+        passer_a(app, install::ETAPE_CLIENT);
+    }
+    // le jar de cette version, téléchargé depuis le site la première fois
     // une nouvelle release du mod a pu sortir depuis le démarrage du launcher
     if voulu && app.bg(client::actualiser_si_ancien()).await {
         maj_misty_client(app);
     }
-    let jar = if voulu && client::compatible(version, mode) {
+    let jar = if poses.client {
         statut(app, &loc::t("Home_TelechargementClient"));
         let v = version.to_string();
         match app
@@ -210,6 +261,14 @@ pub(super) async fn lancer_jeu(
         jar.as_deref(),
         loader_version.as_deref(),
     );
+    if poses.client {
+        let fait = if jar.is_some() {
+            Some(client::version()).filter(|v| !v.is_empty())
+        } else {
+            None
+        };
+        h(app).set_step_client_value(fait.unwrap_or_else(|| "—".into()).into());
+    }
     // NeoForge : Sinytra Connector et ses dépendances, qui font tourner le jar Fabric du mod
     let connecteur = voulu && client::via_connecteur(version, mode);
     let dependances = if connecteur {
@@ -232,10 +291,13 @@ pub(super) async fn lancer_jeu(
     };
     connecteur::preparer(&options.dossier_jeu, connecteur, dependances.as_deref());
     // le pack d'optimisation (Sodium, Iris…), avec Mistly Client, si le réglage est activé
-    let optimise = voulu
-        && reglages::lire().pack_optimisation
-        && client::compatible(version, mode)
-        && optimisation::existe(mode);
+    // seulement si Mistly Client est vraiment en place : désactivé (Fabric Loader du profil trop
+    // ancien), Sodium et les autres le seraient aussi, et Fabric refuserait de lancer le jeu
+    let optimise =
+        poses.pack && !client::jars_presents(&options.dossier_jeu.join("mods")).is_empty();
+    if poses.pack {
+        passer_a(app, install::ETAPE_OPTIMISATION);
+    }
     let pack = if optimise {
         statut(app, &loc::t("Home_TelechargementOptimisation"));
         let (v, m) = (version.to_string(), mode.to_string());
@@ -246,7 +308,7 @@ pub(super) async fn lancer_jeu(
             Ok(jars) => Some(jars),
             Err(e) => {
                 journal::info(&format!(
-                    "Pack d'optimisation non téléchargé ({e:#}) : la partie démarre sans le mettre à jour"
+                    "Pack d'optimisation non téléchargé ({e:#}) : la partie démarre sans lui"
                 ));
                 None
             }
@@ -254,7 +316,13 @@ pub(super) async fn lancer_jeu(
     } else {
         None
     };
-    optimisation::preparer(&options.dossier_jeu, optimise, pack.as_deref());
+    let poses_pack = optimisation::preparer(&options.dossier_jeu, optimise, pack.as_deref());
+    if poses.pack {
+        h(app).set_step_optimisation_value(
+            loc::tf("Lancement_Mods", &[&poses_pack.to_string()]).into(),
+        );
+    }
+    passer_a(app, install::ETAPE_LANCEMENT);
     // le mod peut demander un Java plus récent que celui de Mojang (1.16.5 : Java 17)
     if let Some(majeure) = client::java_requis(version, mode).filter(|_| voulu) {
         let progression = progression_fichiers(app);
@@ -277,6 +345,7 @@ pub(super) async fn lancer_jeu(
         }
     }
     client::ecrire_lien();
+    h(app).set_preparing_mods(false);
     // serveurs et barres d'objets : les mêmes dans toutes les versions et tous les profils
     misty_core::contenu::partage::avant_partie(&options.dossier_jeu);
     let dossier_partie = options.dossier_jeu.clone();

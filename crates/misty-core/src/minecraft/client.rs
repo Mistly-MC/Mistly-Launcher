@@ -411,8 +411,8 @@ fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue>
         .flatten()
         .filter_map(|(nom, f)| {
             let url = f["url"].as_str()?;
-            // seulement le site ou GitHub
-            (url.starts_with(SITE) || url.starts_with("https://github.com/"))
+            // seulement le site ou GitHub (« https://mistly.cc.autre.com » n'est pas le site)
+            (url.starts_with(&format!("{SITE}/")) || url.starts_with("https://github.com/"))
                 .then(|| (nom.clone(), url.to_string()))
         })
         .collect();
@@ -430,10 +430,7 @@ async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
         "https://api.github.com/repos/{DEPOT}/releases?per_page=20"
     ))
     .await?;
-    let release = liste
-        .iter()
-        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
-        .find(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
+    let release = derniere_release_complete(&liste, pre)
         .ok_or_else(|| anyhow::anyhow!("{DEPOT} : aucune release publiée"))?;
     let tag = release["tag_name"].as_str().unwrap_or_default().to_string();
     let urls: std::collections::HashMap<String, String> = release["assets"]
@@ -452,6 +449,23 @@ async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
         .ok_or_else(|| anyhow::anyhow!("{DEPOT} {tag} : pas de {MANIFESTE}"))?;
     let doc: serde_json::Value = http::get_json(manifeste).await?;
     Ok(ReleaseLue { tag, doc, urls })
+}
+
+/// La plus récente des releases publiées qui a déjà sa liste de jars : une release vient d'être
+/// publiée et son workflow n'a pas fini d'y joindre les jars (une dizaine de minutes), la
+/// précédente sert encore.
+fn derniere_release_complete(liste: &[serde_json::Value], pre: bool) -> Option<&serde_json::Value> {
+    liste
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .filter(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
+        .find(|r| {
+            r["assets"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|a| a["name"].as_str() == Some(MANIFESTE))
+        })
 }
 
 /// La dernière release du mod lue sur GitHub pendant cette session (None : pas encore lue, ou
@@ -569,8 +583,27 @@ pub async fn telecharger(version_mc: &str) -> anyhow::Result<PathBuf> {
         "Téléchargement de Mistly Client : {}",
         jar.fichier
     ));
-    download::fichier(&jar.url, &chemin, jar.sha1.as_deref()).await?;
+    if let Err(e) = download::fichier(&jar.url, &chemin, jar.sha1.as_deref()).await {
+        // le site ne répond plus : le même jar chez GitHub (même SHA-1)
+        let secours = url_github(&index().release, &jar.fichier);
+        if jar.url == secours {
+            return Err(e);
+        }
+        journal::info(&format!(
+            "Mistly Client : {} non téléchargé sur le site ({e:#}), essai sur GitHub",
+            jar.fichier
+        ));
+        download::fichier(&secours, &chemin, jar.sha1.as_deref()).await?;
+    }
     Ok(chemin)
+}
+
+/// Un fichier d'une release du mod chez GitHub (`+` est écrit %2B dans ces liens).
+fn url_github(tag: &str, fichier: &str) -> String {
+    format!(
+        "https://github.com/{DEPOT}/releases/download/{tag}/{}",
+        fichier.replace('+', "%2B")
+    )
 }
 
 /// Le jar de cette version s'il est déjà sur le disque.
@@ -1221,7 +1254,8 @@ mod tests {
                 "a.jar": { "url": "https://mistly.cc/download/client/a.jar", "size": 3 },
                 "b.jar": { "url": "https://github.com/Mistly-MC/Mistly-Client/releases/download/1.0.41/b.jar" },
                 // une URL ailleurs n'est jamais suivie
-                "c.jar": { "url": "https://exemple.com/c.jar" }
+                "c.jar": { "url": "https://exemple.com/c.jar" },
+                "d.jar": { "url": "https://mistly.cc.exemple.com/d.jar" }
             }
         });
         let r = release_du_site_depuis(&doc).unwrap();
@@ -1230,8 +1264,37 @@ mod tests {
         assert_eq!(r.urls.len(), 2);
         assert!(r.urls["a.jar"].starts_with(SITE));
         assert!(!r.urls.contains_key("c.jar"));
+        assert!(!r.urls.contains_key("d.jar"));
         // le site sans release (503) : on passe à GitHub
         assert!(release_du_site_depuis(&serde_json::json!({ "error": "unavailable" })).is_err());
+    }
+
+    #[test]
+    fn jar_de_secours_chez_github() {
+        assert_eq!(
+            url_github("1.0.42", "misty-client-1.0.42+mc1.12.2.jar"),
+            "https://github.com/Mistly-MC/Mistly-Client/releases/download/1.0.42/misty-client-1.0.42%2Bmc1.12.2.jar"
+        );
+    }
+
+    #[test]
+    fn release_sans_ses_jars_sautee() {
+        let liste = vec![
+            // publiée à l'instant : son workflow n'a pas encore joint les jars
+            serde_json::json!({ "tag_name": "1.0.43", "assets": [] }),
+            serde_json::json!({ "tag_name": "1.0.43-beta.1", "prerelease": true,
+                "assets": [{ "name": "misty-client.json" }] }),
+            serde_json::json!({ "tag_name": "1.0.42", "assets": [{ "name": "misty-client.json" }] }),
+        ];
+        assert_eq!(
+            derniere_release_complete(&liste, false).unwrap()["tag_name"],
+            "1.0.42"
+        );
+        assert_eq!(
+            derniere_release_complete(&liste, true).unwrap()["tag_name"],
+            "1.0.43-beta.1"
+        );
+        assert!(derniere_release_complete(&liste[..1], false).is_none());
     }
 
     /// Un faux jar de Misty Client (juste son fabric.mod.json).

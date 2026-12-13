@@ -133,7 +133,14 @@ fn avec<R>(id: u64, f: impl FnOnce(&mut Partie) -> R) -> Option<R> {
 
 /// Dossier des journaux de Misty (à côté de ceux de Minecraft, sans s'y mêler).
 pub fn dossier() -> PathBuf {
-    paths::data_dir().join("logs").join("misty")
+    let dossier = paths::data_dir().join("logs").join("misty");
+    // les tests qui n'ont pas pris de dossier à eux (`contexte::pour_test`) n'écrivent pas dans
+    // le journal du joueur (« Signature de la mise à jour refusée »… venus des tests)
+    #[cfg(test)]
+    if dossier.starts_with(crate::systeme::contexte::Contexte::dossier_par_defaut()) {
+        return std::env::temp_dir().join("misty-tests-journal");
+    }
+    dossier
 }
 
 fn heure() -> String {

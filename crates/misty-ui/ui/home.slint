@@ -519,7 +519,8 @@ component EtapeLancement inherits HorizontalLayout {
 
 /// L'écran « Launching » du Figma : à gauche le nom du jeu, l'étape en cours, des blocs qui se
 /// remplissent, le pourcentage, les fichiers et la vitesse, puis Annuler et la console ; à
-/// droite les étapes (Java, version du jeu, bibliothèques, sons et textures, lancement). Il couvre
+/// droite les étapes (Java, version du jeu, bibliothèques, sons et textures, Mistly Client et pack
+/// d'optimisation quand la partie les pose, lancement). Il couvre
 /// l'accueil pendant l'installation (les suivantes sont instantanées).
 component Lancement inherits Rectangle {
     background: Theme.bg;
@@ -530,7 +531,7 @@ component Lancement inherits Rectangle {
     Etoiles { }
     property <int> e: HomeState.install-step;
     property <string> pourcent: round(HomeState.progress * 100) + " %";
-    property <string> nom-etape: root.e == 1 ? Tr.t("Lancement_Java") : root.e == 2 ? Tr.t("Lancement_Version") : root.e == 3 ? Tr.t("Lancement_Bibliotheques") : root.e == 4 ? Tr.t("Lancement_Assets") : Tr.t("Lancement_Lancer");
+    property <string> nom-etape: root.e == 1 ? Tr.t("Lancement_Java") : root.e == 2 ? Tr.t("Lancement_Version") : root.e == 3 ? Tr.t("Lancement_Bibliotheques") : root.e == 4 ? Tr.t("Lancement_Assets") : root.e == 5 && HomeState.step-client ? Tr.t("Lancement_Client") : root.e == 6 && HomeState.step-optimisation ? Tr.t("Lancement_Optimisation") : Tr.t("Lancement_Lancer");
     HorizontalLayout {
         padding-left: 48px;
         padding-right: 40px;
@@ -701,9 +702,19 @@ component Lancement inherits Rectangle {
                         etat: root.e > 4 ? 2 : root.e == 4 ? 1 : 0;
                         valeur: root.e > 4 ? "OK" : root.e == 4 ? root.pourcent : "";
                     }
+                    if HomeState.step-client: EtapeLancement {
+                        nom: Tr.t("Lancement_Client");
+                        etat: root.e > 5 ? 2 : root.e == 5 ? 1 : 0;
+                        valeur: root.e > 5 ? HomeState.step-client-value : "";
+                    }
+                    if HomeState.step-optimisation: EtapeLancement {
+                        nom: Tr.t("Lancement_Optimisation");
+                        etat: root.e > 6 ? 2 : root.e == 6 ? 1 : 0;
+                        valeur: root.e > 6 ? HomeState.step-optimisation-value : "";
+                    }
                     EtapeLancement {
                         nom: Tr.t("Lancement_Lancer");
-                        etat: root.e >= 5 ? 1 : 0;
+                        etat: root.e >= 7 ? 1 : 0;
                         valeur: "";
                     }
                 }
@@ -1006,5 +1017,5 @@ export component HomePage inherits Rectangle {
     }
 
     // ═══════════ Lancement (Figma « Launching ») : pendant l'installation d'une version ═══════════
-    if SkinState.tab == 0 && HomeState.edition != 2 && (HomeState.can-cancel || (HomeState.progress > 0 && HomeState.progress < 1)): Lancement { }
+    if SkinState.tab == 0 && HomeState.edition != 2 && (HomeState.can-cancel || HomeState.preparing-mods || (HomeState.progress > 0 && HomeState.progress < 1)): Lancement { }
 }

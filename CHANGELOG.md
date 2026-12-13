@@ -1,6 +1,11 @@
 # Changelog
 ## 0.5.3-beta.2
 ### Launcher
+- Fixed: for about ten minutes after each Mistly Client release, "Check for updates" failed and the mod could not be downloaded, while the new release did not have its files yet. The previous release now keeps serving until then
+- Mistly Client still downloads when the Mistly site is down: the launcher then takes the same file from GitHub
+- Fixed: the optimization mods were put in a profile whose Fabric Loader is too old for Mistly Client, where they could stop the game from starting too; they now go only where Mistly Client runs
+- The launch screen now also shows Mistly Client and the optimization mods in its steps, with the version of the mod and the number of mods put in place, and stays on screen while they download
+- Fixed: in quick play, when the optimization mods of a new Minecraft version could not be downloaded, those of the previous version stayed in the mods folder and could stop the game from starting. The game now starts without them
 - Optimization pack (Settings, on by default): profiles with Mistly Client also get Sodium, Iris (shaders), Lithium, FerriteCore, EntityCulling, ImmediatelyFast and ModernFix, from Modrinth, in their latest version for your Minecraft (FoamFix on Forge 1.7.10, 1.8.9 and 1.12.2). Performance mods only. A modpack that already has its own (Sodium, Embeddium, OptiFine…) is left as it is, and a mod you already have is never added twice. Turned off, the launcher takes its mods back out
 - Mistly Client updates are now read on the Mistly site, which also keeps a copy of the mod: no more "Looking for the latest version…" stuck when GitHub limits your connection (60 requests an hour), and the mod downloads from the site. GitHub is still used if the site does not answer
 - Your Mistly outfit is shared with Mistly Client: what you equip in the wardrobe is worn in game at once, and what you equip in game shows here (hat, cape, mist wings and their colour; the Minime too). The Mistly site keeps it for your Microsoft account, so you find it again on another PC
@@ -23,6 +28,9 @@
 - Settings → Appearance: "Interface size" no longer asks to restart after every change; an "Apply" button appears when the size changed and restarts the launcher
 - Choose a version: Snapshots, Betas and Alphas show their versions directly in the big middle area instead of a single row
 ### Mistly Client (in game)
+- Fixed: with some modpacks (SkyBlock Enhanced, or any pack with ForceCloseLoadingScreen) the game never left the "Loading Minecraft" screen and showed "Resource reload failed"
+- A modpack's own main menu (SkyBlock Enhanced's…) now has the Mistly buttons, top left: Mistly settings, conversations, patch notes and wardrobe
+- Fixed: the Mistly menu let a modpack's own menu through for good once it had come back three times, even long after (going back to the title screen later in the game): it now only gives way to a menu that comes back again and again within a moment
 - Early cape: in elytra mode, the wings now have feathers like the Mistly cape instead of big blocks
 
 ## 0.5.3-beta.1

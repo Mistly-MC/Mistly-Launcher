@@ -266,6 +266,41 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             let _ = slint::quit_event_loop();
             return;
         }
+        // MISTY_CAPTURE_LANCEMENT : l'écran « Launching » aux étapes de Mistly Client et du pack
+        if std::env::var("MISTY_CAPTURE_LANCEMENT").is_ok() {
+            if app.ui.global::<DialogState>().get_visible() {
+                app.ui.global::<DialogState>().invoke_cancel();
+            }
+            let accueil = app.ui.global::<HomeState>();
+            accueil.set_card_label("MISTY CLIENT".into());
+            accueil.set_card_version("1.21.11".into());
+            accueil.set_step_client(true);
+            accueil.set_step_optimisation(true);
+            accueil.set_preparing_mods(true);
+            accueil.set_progress(1.0);
+            accueil.set_files_text("".into());
+            for (etape, statut, client, pack, nom) in [
+                (4, "Downloading… 3f2a", "", "", "l0-assets"),
+                (5, "Downloading Mistly Client…", "", "", "l1-client"),
+                (
+                    6,
+                    "Downloading the optimization mods…",
+                    "1.0.42",
+                    "",
+                    "l2-optimisation",
+                ),
+                (7, "Launching…", "1.0.42", "7 mods", "l3-lancement"),
+            ] {
+                accueil.set_install_step(etape);
+                accueil.set_status(statut.into());
+                accueil.set_step_client_value(client.into());
+                accueil.set_step_optimisation_value(pack.into());
+                attendre(900).await;
+                photo(&app, nom, &dossier);
+            }
+            slint::quit_event_loop().ok();
+            return;
+        }
         // MISTY_CAPTURE_RAPIDE : seulement le choix de version en fenêtre minimale et la console
         if std::env::var("MISTY_CAPTURE_RAPIDE").is_ok() {
             if app.ui.global::<DialogState>().get_visible() {
