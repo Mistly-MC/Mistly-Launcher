@@ -415,7 +415,8 @@ export component FriendsPage inherits Rectangle {
     // l'ami affiché change (clic, liste rechargée) : sa conversation s'ouvre
     changed ami => { FriendsState.open-chat(root.ami.uuid); }
 
-    // compte hors ligne : pas d'amis (le réseau Mistly a besoin d'un compte Microsoft)
+    // compte hors ligne sans Mist ID : pas d'amis (le réseau Mistly a besoin d'un compte
+    // Microsoft, ou d'un Mist ID pour un compte hors ligne)
     if !FriendsState.premium: VerticalLayout {
         width: parent.width;
         height: parent.height;
@@ -466,6 +467,22 @@ export component FriendsPage inherits Rectangle {
                             text: Tr.t("Choix_Premium_Bouton");
                             kind: 1;
                             clicked => { FriendsState.sign-in(); }
+                        }
+                    }
+                    // compte hors ligne : le Mist ID donne aussi les amis
+                    Text {
+                        text: FriendsState.mistid-busy ? Tr.t("MistId_Attente") : Tr.t("Amis_MistId_Texte");
+                        font-family: Theme.sans-font;
+                        font-size: 13.5px;
+                        color: Theme.ink-3;
+                        horizontal-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        MButton {
+                            text: FriendsState.mistid-busy ? Tr.t("MistId_Annuler") : Tr.t("Amis_MistId_Bouton");
+                            clicked => { FriendsState.mistid-sign-in(); }
                         }
                     }
                 }

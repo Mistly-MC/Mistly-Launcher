@@ -17,9 +17,9 @@
 use super::{dialogs, lancer, modele, App};
 use crate::{AppState, LangItem, SettingResult, SettingsState, StoragePart, StorageRow};
 use misty_core::{
-    auth::account, minecraft::client, social::discord, social::pseudos, social::reseau,
-    systeme::app_info, systeme::loc, systeme::paths, systeme::reglages, systeme::shortcut,
-    systeme::storage, systeme::system_info,
+    auth::account, auth::mistid, minecraft::client, social::discord, social::pseudos,
+    social::reseau, systeme::app_info, systeme::loc, systeme::paths, systeme::reglages,
+    systeme::shortcut, systeme::storage, systeme::system_info,
 };
 use slint::ComponentHandle;
 use std::path::Path;
@@ -465,6 +465,24 @@ pub fn installer(app: &Rc<App>) {
         system_info::copier_texte(&texte);
     });
 
+    // Mist ID : connexion dans le navigateur, gestion sur id.mistly.cc, déconnexion
+    let a = app.clone();
+    st.on_mistid_connect(move || connecter_mistid(&a));
+    st.on_mistid_cancel(mistid::annuler_connexion);
+    st.on_mistid_manage(mistid::ouvrir_compte);
+    let a = app.clone();
+    st.on_mistid_disconnect(move || {
+        let a = a.clone();
+        lancer(async move {
+            a.bg(async {
+                mistid::deconnecter().await;
+                reseau::compte_change();
+            })
+            .await;
+            mistid_change(&a, None);
+        });
+    });
+
     // Mistly Client : relire sa dernière release et télécharger le mod tout de suite
     let a = app.clone();
     st.on_misty_client_update(move || {
@@ -635,6 +653,69 @@ fn rafraichir_reseau(app: &Rc<App>) {
     }
 }
 
+/// Mist ID dans Paramètres : connecté (nom et pseudos hors ligne liés) ou non, ou `erreur`.
+fn rafraichir_mistid(app: &Rc<App>, erreur: Option<String>) {
+    let st = s(app);
+    let profil = mistid::profil();
+    st.set_mistid_connected(profil.is_some());
+    let texte = match (&profil, erreur) {
+        (_, Some(e)) => e,
+        (Some(p), None) => {
+            let nom = if p.pseudos.is_empty() {
+                p.nom.clone()
+            } else {
+                format!("{} · {}", p.nom, p.pseudos.join(", "))
+            };
+            loc::tf("MistId_Oui", &[&nom])
+        }
+        (None, None) if st.get_mistid_busy() => loc::t("MistId_Attente"),
+        (None, None) => loc::t("MistId_Non"),
+    };
+    st.set_mistid_status(texte.into());
+}
+
+fn mistid_occupe(app: &Rc<App>, occupe: bool) {
+    s(app).set_mistid_busy(occupe);
+    app.ui
+        .global::<crate::FriendsState>()
+        .set_mistid_busy(occupe);
+}
+
+/// Le Mist ID a changé : réseau, page Amis et Paramètres suivent.
+fn mistid_change(app: &Rc<App>, erreur: Option<String>) {
+    super::home::session_changee(app);
+    rafraichir_mistid(app, erreur);
+    rafraichir_reseau(app);
+    reseau::synchroniser_maintenant();
+}
+
+/// « Se connecter » au Mist ID (Paramètres ou page Amis) ; pendant la connexion, le même bouton
+/// l'annule.
+pub fn connecter_mistid(app: &Rc<App>) {
+    if s(app).get_mistid_busy() {
+        mistid::annuler_connexion();
+        return;
+    }
+    mistid_occupe(app, true);
+    rafraichir_mistid(app, None);
+    let a = app.clone();
+    lancer(async move {
+        let r = a
+            .bg(async {
+                let r = mistid::connecter().await;
+                reseau::compte_change();
+                r
+            })
+            .await;
+        mistid_occupe(&a, false);
+        let erreur = r.err().map(|e| {
+            misty_core::systeme::journal::info(&format!("Mist ID: sign-in failed ({e})"));
+            loc::t(e.cle())
+        });
+        mistid_change(&a, erreur);
+    });
+}
+
 /// Ouvre les options, dans la zone centrale de la fenêtre (à la place de la page et du choix de
 /// version), avec des réglages à jour.
 pub fn ouvrir(app: &Rc<App>) {
@@ -729,6 +810,7 @@ fn infos_debug() -> String {
 pub fn rafraichir(app: &Rc<App>) {
     let st = s(app);
     rafraichir_reseau(app);
+    rafraichir_mistid(app, None);
 
     // Langues
     let langues = loc::disponibles();

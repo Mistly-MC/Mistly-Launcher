@@ -128,6 +128,8 @@ pub fn installer(app: &Rc<App>) {
     let a = app.clone();
     st.on_sign_in(move || a.ui.global::<AppState>().invoke_choose_premium());
     let a = app.clone();
+    st.on_mistid_sign_in(move || crate::ui::settings::connecter_mistid(&a));
+    let a = app.clone();
     st.on_open_chat(move |uuid| ouvrir_chat(&a, uuid.to_string()));
     let a = app.clone();
     st.on_send(move || {
