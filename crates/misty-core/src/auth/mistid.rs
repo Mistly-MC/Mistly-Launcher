@@ -164,6 +164,7 @@ fn oublier() {
     *RAFRAICHISSEMENT.lock().unwrap() = None;
     *ACCES.lock().unwrap() = None;
     let _ = std::fs::remove_file(fichier());
+    crate::auth::synchro::oublier();
 }
 
 /// Vérificateur PKCE (64 caractères base64url) et son défi S256.
@@ -345,6 +346,8 @@ pub async fn connecter() -> Result<Profil, MistIdErreur> {
     let p = moi(&j.access_token).await?;
     ecrire_profil(&p);
     crate::systeme::journal::info("Mist ID: signed in");
+    // compte premium lié et réglages synchronisés tout de suite (auth::synchro)
+    crate::auth::synchro::reveiller();
     Ok(p)
 }
 
@@ -464,6 +467,9 @@ pub async fn lier_pseudo(pseudo: &str) -> Result<(), MistIdErreur> {
 /// launcher le « rejoint » chez Mojang comme un serveur (le jeton Minecraft ne part que chez
 /// Mojang), puis Mistly ID demande à Mojang si c'est fait. `Ok(false)` : rien à faire.
 pub async fn lier_premium() -> Result<bool, MistIdErreur> {
+    // une liaison à la fois (Paramètres, réseau et synchronisation peuvent la demander ensemble)
+    static LIAISON: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    let _verrou = LIAISON.lock().await;
     if !connecte() {
         return Err(MistIdErreur::NonConnecte);
     }

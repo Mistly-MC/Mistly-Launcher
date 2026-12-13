@@ -17,5 +17,6 @@ pub mod account;
 pub mod coffre;
 pub mod erreur;
 pub mod mistid;
+pub mod synchro;
 
 pub use erreur::AuthErreur;
