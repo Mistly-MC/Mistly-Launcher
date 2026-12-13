@@ -105,6 +105,8 @@ impl From<reqwest::Error> for MistIdErreur {
     }
 }
 
+/// Pseudos hors ligne que Mistly ID a refusé de lier pendant ce lancement.
+static REFUSES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Jeton d'accès en mémoire, et quand il expire.
 static ACCES: Mutex<Option<(String, Instant)>> = Mutex::new(None);
 /// Jeton de rafraîchissement, quand le coffre du système n'en veut pas (gardé le temps du lancement).
@@ -459,6 +461,65 @@ pub async fn lier_pseudo(pseudo: &str) -> Result<(), MistIdErreur> {
     if let Some(mut p) = profil() {
         p.pseudos.push(pseudo.to_string());
         ecrire_profil(&p);
+    }
+    Ok(())
+}
+
+/// Retire ce pseudo hors ligne du Mist ID (le joueur l'a supprimé de ses comptes).
+pub async fn delier_pseudo(pseudo: &str) -> Result<(), MistIdErreur> {
+    if !profil().is_some_and(|p| p.pseudos.iter().any(|x| x.eq_ignore_ascii_case(pseudo))) {
+        return Ok(());
+    }
+    let acces = jeton_acces().await?;
+    let r = http::client()
+        .delete(format!("{}/api/minecraft", url()))
+        .bearer_auth(&acces)
+        .json(&serde_json::json!({ "name": pseudo }))
+        .timeout(Duration::from_secs(20))
+        .send()
+        .await?;
+    if !r.status().is_success() {
+        return Err(MistIdErreur::Http(r.status().to_string()));
+    }
+    let v: serde_json::Value = r.json().await.unwrap_or_default();
+    if let Some(j) = v["access_token"].as_str() {
+        let duree = Duration::from_secs(v["expires_in"].as_u64().unwrap_or(900).clamp(60, 3600));
+        *ACCES.lock().unwrap() = Some((j.to_string(), Instant::now() + duree));
+    }
+    if let Some(mut p) = profil() {
+        p.pseudos.retain(|x| !x.eq_ignore_ascii_case(pseudo));
+        ecrire_profil(&p);
+    }
+    Ok(())
+}
+
+/// Les comptes hors ligne de ce launcher et ceux du Mist ID, accordés : un pseudo ajouté sur
+/// id.mistly.cc (ou un autre PC) arrive ici, un pseudo retiré là-bas part d'ici, et un pseudo
+/// ajouté ici sans Mist ID est lié s'il est libre. `connus` : les pseudos du Mist ID à la
+/// dernière fois (avant `actualiser`).
+pub async fn accorder_pseudos() -> Result<(), MistIdErreur> {
+    let connus = profil().map(|p| p.pseudos).unwrap_or_default();
+    let distant = actualiser().await?.pseudos;
+    let a = |liste: &[String], p: &str| liste.iter().any(|x| x.eq_ignore_ascii_case(p));
+    let locaux = crate::social::pseudos::lire();
+    for p in &distant {
+        if !a(&locaux, p) {
+            crate::social::pseudos::ajouter(p);
+        }
+    }
+    for p in &locaux {
+        if a(&connus, p) && !a(&distant, p) {
+            crate::social::pseudos::supprimer(p);
+        } else if !a(&distant, p) && !a(&REFUSES.lock().unwrap(), p) {
+            // pris, premium ou déjà 3 : il reste sur ce PC, sans le réseau Mistly (et on ne
+            // redemande pas avant le prochain lancement)
+            if let Err(e) = lier_pseudo(p).await {
+                crate::systeme::journal::info(&format!(
+                    "Mist ID: offline username not linked ({e})"
+                ));
+                REFUSES.lock().unwrap().push(p.clone());
+            }
+        }
     }
     Ok(())
 }

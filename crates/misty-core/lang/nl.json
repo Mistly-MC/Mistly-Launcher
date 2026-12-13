@@ -1172,6 +1172,7 @@
   "MistId_Pseudo_Premium": "Deze naam hoort bij een premium Minecraft-account: kies een andere voor het Mistly-netwerk.",
   "MistId_Pseudo_Pris": "Deze naam is al gekoppeld aan een andere Mist ID.",
   "MistId_Pseudo_Trop": "Je Mist ID heeft al 3 namen: verwijder er een op id.mistly.cc.",
+  "MistId_PseudoRefuse": "Naam niet toegevoegd",
   "Amis_MistId_Bouton": "Inloggen met Mist ID",
   "Amis_MistId_Texte": "Offline account? Log in met je Mist ID (Google of Discord) voor vrienden en berichten."
 }

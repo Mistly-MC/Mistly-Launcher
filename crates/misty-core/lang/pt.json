@@ -1202,6 +1202,7 @@
   "MistId_Pseudo_Premium": "Este nome pertence a uma conta premium do Minecraft: escolha outro para a rede Mistly.",
   "MistId_Pseudo_Pris": "Este nome já está vinculado a outro Mist ID.",
   "MistId_Pseudo_Trop": "Seu Mist ID já tem 3 nomes: remova um em id.mistly.cc.",
+  "MistId_PseudoRefuse": "Nome não adicionado",
   "Amis_MistId_Bouton": "Entrar com Mist ID",
   "Amis_MistId_Texte": "Conta offline? Entre com seu Mist ID (Google ou Discord) para ter amigos e mensagens."
 }

@@ -170,9 +170,15 @@ pub fn installer(app: &Rc<App>) {
         if pseudo.is_empty() {
             return;
         }
-        pseudos::ajouter(&pseudo);
-        s(&a).set_new_pseudo("".into());
-        super::home::comptes_hors_ligne_changes(&a);
+        let a = a.clone();
+        lancer(async move {
+            if !super::home::pseudo_accepte(&a, &pseudo).await {
+                return;
+            }
+            pseudos::ajouter(&pseudo);
+            s(&a).set_new_pseudo("".into());
+            super::home::comptes_hors_ligne_changes(&a);
+        });
     });
     let a = app.clone();
     st.on_remove_pseudo(move |pseudo| {
@@ -188,6 +194,18 @@ pub fn installer(app: &Rc<App>) {
             )
             .await;
             if ok {
+                // retiré aussi du Mist ID (sinon la synchronisation le ramènerait)
+                if let Err(e) = a
+                    .bg({
+                        let p = pseudo.to_string();
+                        async move { misty_core::auth::mistid::delier_pseudo(&p).await }
+                    })
+                    .await
+                {
+                    misty_core::systeme::journal::info(&format!(
+                        "Mist ID: offline username not unlinked ({e})"
+                    ));
+                }
                 pseudos::supprimer(&pseudo);
                 super::home::comptes_hors_ligne_changes(&a);
             }

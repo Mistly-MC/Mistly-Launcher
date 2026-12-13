@@ -188,11 +188,17 @@ pub fn installer(app: &Rc<App>) {
             if pseudo.is_empty() {
                 return;
             }
-            pseudos::ajouter(&pseudo);
-            reglages::modifier(|r| r.pseudo = pseudo.to_string());
-            reglages::modifier(|r| r.mode_compte = reglages::ModeCompte::HorsLigne);
-            charger_pseudos(&a);
-            a.ui.global::<AppState>().set_account_choice(false);
+            let a = a.clone();
+            lancer(async move {
+                if !pseudo_accepte(&a, &pseudo).await {
+                    return;
+                }
+                pseudos::ajouter(&pseudo);
+                reglages::modifier(|r| r.pseudo = pseudo.to_string());
+                reglages::modifier(|r| r.mode_compte = reglages::ModeCompte::HorsLigne);
+                charger_pseudos(&a);
+                a.ui.global::<AppState>().set_account_choice(false);
+            });
         }
     });
     let a = app.clone();
@@ -491,6 +497,7 @@ fn suivre_en_ligne(app: &Rc<App>) {
 
 pub async fn initialiser(app: &Rc<App>) {
     suivre_en_ligne(app);
+    suivre_pseudos(app);
     charger_pseudos(app);
     maj_compte(app);
     charger_profils(app);

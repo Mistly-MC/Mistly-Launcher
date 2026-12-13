@@ -15,6 +15,15 @@
 
 use crate::systeme::paths;
 use std::fs;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// Change à chaque écriture de la liste : l'accueil la recharge (la synchronisation du Mist ID
+/// peut l'écrire en arrière-plan).
+static VERSION: AtomicU64 = AtomicU64::new(0);
+
+pub fn version() -> u64 {
+    VERSION.load(Ordering::Relaxed)
+}
 
 const CLE: &str = "listpseudo=";
 
@@ -89,4 +98,5 @@ fn ecrire(pseudos: &[String]) {
         paths::profiles_file(),
         lignes.join("\r\n") + "\r\n",
     );
+    VERSION.fetch_add(1, Ordering::Relaxed);
 }

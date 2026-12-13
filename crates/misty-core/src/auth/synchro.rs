@@ -195,7 +195,28 @@ pub async fn maintenant() -> Result<(), mistid::MistIdErreur> {
             journal::info(&format!("Mist ID: premium link failed ({e})"));
         }
     }
+    if mistid::connecte() {
+        mistid::accorder_pseudos().await?;
+    }
     synchroniser().await
+}
+
+/// « Synchroniser » sur id.mistly.cc : le launcher attend la demande (une requête qui reste
+/// ouverte jusqu'à 45 s), se synchronise dès qu'elle arrive, puis revient attendre (ce retour
+/// dit à la page que c'est fait).
+async fn attendre_demande() -> Result<bool, mistid::MistIdErreur> {
+    let acces = mistid::jeton_acces().await?;
+    let r = http::client()
+        .get(format!("{}/api/sync/wait", mistid::url()))
+        .bearer_auth(&acces)
+        .timeout(Duration::from_secs(70))
+        .send()
+        .await?;
+    if !r.status().is_success() {
+        return Err(mistid::MistIdErreur::Http(r.status().to_string()));
+    }
+    let v: Value = r.json().await.map_err(|_| mistid::MistIdErreur::Reponse)?;
+    Ok(v["sync"].as_bool() == Some(true))
 }
 
 /// Une synchronisation. Rien à faire sans Mist ID.
@@ -305,6 +326,25 @@ pub fn demarrer(contexte: &Contexte) {
         return;
     };
     rt.spawn(async {
+        loop {
+            if !mistid::connecte() {
+                tokio::time::sleep(Duration::from_secs(20)).await;
+                continue;
+            }
+            match attendre_demande().await {
+                Ok(true) => {
+                    journal::info("Mist ID: sync asked from id.mistly.cc");
+                    if let Err(e) = maintenant().await {
+                        journal::info(&format!("Mist ID sync failed ({e})"));
+                    }
+                }
+                Ok(false) => {}
+                // Mistly ID injoignable ou ancienne version : on réessaie plus tard
+                Err(_) => tokio::time::sleep(Duration::from_secs(60)).await,
+            }
+        }
+    });
+    rt.spawn(async {
         // le temps que le compte Microsoft soit chargé
         let _ = tokio::time::timeout(Duration::from_secs(20), REVEIL.notified()).await;
         let mut erreur_notee = false;
@@ -314,6 +354,9 @@ pub fn demarrer(contexte: &Contexte) {
                     if let Err(e) = mistid::lier_premium().await {
                         journal::info(&format!("Mist ID: premium link failed ({e})"));
                     }
+                }
+                if let Err(e) = mistid::accorder_pseudos().await {
+                    journal::info(&format!("Mist ID: offline usernames not synced ({e})"));
                 }
                 match synchroniser().await {
                     Ok(()) => erreur_notee = false,

@@ -1172,6 +1172,7 @@
   "MistId_Pseudo_Premium": "このユーザー名は正規版 Minecraft アカウントのものです。Mistly ネットワーク用に別の名前を選んでください。",
   "MistId_Pseudo_Pris": "このユーザー名はすでに別の Mist ID に紐付けられています。",
   "MistId_Pseudo_Trop": "Mist ID にはすでに 3 つのユーザー名があります。id.mistly.cc で 1 つ削除してください。",
+  "MistId_PseudoRefuse": "ユーザー名を追加できませんでした",
   "Amis_MistId_Bouton": "Mist ID でログイン",
   "Amis_MistId_Texte": "オフラインアカウントですか？Mist ID（Google または Discord）でログインすると、フレンドとメッセージが使えます。"
 }
