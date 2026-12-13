@@ -1497,6 +1497,12 @@ export component SettingsModal inherits Rectangle {
                                 texte: SettingsState.mistid-status;
                                 if SettingsState.mistid-connected: MButton {
                                     horizontal-stretch: 0;
+                                    enabled: !SettingsState.mistid-syncing;
+                                    text: SettingsState.mistid-syncing ? Tr.t("MistId_Synchro_EnCours") : Tr.t("MistId_Synchroniser");
+                                    clicked => { SettingsState.mistid-sync(); }
+                                }
+                                if SettingsState.mistid-connected: MButton {
+                                    horizontal-stretch: 0;
                                     text: Tr.t("MistId_Gerer");
                                     clicked => { SettingsState.mistid-manage(); }
                                 }

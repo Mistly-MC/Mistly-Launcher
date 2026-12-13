@@ -470,6 +470,26 @@ pub fn installer(app: &Rc<App>) {
     st.on_mistid_connect(move || connecter_mistid(&a));
     st.on_mistid_cancel(mistid::annuler_connexion);
     st.on_mistid_manage(mistid::ouvrir_compte);
+    let a = app.clone();
+    st.on_mistid_sync(move || {
+        if s(&a).get_mistid_syncing() {
+            return;
+        }
+        s(&a).set_mistid_syncing(true);
+        let a = a.clone();
+        lancer(async move {
+            let r = a.bg(misty_core::auth::synchro::maintenant()).await;
+            s(&a).set_mistid_syncing(false);
+            let texte = match r {
+                Ok(()) => loc::t("MistId_Synchronise"),
+                Err(e) => {
+                    misty_core::systeme::journal::info(&format!("Mist ID: sync failed ({e})"));
+                    loc::t(e.cle())
+                }
+            };
+            s(&a).set_mistid_status(texte.into());
+        });
+    });
     // l'état du Mist ID dès le démarrage : l'écran de connexion du premier lancement le demande
     rafraichir_mistid(app, None);
     let a = app.clone();

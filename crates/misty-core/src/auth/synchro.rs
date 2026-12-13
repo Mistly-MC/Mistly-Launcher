@@ -68,6 +68,8 @@ const LOCAUX: &[&str] = &[
 const PROFIL_LOCAUX: &[&str] = &["CreeLe", "DernierLancement"];
 
 static REVEIL: tokio::sync::Notify = tokio::sync::Notify::const_new();
+/// Une synchronisation à la fois (la boucle et le bouton « Synchroniser »).
+static EN_COURS: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// Ce que ce PC sait de la dernière synchronisation.
 #[derive(Default, Serialize, Deserialize, PartialEq, Debug)]
@@ -185,11 +187,23 @@ fn systeme() -> &'static str {
     }
 }
 
+/// Le bouton « Synchroniser maintenant » (et `mistly://sync`) : le compte Microsoft actif est
+/// lié s'il ne l'est pas encore, puis tout est synchronisé, sans attendre la boucle.
+pub async fn maintenant() -> Result<(), mistid::MistIdErreur> {
+    if mistid::connecte() && account::session().is_some() {
+        if let Err(e) = mistid::lier_premium().await {
+            journal::info(&format!("Mist ID: premium link failed ({e})"));
+        }
+    }
+    synchroniser().await
+}
+
 /// Une synchronisation. Rien à faire sans Mist ID.
 pub async fn synchroniser() -> Result<(), mistid::MistIdErreur> {
     if !mistid::connecte() {
         return Ok(());
     }
+    let _seule = EN_COURS.lock().await;
     let acces = mistid::jeton_acces().await?;
     let url = format!("{}/api/sync", mistid::url());
     let r = http::client()

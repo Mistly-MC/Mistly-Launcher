@@ -720,7 +720,10 @@ export global SettingsState {
     in property <string> mistid-status;
     in property <bool> mistid-connected;
     in property <bool> mistid-busy;
+    /// « Synchroniser maintenant » en cours
+    in property <bool> mistid-syncing;
     callback mistid-connect();
+    callback mistid-sync();
     callback mistid-cancel();
     callback mistid-disconnect();
     callback mistid-manage();

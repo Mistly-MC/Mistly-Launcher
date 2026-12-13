@@ -10,6 +10,7 @@
 - First launch: you now sign in to your Mist ID first, then pick your Microsoft account or an offline username; both are linked to your Mist ID (the Microsoft account is checked with Mojang)
 - The launcher shows its version on your Mist ID page (Connected services)
 - "Open Mistly Launcher" on id.mistly.cc opens the launcher, or brings its window to the front (mistly:// link)
+- "Sync now": Settings → Account → Mist ID, or the Sync now link on id.mistly.cc, syncs your settings and profiles right away instead of within 3 minutes
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 
