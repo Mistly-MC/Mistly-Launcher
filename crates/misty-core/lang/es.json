@@ -1197,8 +1197,6 @@
   "MistId_Pseudo_Premium": "Este nombre pertenece a una cuenta premium de Minecraft: elige otro para la red Mistly.",
   "MistId_Pseudo_Pris": "Este nombre ya está vinculado a otro Mist ID.",
   "MistId_Pseudo_Trop": "Tu Mist ID ya tiene 3 nombres: quita uno en id.mistly.cc.",
-  "MistId_Navigateur_Ok": "Sesión iniciada. Puedes cerrar esta pestaña y volver al launcher.",
-  "MistId_Navigateur_Echec": "No se completó el inicio de sesión. Vuelve al launcher para intentarlo de nuevo.",
   "Amis_MistId_Bouton": "Iniciar sesión con Mist ID",
   "Amis_MistId_Texte": "¿Cuenta sin conexión? Inicia sesión con tu Mist ID (Google o Discord) para tener amigos y mensajes."
 }

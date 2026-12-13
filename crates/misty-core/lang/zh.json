@@ -1167,8 +1167,6 @@
   "MistId_Pseudo_Premium": "该用户名属于正版 Minecraft 账号：请为 Mistly 网络换一个。",
   "MistId_Pseudo_Pris": "该用户名已关联到另一个 Mist ID。",
   "MistId_Pseudo_Trop": "你的 Mist ID 已有 3 个用户名：请在 id.mistly.cc 删除一个。",
-  "MistId_Navigateur_Ok": "登录成功。你可以关闭此标签页并返回启动器。",
-  "MistId_Navigateur_Echec": "登录未完成。请返回启动器重试。",
   "Amis_MistId_Bouton": "使用 Mist ID 登录",
   "Amis_MistId_Texte": "离线账号？用 Mist ID（Google 或 Discord）登录即可使用好友和消息。"
 }

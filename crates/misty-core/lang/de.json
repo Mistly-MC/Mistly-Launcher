@@ -1167,8 +1167,6 @@
   "MistId_Pseudo_Premium": "Dieser Name gehört zu einem Premium-Minecraft-Konto: Wähle einen anderen für das Mistly-Netzwerk.",
   "MistId_Pseudo_Pris": "Dieser Name ist bereits mit einer anderen Mist ID verknüpft.",
   "MistId_Pseudo_Trop": "Deine Mist ID hat schon 3 Namen: Entferne einen auf id.mistly.cc.",
-  "MistId_Navigateur_Ok": "Angemeldet. Du kannst diesen Tab schließen und zum Launcher zurückkehren.",
-  "MistId_Navigateur_Echec": "Die Anmeldung hat nicht geklappt. Geh zurück zum Launcher, um es erneut zu versuchen.",
   "Amis_MistId_Bouton": "Mit Mist ID anmelden",
   "Amis_MistId_Texte": "Offline-Konto? Melde dich mit deiner Mist ID (Google oder Discord) an, um Freunde und Nachrichten zu haben."
 }

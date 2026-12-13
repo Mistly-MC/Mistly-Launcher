@@ -1167,8 +1167,6 @@
   "MistId_Pseudo_Premium": "이 이름은 정품 Minecraft 계정의 이름입니다: Mistly 네트워크용으로 다른 이름을 고르세요.",
   "MistId_Pseudo_Pris": "이 이름은 이미 다른 Mist ID에 연결되어 있습니다.",
   "MistId_Pseudo_Trop": "Mist ID에 이미 이름이 3개 있습니다: id.mistly.cc에서 하나를 삭제하세요.",
-  "MistId_Navigateur_Ok": "로그인되었습니다. 이 탭을 닫고 런처로 돌아가세요.",
-  "MistId_Navigateur_Echec": "로그인이 완료되지 않았습니다. 런처로 돌아가 다시 시도하세요.",
   "Amis_MistId_Bouton": "Mist ID로 로그인",
   "Amis_MistId_Texte": "오프라인 계정인가요? Mist ID(Google 또는 Discord)로 로그인하면 친구와 메시지를 쓸 수 있습니다."
 }

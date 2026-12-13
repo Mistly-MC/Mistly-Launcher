@@ -202,26 +202,13 @@ fn parametres(ligne: &str) -> Option<Vec<(String, String)>> {
     )
 }
 
+/// Réponse au navigateur : il repart sur le profil Mist ID, qui dit que le launcher est connecté
+/// (ou sur le profil seul si le joueur a refusé). `no-referrer` : l'adresse avec le code ne part pas.
 fn page_navigateur(ok: bool) -> String {
-    let texte = if ok {
-        crate::systeme::loc::t("MistId_Navigateur_Ok")
-    } else {
-        crate::systeme::loc::t("MistId_Navigateur_Echec")
-    };
-    // texte de nos fichiers de langue, échappé quand même
-    let texte = texte
-        .replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;");
-    let corps = format!(
-        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Mistly</title></head>\
-         <body style=\"background:#000;color:#f4f4f5;font:16px system-ui,sans-serif;display:flex;\
-         align-items:center;justify-content:center;height:100vh;margin:0\"><p>{texte}</p></body></html>"
-    );
+    let cible = format!("{}/{}", url(), if ok { "?msg=launcher" } else { "" });
     format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\n\
-         Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n{corps}",
-        corps.len()
+        "HTTP/1.1 303 See Other\r\nLocation: {cible}\r\nContent-Length: 0\r\n\
+         Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n"
     )
 }
 
@@ -613,7 +600,7 @@ mod tests {
             .starts_with("HTTP/1.1 400"));
         assert!(envoyer("/callback?code=le-code&state=bon")
             .await
-            .starts_with("HTTP/1.1 200"));
+            .contains("Location: https://id.mistly.cc/?msg=launcher"));
         assert_eq!(attente.await.unwrap().unwrap(), "le-code");
     }
 }

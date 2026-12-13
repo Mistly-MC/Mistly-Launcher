@@ -1197,8 +1197,6 @@
   "MistId_Pseudo_Premium": "Ce pseudo est celui d'un compte Minecraft premium : choisis-en un autre pour le réseau Mistly.",
   "MistId_Pseudo_Pris": "Ce pseudo est déjà lié à un autre Mist ID.",
   "MistId_Pseudo_Trop": "Ton Mist ID a déjà 3 pseudos : retires-en un sur id.mistly.cc.",
-  "MistId_Navigateur_Ok": "Connexion réussie. Tu peux fermer cet onglet et revenir au launcher.",
-  "MistId_Navigateur_Echec": "La connexion n'a pas abouti. Reviens au launcher pour réessayer.",
   "Amis_MistId_Bouton": "Se connecter avec Mist ID",
   "Amis_MistId_Texte": "Compte hors ligne ? Connecte ton Mist ID (Google ou Discord) pour avoir des amis et des messages."
 }

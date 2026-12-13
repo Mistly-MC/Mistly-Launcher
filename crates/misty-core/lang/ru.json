@@ -1197,8 +1197,6 @@
   "MistId_Pseudo_Premium": "Этот ник принадлежит премиум-аккаунту Minecraft: выберите другой для сети Mistly.",
   "MistId_Pseudo_Pris": "Этот ник уже привязан к другому Mist ID.",
   "MistId_Pseudo_Trop": "У вашего Mist ID уже 3 ника: удалите один на id.mistly.cc.",
-  "MistId_Navigateur_Ok": "Вход выполнен. Можно закрыть эту вкладку и вернуться в лаунчер.",
-  "MistId_Navigateur_Echec": "Вход не выполнен. Вернитесь в лаунчер, чтобы попробовать снова.",
   "Amis_MistId_Bouton": "Войти через Mist ID",
   "Amis_MistId_Texte": "Офлайн-аккаунт? Войдите через Mist ID (Google или Discord), чтобы получить друзей и сообщения."
 }
