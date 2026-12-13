@@ -1,6 +1,8 @@
 # Changelog
 ## 0.5.3-beta.2
 ### Launcher
+- The launch screen now also shows Mistly Client and the optimization mods in its steps, with the version of the mod and the number of mods put in place, and stays on screen while they download
+- Fixed: in quick play, when the optimization mods of a new Minecraft version could not be downloaded, those of the previous version stayed in the mods folder and could stop the game from starting. The game now starts without them
 - Optimization pack (Settings, on by default): profiles with Mistly Client also get Sodium, Iris (shaders), Lithium, FerriteCore, EntityCulling, ImmediatelyFast and ModernFix, from Modrinth, in their latest version for your Minecraft (FoamFix on Forge 1.7.10, 1.8.9 and 1.12.2). Performance mods only. A modpack that already has its own (Sodium, Embeddium, OptiFine…) is left as it is, and a mod you already have is never added twice. Turned off, the launcher takes its mods back out
 - Mistly Client updates are now read on the Mistly site, which also keeps a copy of the mod: no more "Looking for the latest version…" stuck when GitHub limits your connection (60 requests an hour), and the mod downloads from the site. GitHub is still used if the site does not answer
 - Your Mistly outfit is shared with Mistly Client: what you equip in the wardrobe is worn in game at once, and what you equip in game shows here (hat, cape, mist wings and their colour; the Minime too). The Mistly site keeps it for your Microsoft account, so you find it again on another PC

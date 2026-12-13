@@ -309,8 +309,16 @@ export global HomeState {
     in property <string> status;
     in property <string> percent-text;
     /// écran « Launching » : l'étape en cours (1 Java, 2 version du jeu, 3 bibliothèques, 4 sons et
-    /// textures, 5 lancement) et « 412 / 660 files · 18 MB/s »
+    /// textures, 5 Mistly Client, 6 pack d'optimisation, 7 lancement) et « 412 / 660 files · 18 MB/s »
     in property <int> install-step: 2;
+    /// étapes de Mistly Client et du pack d'optimisation : montrées seulement quand la partie les
+    /// pose, avec ce qui est posé (« 1.0.42 », « 7 mods »)
+    in property <bool> step-client;
+    in property <bool> step-optimisation;
+    in property <string> step-client-value;
+    in property <string> step-optimisation-value;
+    /// le launcher pose les mods après l'installation : l'écran « Launching » reste affiché
+    in property <bool> preparing-mods;
     in property <string> files-text;
     in property <float> progress;
     in property <bool> play-enabled;

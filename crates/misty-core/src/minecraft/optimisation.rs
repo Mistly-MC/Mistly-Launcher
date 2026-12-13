@@ -289,8 +289,10 @@ fn deja_optimise(du_joueur: &[PathBuf]) -> Option<String> {
 /// `voulu` (Mistly Client sur ce profil et le réglage activé), sinon retire ceux que le launcher y
 /// avait posés. Rien n'est posé sur un profil qui a déjà ses mods d'optimisation, et un mod que le
 /// joueur a déjà (Fabric API…) n'est pas doublé. Sans `jars_voulus` (téléchargement impossible),
-/// ceux déjà posés restent.
-pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>) {
+/// ceux déjà posés sont retirés aussi : le dossier `mods` du jeu rapide sert à toutes les versions,
+/// et un pack d'une autre version de Minecraft empêcherait le jeu de démarrer. Renvoie le nombre
+/// de mods du pack en place.
+pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>) -> usize {
     let mods = dossier_jeu.join("mods");
     let (notres, du_joueur): (Vec<PathBuf>, Vec<PathBuf>) =
         jars(&mods).into_iter().partition(|p| est_notre(p));
@@ -305,7 +307,7 @@ pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>
     };
     if !voulu {
         retirer(&notres);
-        return;
+        return 0;
     }
     if let Some(mod_du_joueur) = deja_optimise(&du_joueur) {
         if !notres.is_empty() {
@@ -314,10 +316,11 @@ pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>
             ));
         }
         retirer(&notres);
-        return;
+        return 0;
     }
     let Some(jars_voulus) = jars_voulus else {
-        return;
+        retirer(&notres);
+        return 0;
     };
     let ids_du_joueur: HashSet<String> = du_joueur.iter().flat_map(|p| mod_ids(p)).collect();
     let mut gardes = Vec::new();
@@ -343,6 +346,7 @@ pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>
             let _ = fs::remove_file(ancien);
         }
     }
+    gardes.len()
 }
 
 #[cfg(test)]
@@ -377,15 +381,31 @@ mod tests {
         // le joueur a déjà sa Fabric API
         jar_fabric(&jeu.join("mods/fabric-api-perso.jar"), "fabric-api");
 
-        preparer(&jeu, true, Some(&[sodium.clone(), api.clone()]));
+        assert_eq!(
+            preparer(&jeu, true, Some(&[sodium.clone(), api.clone()])),
+            1
+        );
         assert!(jeu.join("mods/mistly-opt-sodium-1.jar").is_file());
         assert!(!jeu.join("mods/mistly-opt-fabric-api-1.jar").exists());
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
 
         // réglage coupé : les siens partent, ceux du joueur restent
-        preparer(&jeu, false, None);
+        assert_eq!(preparer(&jeu, false, None), 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.jar").exists());
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn sans_telechargement_le_pack_d_une_autre_version_part() {
+        let (base, source, jeu) = dossiers("autre-version");
+        let sodium = source.join("sodium-1.21.1.jar");
+        jar_fabric(&sodium, "sodium");
+        preparer(&jeu, true, Some(&[sodium]));
+        assert!(jeu.join("mods/mistly-opt-sodium-1.21.1.jar").is_file());
+        // une autre version, sans Internet ni pack déjà téléchargé : le jeu démarre sans pack
+        assert_eq!(preparer(&jeu, true, None), 0);
+        assert!(!jeu.join("mods/mistly-opt-sodium-1.21.1.jar").exists());
         let _ = fs::remove_dir_all(&base);
     }
 
