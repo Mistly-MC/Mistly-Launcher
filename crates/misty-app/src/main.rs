@@ -97,6 +97,8 @@ fn main() {
     misty_core::auth::account::migrer_jetons();
     misty_core::social::presence::demarrer(&contexte);
     misty_core::social::reseau::demarrer(&contexte);
+    // Mist ID : compte premium lié, réglages et profils synchronisés
+    misty_core::auth::synchro::demarrer(&contexte);
     ui::skin::demarrer_synchro_tenue(&contexte);
     misty_core::media::musique::demarrer();
     loc::initialiser();

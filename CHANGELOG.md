@@ -5,6 +5,8 @@
 - Offline accounts get the Mistly network with a Mist ID: friends, messages and online status. The offline username is linked to your Mist ID (3 at most, never the username of a premium Minecraft account), so a ban follows the Mist ID instead of a username anyone can change
 - Signing in to your Mist ID with a Microsoft account also links that premium account to it, checked with Mojang (the launcher never sends your Minecraft token to Mistly ID). Your skin and Mistly cosmetics then show on your profile at id.mistly.cc
 - After you allow the launcher in your browser, it opens your Mist ID profile instead of a blank page
+- Launcher sync with your Mist ID (turn it on at id.mistly.cc): your settings and profiles are kept in your Mist ID, so a new PC or a reinstall gets them back when you sign in. Language, theme and anonymous statistics can be changed from id.mistly.cc. Settings tied to this PC (memory, graphics) stay on it, and profiles come back without their mods or worlds
+- A launcher already signed in to a Mist ID links its Microsoft account at startup, no need to sign in again
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 
