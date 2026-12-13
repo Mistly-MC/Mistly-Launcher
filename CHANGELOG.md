@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.3-beta.2
 ### Launcher
+- Fixed: for about ten minutes after each Mistly Client release, "Check for updates" failed and the mod could not be downloaded, while the new release did not have its files yet. The previous release now keeps serving until then
 - Mistly Client still downloads when the Mistly site is down: the launcher then takes the same file from GitHub
 - Fixed: the optimization mods were put in a profile whose Fabric Loader is too old for Mistly Client, where they could stop the game from starting too; they now go only where Mistly Client runs
 - The launch screen now also shows Mistly Client and the optimization mods in its steps, with the version of the mod and the number of mods put in place, and stays on screen while they download

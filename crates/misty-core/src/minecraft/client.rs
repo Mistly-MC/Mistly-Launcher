@@ -430,10 +430,7 @@ async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
         "https://api.github.com/repos/{DEPOT}/releases?per_page=20"
     ))
     .await?;
-    let release = liste
-        .iter()
-        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
-        .find(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
+    let release = derniere_release_complete(&liste, pre)
         .ok_or_else(|| anyhow::anyhow!("{DEPOT} : aucune release publiée"))?;
     let tag = release["tag_name"].as_str().unwrap_or_default().to_string();
     let urls: std::collections::HashMap<String, String> = release["assets"]
@@ -452,6 +449,23 @@ async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
         .ok_or_else(|| anyhow::anyhow!("{DEPOT} {tag} : pas de {MANIFESTE}"))?;
     let doc: serde_json::Value = http::get_json(manifeste).await?;
     Ok(ReleaseLue { tag, doc, urls })
+}
+
+/// La plus récente des releases publiées qui a déjà sa liste de jars : une release vient d'être
+/// publiée et son workflow n'a pas fini d'y joindre les jars (une dizaine de minutes), la
+/// précédente sert encore.
+fn derniere_release_complete(liste: &[serde_json::Value], pre: bool) -> Option<&serde_json::Value> {
+    liste
+        .iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .filter(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
+        .find(|r| {
+            r["assets"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|a| a["name"].as_str() == Some(MANIFESTE))
+        })
 }
 
 /// La dernière release du mod lue sur GitHub pendant cette session (None : pas encore lue, ou
@@ -1261,6 +1275,26 @@ mod tests {
             url_github("1.0.42", "misty-client-1.0.42+mc1.12.2.jar"),
             "https://github.com/Mistly-MC/Mistly-Client/releases/download/1.0.42/misty-client-1.0.42%2Bmc1.12.2.jar"
         );
+    }
+
+    #[test]
+    fn release_sans_ses_jars_sautee() {
+        let liste = vec![
+            // publiée à l'instant : son workflow n'a pas encore joint les jars
+            serde_json::json!({ "tag_name": "1.0.43", "assets": [] }),
+            serde_json::json!({ "tag_name": "1.0.43-beta.1", "prerelease": true,
+                "assets": [{ "name": "misty-client.json" }] }),
+            serde_json::json!({ "tag_name": "1.0.42", "assets": [{ "name": "misty-client.json" }] }),
+        ];
+        assert_eq!(
+            derniere_release_complete(&liste, false).unwrap()["tag_name"],
+            "1.0.42"
+        );
+        assert_eq!(
+            derniere_release_complete(&liste, true).unwrap()["tag_name"],
+            "1.0.43-beta.1"
+        );
+        assert!(derniere_release_complete(&liste[..1], false).is_none());
     }
 
     /// Un faux jar de Misty Client (juste son fabric.mod.json).
