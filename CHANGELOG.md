@@ -3,6 +3,7 @@
 ### Launcher
 - Mist ID: your Mistly account, with Google or Discord (Settings → Account → Mist ID, or the Friends page). Sign-in happens in your browser: the launcher never sees your Google or Discord password
 - Offline accounts get the Mistly network with a Mist ID: friends, messages and online status. The offline username is linked to your Mist ID (3 at most, never the username of a premium Minecraft account), so a ban follows the Mist ID instead of a username anyone can change
+- Signing in to your Mist ID with a Microsoft account also links that premium account to it, checked with Mojang (the launcher never sends your Minecraft token to Mistly ID). Your skin and Mistly cosmetics then show on your profile at id.mistly.cc
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 

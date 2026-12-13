@@ -378,15 +378,12 @@ pub fn jeton_refuse(jeton: &str) {
     }
 }
 
-async fn prouver() -> anyhow::Result<String> {
-    if account::session().is_none() {
-        return prouver_mistid().await;
-    }
-    let session = account::session_pour_jouer()
-        .await
-        .ok_or_else(|| anyhow::anyhow!("pas de compte Microsoft"))?;
-    let serveur = hex::encode(rand::random::<[u8; 20]>());
-    noter("proving the account with Mojang (join)");
+/// « Rejoint » le serveur `serveur` chez Mojang avec ce compte : la preuve de compte premium
+/// que vérifient mistly.cc et Mistly ID (`hasJoined`). Le jeton ne part que chez Mojang.
+pub(crate) async fn rejoindre_mojang(
+    session: &account::Session,
+    serveur: &str,
+) -> anyhow::Result<()> {
     let r = http::client()
         .post(MOJANG_JOIN)
         .timeout(Duration::from_secs(10))
@@ -400,6 +397,19 @@ async fn prouver() -> anyhow::Result<String> {
     if !r.status().is_success() {
         anyhow::bail!("Mojang : {}", r.status());
     }
+    Ok(())
+}
+
+async fn prouver() -> anyhow::Result<String> {
+    if account::session().is_none() {
+        return prouver_mistid().await;
+    }
+    let session = account::session_pour_jouer()
+        .await
+        .ok_or_else(|| anyhow::anyhow!("pas de compte Microsoft"))?;
+    let serveur = hex::encode(rand::random::<[u8; 20]>());
+    noter("proving the account with Mojang (join)");
+    rejoindre_mojang(&session, &serveur).await?;
     let r = http::client()
         .post(format!("{API}/login"))
         .timeout(Duration::from_secs(10))
@@ -422,6 +432,12 @@ async fn prouver() -> anyhow::Result<String> {
         "early": v["early"].as_bool().unwrap_or(false),
     });
     std::fs::write(fichier(), contenu.to_string())?;
+    // compte Microsoft et Mist ID : le compte premium est lié au Mist ID (profil sur id.mistly.cc)
+    if mistid::connecte() {
+        if let Err(e) = mistid::lier_premium().await {
+            noter(format!("Mist ID: premium link failed ({e})"));
+        }
+    }
     Ok(jeton)
 }
 
