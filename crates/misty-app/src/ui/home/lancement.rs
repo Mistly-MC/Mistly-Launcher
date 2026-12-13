@@ -291,8 +291,11 @@ pub(super) async fn lancer_jeu(
     };
     connecteur::preparer(&options.dossier_jeu, connecteur, dependances.as_deref());
     // le pack d'optimisation (Sodium, Iris…), avec Mistly Client, si le réglage est activé
-    let optimise = poses.pack;
-    if optimise {
+    // seulement si Mistly Client est vraiment en place : désactivé (Fabric Loader du profil trop
+    // ancien), Sodium et les autres le seraient aussi, et Fabric refuserait de lancer le jeu
+    let optimise =
+        poses.pack && !client::jars_presents(&options.dossier_jeu.join("mods")).is_empty();
+    if poses.pack {
         passer_a(app, install::ETAPE_OPTIMISATION);
     }
     let pack = if optimise {
@@ -305,7 +308,7 @@ pub(super) async fn lancer_jeu(
             Ok(jars) => Some(jars),
             Err(e) => {
                 journal::info(&format!(
-                    "Pack d'optimisation non téléchargé ({e:#}) : la partie démarre sans le mettre à jour"
+                    "Pack d'optimisation non téléchargé ({e:#}) : la partie démarre sans lui"
                 ));
                 None
             }
@@ -314,7 +317,7 @@ pub(super) async fn lancer_jeu(
         None
     };
     let poses_pack = optimisation::preparer(&options.dossier_jeu, optimise, pack.as_deref());
-    if optimise {
+    if poses.pack {
         h(app).set_step_optimisation_value(
             loc::tf("Lancement_Mods", &[&poses_pack.to_string()]).into(),
         );

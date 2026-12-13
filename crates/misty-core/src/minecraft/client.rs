@@ -411,8 +411,8 @@ fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue>
         .flatten()
         .filter_map(|(nom, f)| {
             let url = f["url"].as_str()?;
-            // seulement le site ou GitHub
-            (url.starts_with(SITE) || url.starts_with("https://github.com/"))
+            // seulement le site ou GitHub (« https://mistly.cc.autre.com » n'est pas le site)
+            (url.starts_with(&format!("{SITE}/")) || url.starts_with("https://github.com/"))
                 .then(|| (nom.clone(), url.to_string()))
         })
         .collect();
@@ -569,8 +569,27 @@ pub async fn telecharger(version_mc: &str) -> anyhow::Result<PathBuf> {
         "Téléchargement de Mistly Client : {}",
         jar.fichier
     ));
-    download::fichier(&jar.url, &chemin, jar.sha1.as_deref()).await?;
+    if let Err(e) = download::fichier(&jar.url, &chemin, jar.sha1.as_deref()).await {
+        // le site ne répond plus : le même jar chez GitHub (même SHA-1)
+        let secours = url_github(&index().release, &jar.fichier);
+        if jar.url == secours {
+            return Err(e);
+        }
+        journal::info(&format!(
+            "Mistly Client : {} non téléchargé sur le site ({e:#}), essai sur GitHub",
+            jar.fichier
+        ));
+        download::fichier(&secours, &chemin, jar.sha1.as_deref()).await?;
+    }
     Ok(chemin)
+}
+
+/// Un fichier d'une release du mod chez GitHub (`+` est écrit %2B dans ces liens).
+fn url_github(tag: &str, fichier: &str) -> String {
+    format!(
+        "https://github.com/{DEPOT}/releases/download/{tag}/{}",
+        fichier.replace('+', "%2B")
+    )
 }
 
 /// Le jar de cette version s'il est déjà sur le disque.
@@ -1221,7 +1240,8 @@ mod tests {
                 "a.jar": { "url": "https://mistly.cc/download/client/a.jar", "size": 3 },
                 "b.jar": { "url": "https://github.com/Mistly-MC/Mistly-Client/releases/download/1.0.41/b.jar" },
                 // une URL ailleurs n'est jamais suivie
-                "c.jar": { "url": "https://exemple.com/c.jar" }
+                "c.jar": { "url": "https://exemple.com/c.jar" },
+                "d.jar": { "url": "https://mistly.cc.exemple.com/d.jar" }
             }
         });
         let r = release_du_site_depuis(&doc).unwrap();
@@ -1230,8 +1250,17 @@ mod tests {
         assert_eq!(r.urls.len(), 2);
         assert!(r.urls["a.jar"].starts_with(SITE));
         assert!(!r.urls.contains_key("c.jar"));
+        assert!(!r.urls.contains_key("d.jar"));
         // le site sans release (503) : on passe à GitHub
         assert!(release_du_site_depuis(&serde_json::json!({ "error": "unavailable" })).is_err());
+    }
+
+    #[test]
+    fn jar_de_secours_chez_github() {
+        assert_eq!(
+            url_github("1.0.42", "misty-client-1.0.42+mc1.12.2.jar"),
+            "https://github.com/Mistly-MC/Mistly-Client/releases/download/1.0.42/misty-client-1.0.42%2Bmc1.12.2.jar"
+        );
     }
 
     /// Un faux jar de Misty Client (juste son fabric.mod.json).
