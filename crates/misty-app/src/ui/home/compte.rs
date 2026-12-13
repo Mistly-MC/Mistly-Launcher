@@ -149,6 +149,8 @@ pub async fn changer_compte_microsoft(app: &Rc<App>, uuid: String) {
 /// Connexion / déconnexion : met à jour l'accueil et les options.
 pub fn session_changee(app: &Rc<App>) {
     maj_compte(app);
+    // compte Microsoft avec un Mist ID : lié (et vérifié par Mojang) sans attendre la synchro
+    misty_core::auth::synchro::reveiller();
     crate::ui::settings::maj_microsoft(app);
     crate::ui::skin::session_changee(app);
     // la page Amis suit le compte (connexion, changement, déconnexion)

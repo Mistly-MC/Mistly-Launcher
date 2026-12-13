@@ -224,6 +224,12 @@ pub async fn synchroniser() -> Result<(), mistid::MistIdErreur> {
         _ => {}
     }
 
+    // la version de ce launcher, affichée sur id.mistly.cc (envoyée quand elle change)
+    let moi = json!({ "version": crate::systeme::app_info::VERSION, "os": systeme() });
+    if distant["launcher"] != moi {
+        envoi.insert("launcher".into(), moi);
+    }
+
     // réglages et profils
     let mut a_envoyer = None;
     if distant["enabled"].as_bool() == Some(true) {

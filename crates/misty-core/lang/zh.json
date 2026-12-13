@@ -871,6 +871,8 @@
   "Param_Independant": "Mistly 是独立启动器，与 Mojang 或 Microsoft 无关。",
   "Param_Fenetre_Auto": "自动",
   "Connexion_Slogan": "如雾般轻盈的 Minecraft 启动器。",
+  "Connexion_MistId": "使用 Mist ID 继续",
+  "Connexion_MistId_Ensuite": "然后：你的 Microsoft 账户，或一个离线用户名。",
   "Connexion_MotDePasse": "你的密码在 Microsoft 页面输入，绝不在 Mistly 中输入。",
   "Bienvenue_EtapeConnexion": "登录",
   "Loader_Vanilla": "无模组",

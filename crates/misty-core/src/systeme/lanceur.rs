@@ -114,6 +114,8 @@ pub fn identifier_processus() {}
 pub fn installer(forcer: bool) {
     // Linux : entrée du menu des applications (vise le lanceur fixe, icône de la version)
     crate::systeme::shortcut::menu_applications();
+    // `mistly://` : le bouton « Ouvrir Mistly Launcher » d'id.mistly.cc
+    crate::systeme::shortcut::protocole();
     let (Some(lanceur), Some(racine)) = (chemin(), racine()) else {
         return;
     };

@@ -470,6 +470,8 @@ pub fn installer(app: &Rc<App>) {
     st.on_mistid_connect(move || connecter_mistid(&a));
     st.on_mistid_cancel(mistid::annuler_connexion);
     st.on_mistid_manage(mistid::ouvrir_compte);
+    // l'état du Mist ID dès le démarrage : l'écran de connexion du premier lancement le demande
+    rafraichir_mistid(app, None);
     let a = app.clone();
     st.on_mistid_disconnect(move || {
         let a = a.clone();

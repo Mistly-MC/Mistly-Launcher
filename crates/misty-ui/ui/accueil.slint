@@ -15,7 +15,7 @@
 // télémétrie). Thème Nuit 0.4.1 : jetons de couleur de Theme (bg, surface, control, ink…).
 
 import { Theme, Tr, Assets } from "theme.slint";
-import { AppState } from "state.slint";
+import { AppState, SettingsState } from "state.slint";
 import { LangItem, Lune, IconeNuit } from "widgets.slint";
 
 // ───────────────────────── État partagé avec Rust ─────────────────────────
@@ -170,8 +170,10 @@ component Marque inherits HorizontalLayout {
 
 // ───────────────────────── Connexion (dernière étape) ─────────────────────────
 
-/// L'écran « Sign in » du Figma : la lune, MISTLY, la connexion Microsoft, et un pseudo pour
-/// jouer hors ligne. Sert de dernière étape du premier lancement et d'écran seul (ChoixCompte).
+/// L'écran « Sign in » du Figma : la lune, MISTLY, puis d'abord le Mist ID (le compte Mistly,
+/// dans le navigateur), ensuite la connexion Microsoft ou un pseudo pour jouer hors ligne : les
+/// deux sont liés à ce Mist ID (compte premium vérifié par Mojang, pseudo hors ligne réservé).
+/// Sert de dernière étape du premier lancement et d'écran seul (ChoixCompte).
 export component Connexion inherits VerticalLayout {
     callback premium();
     callback hors-ligne(string);
@@ -202,133 +204,233 @@ export component Connexion inherits VerticalLayout {
         horizontal-alignment: center;
     }
     Rectangle { height: 40px; }
-    HorizontalLayout {
-        alignment: center;
-        Rectangle {
-            width: 380px;
-            height: 58px;
-            border-radius: 29px;
-            background: ms.pressed ? Theme.active.darker(0.12) : ms.has-hover ? Theme.active.brighter(0.06) : Theme.active;
-            transform-scale: ms.pressed ? 0.98 : 1;
-            animate background { duration: Theme.fast; }
-            animate transform-scale { duration: 140ms; easing: ease-out; }
-            HorizontalLayout {
-                alignment: center;
-                spacing: 12px;
-                // le logo Microsoft : quatre carrés
-                VerticalLayout {
+    // 1. le Mist ID d'abord
+    if !SettingsState.mistid-connected: VerticalLayout {
+        spacing: 0px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 380px;
+                height: 58px;
+                border-radius: 29px;
+                background: mid.pressed ? Theme.active.darker(0.12) : mid.has-hover ? Theme.active.brighter(0.06) : Theme.active;
+                transform-scale: mid.pressed ? 0.98 : 1;
+                animate background { duration: Theme.fast; }
+                animate transform-scale { duration: 140ms; easing: ease-out; }
+                HorizontalLayout {
                     alignment: center;
-                    Rectangle {
-                        width: 18px;
-                        height: 18px;
-                        Rectangle { x: 0; y: 0; width: 8px; height: 8px; background: Theme.on-active; }
-                        Rectangle { x: 10px; y: 0; width: 8px; height: 8px; background: Theme.on-active; }
-                        Rectangle { x: 0; y: 10px; width: 8px; height: 8px; background: Theme.on-active; }
-                        Rectangle { x: 10px; y: 10px; width: 8px; height: 8px; background: Theme.on-active; }
-                    }
-                }
-                Text {
-                    text: Tr.t("Compte_SeConnecterMs");
-                    font-family: Theme.sans-font;
-                    font-size: 15px;
-                    font-weight: 500;
-                    color: Theme.on-active;
-                    vertical-alignment: center;
-                }
-            }
-            ms := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.premium(); }
-            }
-        }
-    }
-    Rectangle { height: 12px; }
-    // hors ligne : un pseudo, puis la flèche
-    HorizontalLayout {
-        alignment: center;
-        Rectangle {
-            width: 380px;
-            height: 62px;
-            border-radius: 31px;
-            background: Theme.surface;
-            border-width: 1.5px;
-            border-color: champ.has-focus ? Theme.border-strong : Theme.border;
-            animate border-color { duration: Theme.fast; }
-            HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 9px;
-                spacing: 12px;
-                VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 42px;
-                        height: 42px;
-                        border-radius: 21px;
-                        background: Theme.control;
-                        border-width: 1.5px;
-                        border-color: Theme.border-strong;
-                        IconeNuit {
-                            nom: "garde-robe";
-                            taille: 17px;
-                            couleur: Theme.icon;
-                        }
-                    }
-                }
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    alignment: center;
-                    spacing: 2px;
-                    Rectangle {
-                        height: 20px;
-                        if root.pseudo == "": Text {
-                            x: 0;
-                            text: Tr.t("Choix_Pseudo");
-                            font-family: Theme.sans-font;
-                            font-size: 14px;
-                            color: Theme.ink-3;
-                            vertical-alignment: center;
-                        }
-                        champ := TextInput {
-                            text <=> root.pseudo;
-                            font-family: Theme.sans-font;
-                            font-size: 14px;
-                            color: Theme.ink;
-                            vertical-alignment: center;
-                            single-line: true;
-                            accepted => {
-                                if (root.pseudo-ok) {
-                                    root.hors-ligne(root.pseudo);
-                                }
-                            }
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Image {
+                            source: Assets.logo;
+                            width: 20px;
+                            height: 20px;
+                            image-rendering: pixelated;
                         }
                     }
                     Text {
-                        text: Tr.t("Choix_HorsLigne_Bouton");
+                        text: SettingsState.mistid-busy ? Tr.t("MistId_Annuler") : Tr.t("Connexion_MistId");
                         font-family: Theme.sans-font;
-                        font-size: 12px;
-                        color: Theme.ink-3;
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.on-active;
+                        vertical-alignment: center;
                     }
                 }
-                VerticalLayout {
-                    alignment: center;
-                    Rectangle {
-                        width: 42px;
-                        height: 42px;
-                        border-radius: 21px;
-                        background: !root.pseudo-ok ? Theme.control : fleche.has-hover ? Theme.border-strong : Theme.control;
-                        border-width: 1.5px;
-                        border-color: Theme.border-strong;
-                        opacity: root.pseudo-ok ? 1 : 0.45;
-                        animate opacity, background { duration: Theme.fast; }
+                mid := TouchArea {
+                    mouse-cursor: pointer;
+                    // occupé : le même bouton annule (navigateur fermé, autre compte…)
+                    clicked => { SettingsState.mistid-connect(); }
+                }
+            }
+        }
+        Rectangle { height: 16px; }
+        HorizontalLayout {
+            alignment: center;
+            Text {
+                width: 380px;
+                text: SettingsState.mistid-status;
+                font-family: Theme.sans-font;
+                font-size: 12.5px;
+                color: Theme.ink-3;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+        Rectangle { height: 8px; }
+        Text {
+            text: Tr.t("Connexion_MistId_Ensuite");
+            font-family: Theme.sans-font;
+            font-size: 12px;
+            color: Theme.ink-3;
+            horizontal-alignment: center;
+        }
+    }
+    // 2. puis Microsoft, ou un pseudo hors ligne (liés à ce Mist ID)
+    if SettingsState.mistid-connected: VerticalLayout {
+        spacing: 0px;
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                height: 30px;
+                border-radius: 15px;
+                background: Theme.surface;
+                border-width: 1px;
+                border-color: Theme.border;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 14px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        alignment: center;
                         IconeNuit {
-                            nom: "suivant";
-                            taille: 16px;
+                            nom: "check";
+                            taille: 13px;
                             couleur: Theme.icon;
                         }
-                        fleche := TouchArea {
-                            enabled: root.pseudo-ok;
-                            mouse-cursor: root.pseudo-ok ? pointer : default;
-                            clicked => { root.hors-ligne(root.pseudo); }
+                    }
+                    Text {
+                        text: SettingsState.mistid-status;
+                        font-family: Theme.sans-font;
+                        font-size: 12.5px;
+                        color: Theme.ink-2;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        max-width: 340px;
+                    }
+                }
+            }
+        }
+        Rectangle { height: 18px; }
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 380px;
+                height: 58px;
+                border-radius: 29px;
+                background: ms.pressed ? Theme.active.darker(0.12) : ms.has-hover ? Theme.active.brighter(0.06) : Theme.active;
+                transform-scale: ms.pressed ? 0.98 : 1;
+                animate background { duration: Theme.fast; }
+                animate transform-scale { duration: 140ms; easing: ease-out; }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 12px;
+                    // le logo Microsoft : quatre carrés
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 18px;
+                            height: 18px;
+                            Rectangle { x: 0; y: 0; width: 8px; height: 8px; background: Theme.on-active; }
+                            Rectangle { x: 10px; y: 0; width: 8px; height: 8px; background: Theme.on-active; }
+                            Rectangle { x: 0; y: 10px; width: 8px; height: 8px; background: Theme.on-active; }
+                            Rectangle { x: 10px; y: 10px; width: 8px; height: 8px; background: Theme.on-active; }
+                        }
+                    }
+                    Text {
+                        text: Tr.t("Compte_SeConnecterMs");
+                        font-family: Theme.sans-font;
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: Theme.on-active;
+                        vertical-alignment: center;
+                    }
+                }
+                ms := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.premium(); }
+                }
+            }
+        }
+        Rectangle { height: 12px; }
+        // hors ligne : un pseudo, puis la flèche
+        HorizontalLayout {
+            alignment: center;
+            Rectangle {
+                width: 380px;
+                height: 62px;
+                border-radius: 31px;
+                background: Theme.surface;
+                border-width: 1.5px;
+                border-color: champ.has-focus ? Theme.border-strong : Theme.border;
+                animate border-color { duration: Theme.fast; }
+                HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 9px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 42px;
+                            height: 42px;
+                            border-radius: 21px;
+                            background: Theme.control;
+                            border-width: 1.5px;
+                            border-color: Theme.border-strong;
+                            IconeNuit {
+                                nom: "garde-robe";
+                                taille: 17px;
+                                couleur: Theme.icon;
+                            }
+                        }
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 2px;
+                        Rectangle {
+                            height: 20px;
+                            if root.pseudo == "": Text {
+                                x: 0;
+                                text: Tr.t("Choix_Pseudo");
+                                font-family: Theme.sans-font;
+                                font-size: 14px;
+                                color: Theme.ink-3;
+                                vertical-alignment: center;
+                            }
+                            champ := TextInput {
+                                text <=> root.pseudo;
+                                font-family: Theme.sans-font;
+                                font-size: 14px;
+                                color: Theme.ink;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accepted => {
+                                    if (root.pseudo-ok) {
+                                        root.hors-ligne(root.pseudo);
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            text: Tr.t("Choix_HorsLigne_Bouton");
+                            font-family: Theme.sans-font;
+                            font-size: 12px;
+                            color: Theme.ink-3;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 42px;
+                            height: 42px;
+                            border-radius: 21px;
+                            background: !root.pseudo-ok ? Theme.control : fleche.has-hover ? Theme.border-strong : Theme.control;
+                            border-width: 1.5px;
+                            border-color: Theme.border-strong;
+                            opacity: root.pseudo-ok ? 1 : 0.45;
+                            animate opacity, background { duration: Theme.fast; }
+                            IconeNuit {
+                                nom: "suivant";
+                                taille: 16px;
+                                couleur: Theme.icon;
+                            }
+                            fleche := TouchArea {
+                                enabled: root.pseudo-ok;
+                                mouse-cursor: root.pseudo-ok ? pointer : default;
+                                clicked => { root.hors-ligne(root.pseudo); }
+                            }
                         }
                     }
                 }

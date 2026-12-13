@@ -871,6 +871,8 @@
   "Param_Independant": "Mistly bağımsız bir başlatıcıdır, Mojang veya Microsoft ile bağlantılı değildir.",
   "Param_Fenetre_Auto": "Otomatik",
   "Connexion_Slogan": "Sis kadar hafif Minecraft başlatıcısı.",
+  "Connexion_MistId": "Mist ID ile devam et",
+  "Connexion_MistId_Ensuite": "Sonra: Microsoft hesabın veya çevrimdışı bir kullanıcı adı.",
   "Connexion_MotDePasse": "Şifreni Microsoft'ta yazarsın, asla Mistly'de değil.",
   "Bienvenue_EtapeConnexion": "Giriş",
   "Loader_Vanilla": "Modsuz",
