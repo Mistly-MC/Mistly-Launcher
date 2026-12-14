@@ -15,6 +15,8 @@
 - When the game crashes, the launcher now says when the graphics card stopped responding (Vulkan "device lost"), and names the mod the crash goes through when there is one
 - After a crash, the mods it names can be disabled or switched to another version right from the crash window, and Mistly Client can be turned off for that profile
 - Minecraft 1.7.10, 1.8.9 and 1.12.2 with Mistly Client: the optimization pack now adds OptiFine (downloaded from optifine.net), plus EntityCulling, Phosphor and Ksyxis where they exist, for more FPS like Lunar
+- Fixed: the optimization pack could pair Sodium and Iris versions that refuse each other ("Incompatible mods found!" on 26.1.2 and 26.2): a mod of the pack that needs an exact version of another now gets it
+- Fixed: Mistly Client could stay on an old version with "Can't reach GitHub" when the site gave an outdated list of jars: the launcher now reads the list on GitHub instead
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 
