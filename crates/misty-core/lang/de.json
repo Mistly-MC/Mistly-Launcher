@@ -1144,6 +1144,8 @@
   "Crash_Memoire": "Dem Spiel ging der Arbeitsspeicher aus. Gib ihm mehr RAM unter Einstellungen > Spiel oder entferne schwere Mods.",
   "Crash_Mixin": "Ein Mod konnte das Spiel nicht verändern: Er ist wahrscheinlich nicht für diese Minecraft-Version. Aktualisiere oder entferne den Mod unten.",
   "Crash_Pilotes": "Der Grafikkartentreiber konnte das Spiel nicht starten. Aktualisiere deine Grafiktreiber (Website von NVIDIA, AMD oder Intel) und starte den PC neu.",
+  "Crash_GpuPerdue": "Die Grafikkarte hat während des Spiels nicht mehr reagiert (ihr Treiber ist abgestürzt). Aktualisiere deine Grafiktreiber (Website von NVIDIA, AMD oder Intel) und starte den Computer neu. Passiert es wieder, verringere die Sichtweite.",
+  "Crash_ModFautif": "Der Absturz läuft über die Mod unten: aktualisiere oder entferne sie und starte neu.",
   "Crash_ClasseManquante": "Ein Mod sucht etwas, das es in diesem Spiel nicht gibt: Er ist wahrscheinlich für eine andere Version, oder ein benötigter Mod fehlt.",
   "Crash_EssayerSansMisty": "Tipp: Deaktiviere Mistly Client für dieses Spiel und starte erneut.",
   "Avis_Titre": "Was können wir verbessern?",

@@ -1174,6 +1174,8 @@
   "Crash_Memoire": "The game ran out of memory. Give it more RAM in Settings > Game, or remove some heavy mods.",
   "Crash_Mixin": "A mod could not modify the game: it is probably not made for this version of Minecraft. Update or remove the mod below.",
   "Crash_Pilotes": "Your graphics card driver could not start the game. Update your graphics drivers (NVIDIA, AMD or Intel website) and restart your computer.",
+  "Crash_GpuPerdue": "The graphics card stopped responding during the game (its driver crashed). Update your graphics drivers (NVIDIA, AMD or Intel website) and restart the computer. If it happens again, lower the render distance.",
+  "Crash_ModFautif": "The crash goes through the mod below: update it or remove it, then start again.",
   "Crash_ClasseManquante": "A mod is looking for something that does not exist in this game: it is probably made for another version, or a mod it needs is missing.",
   "Crash_EssayerSansMisty": "Tip: try disabling Mistly Client for this game, then play again.",
   "Avis_Titre": "What can we improve?",

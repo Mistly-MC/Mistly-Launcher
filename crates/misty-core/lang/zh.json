@@ -1144,6 +1144,8 @@
   "Crash_Memoire": "游戏内存不足。请在 设置 > 游戏 中分配更多内存，或移除一些大型模组。",
   "Crash_Mixin": "某个模组无法修改游戏：它可能不适用于此 Minecraft 版本。请更新或移除下列模组。",
   "Crash_Pilotes": "显卡驱动无法启动游戏。请更新显卡驱动（NVIDIA、AMD 或 Intel 官网）并重启电脑。",
+  "Crash_GpuPerdue": "游戏中显卡停止响应(驱动崩溃)。请更新显卡驱动(NVIDIA、AMD 或 Intel 官网)并重启电脑。如果再次发生,请调低渲染距离。",
+  "Crash_ModFautif": "崩溃经过下面这个模组:请更新或移除它,然后重新启动。",
   "Crash_ClasseManquante": "某个模组在寻找此游戏中不存在的内容：它可能是为其他版本制作的，或缺少所需的前置模组。",
   "Crash_EssayerSansMisty": "提示：尝试为此游戏禁用 Mistly Client，然后重新启动。",
   "Avis_Titre": "我们可以改进什么？",
