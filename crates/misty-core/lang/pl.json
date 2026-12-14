@@ -1144,6 +1144,8 @@
   "Crash_Memoire": "Grze zabrakło pamięci. Przydziel więcej RAM w Ustawienia > Gra lub usuń ciężkie mody.",
   "Crash_Mixin": "Mod nie mógł zmodyfikować gry: prawdopodobnie nie jest dla tej wersji Minecrafta. Zaktualizuj lub usuń mod poniżej.",
   "Crash_Pilotes": "Sterownik karty graficznej nie mógł uruchomić gry. Zaktualizuj sterowniki (strona NVIDIA, AMD lub Intel) i uruchom ponownie komputer.",
+  "Crash_GpuPerdue": "Karta graficzna przestała odpowiadać w trakcie gry (sterownik uległ awarii). Zaktualizuj sterowniki graficzne (strona NVIDIA, AMD lub Intel) i uruchom ponownie komputer. Jeśli to się powtórzy, zmniejsz zasięg renderowania.",
+  "Crash_ModFautif": "Awaria przechodzi przez poniższy mod: zaktualizuj go lub usuń i uruchom ponownie.",
   "Crash_ClasseManquante": "Mod szuka czegoś, czego nie ma w tej grze: prawdopodobnie jest dla innej wersji lub brakuje potrzebnego mu moda.",
   "Crash_EssayerSansMisty": "Wskazówka: spróbuj wyłączyć Mistly Client dla tej gry i uruchom ponownie.",
   "Avis_Titre": "Co możemy poprawić?",

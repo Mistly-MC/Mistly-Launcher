@@ -76,6 +76,110 @@ fn config_mixin(ligne: &str) -> Option<String> {
     (nom.len() > 5).then(|| nom.to_string())
 }
 
+/// Paquets du jeu, de Java et des loaders : jamais « le mod en cause ».
+const PAQUETS_DU_JEU: [&str; 22] = [
+    "net.minecraft.",
+    "com.mojang.",
+    "java.",
+    "javax.",
+    "jdk.",
+    "sun.",
+    "com.sun.",
+    "net.fabricmc.",
+    "org.quiltmc.",
+    "net.neoforged.",
+    "net.minecraftforge.",
+    "cpw.mods.",
+    "org.spongepowered.",
+    "com.llamalad7.mixinextras.",
+    "org.lwjgl.",
+    "it.unimi.",
+    "com.google.",
+    "io.netty.",
+    "org.apache.",
+    "org.slf4j.",
+    "kotlin.",
+    "org.joml.",
+];
+
+/// Préfixes des méthodes ajoutées par un mixin : `handler$abc000$modid$nom`.
+const MIXINS: [&str; 9] = [
+    "handler",
+    "redirect",
+    "wrapOperation",
+    "wrapMethod",
+    "modify",
+    "modifyExpressionValue",
+    "modifyReturnValue",
+    "localvar",
+    "constant",
+];
+
+/// Le mod d'une ligne de pile `at knot//com.exemple.Classe.methode(…)` : son paquet, ou l'id du
+/// mod dont un mixin a ajouté la méthode à une classe du jeu.
+fn mod_de_la_ligne(ligne: &str) -> Option<String> {
+    let t = ligne.trim().strip_prefix("at ")?;
+    let t = t.rsplit_once("//").map_or(t, |(_, r)| r);
+    let t = t.split('(').next()?;
+    let (classe, methode) = t.rsplit_once('.')?;
+    // un mixin dans une classe du jeu : l'id du mod est dans le nom de la méthode
+    let parts: Vec<&str> = methode.split('$').collect();
+    if parts.len() >= 4 && MIXINS.contains(&parts[0]) && !parts[2].is_empty() {
+        return Some(parts[2].to_string());
+    }
+    if PAQUETS_DU_JEU.iter().any(|p| classe.starts_with(p)) {
+        return None;
+    }
+    // le paquet, sans la classe ni les sous-paquets courants : `com.mr_toad.gpu_booster`
+    let morceaux: Vec<&str> = classe.split('.').collect();
+    let n = morceaux
+        .iter()
+        .position(|m| {
+            m.chars().next().is_some_and(char::is_uppercase)
+                || matches!(
+                    *m,
+                    "client" | "mixin" | "mixins" | "common" | "impl" | "api"
+                )
+        })
+        .unwrap_or(morceaux.len())
+        .clamp(1, 3);
+    Some(morceaux[..n].join("."))
+}
+
+/// Le mod par lequel passe la dernière cause (`Caused by:`) du plantage, s'il y en a un.
+fn mod_en_cause(lignes: &[String]) -> Option<String> {
+    let debut = lignes.iter().position(|l| {
+        contient(
+            l,
+            &[
+                "Reported exception thrown",
+                "---- Minecraft Crash Report ----",
+                "Exception in thread \"main\"",
+            ],
+        )
+    })?;
+    let fin = lignes[debut..]
+        .iter()
+        .skip(1)
+        .position(|l| l.contains("---- Minecraft Crash Report ----"))
+        .map_or(lignes.len(), |i| debut + 1 + i);
+    let zone = &lignes[debut..fin.min(debut + 200)];
+    // la cause la plus profonde, sinon l'exception elle-même
+    let cause = zone
+        .iter()
+        .rposition(|l| l.trim_start().starts_with("Caused by:"))
+        .unwrap_or(0);
+    let est_pile =
+        |l: &String| l.trim_start().starts_with("at ") || l.trim_start().starts_with("...");
+    zone[cause + 1..]
+        .iter()
+        // sans `Caused by:`, la pile suit le titre et le message de l'exception
+        .skip_while(|l| !est_pile(l))
+        .take_while(|l| l.trim_start().starts_with("at ") || l.trim_start().starts_with("..."))
+        .take(25)
+        .find_map(|l| mod_de_la_ligne(l))
+}
+
 /// Cherche une cause connue dans la console d'une partie plantée (lignes dans l'ordre).
 pub fn analyser(lignes: &[String]) -> Option<Diagnostic> {
     let d = |cle, details| Some(Diagnostic { cle, details });
@@ -241,6 +345,17 @@ pub fn analyser(lignes: &[String]) -> Option<Diagnostic> {
         ) {
             return d("Crash_Pilotes", vec![propre(l)]);
         }
+        // la carte graphique a cessé de répondre pendant la partie (Vulkan, pilote planté)
+        if contient(
+            l,
+            &[
+                "VK_ERROR_DEVICE_LOST",
+                "GpuDeviceLossException",
+                "DXGI_ERROR_DEVICE_REMOVED",
+            ],
+        ) {
+            return d("Crash_GpuPerdue", vec![]);
+        }
         if l.contains("EXCEPTION_ACCESS_VIOLATION") {
             let pilote = lignes[i..].iter().take(30).any(|s| {
                 contient(
@@ -255,6 +370,10 @@ pub fn analyser(lignes: &[String]) -> Option<Diagnostic> {
                 return d("Crash_Pilotes", vec![]);
             }
         }
+    }
+    // la cause du plantage passe par le code d'un mod : il est sûrement en cause
+    if let Some(m) = mod_en_cause(lignes) {
+        return d("Crash_ModFautif", vec![m]);
     }
     // classe ou méthode absente : le plus souvent un mod pour une autre version, ou une dépendance manquante
     for l in lignes {
@@ -346,6 +465,27 @@ mod tests {
             .cle,
             "Crash_Pilotes"
         );
+    }
+
+    #[test]
+    fn carte_graphique_perdue() {
+        let d = analyser(&l("[03:14:19] [Render thread/FATAL]: Reported exception thrown!\nnet.minecraft.ReportedException: Render Frame\n\tat knot//net.minecraft.client.Minecraft.runTick(Minecraft.java:1301)\nCaused by: com.mojang.renderpearl.api.device.GpuDeviceLossException: VK_ERROR_DEVICE_LOST: Failed to present image\n\tat knot//com.mojang.renderpearl.backend.vulkan.VulkanUtils.crashIfFailure(VulkanUtils.java:37)")).unwrap();
+        assert_eq!(d.cle, "Crash_GpuPerdue");
+    }
+
+    #[test]
+    fn mod_dans_la_cause() {
+        // GPU Booster : sa classe est dans la cause
+        let d = analyser(&l("[20:34:43] [Render thread/FATAL]: Reported exception thrown!\nnet.minecraft.class_148: Rendering entity in world\n\tat knot//net.minecraft.class_898.method_72976(class_898.java:180)\n\tat knot//net.minecraft.class_757.wrapMethod$eje000$sodium-extra$sodiumExtra$renderPaniniWorld(class_757.java:11001)\nCaused by: java.lang.ArrayIndexOutOfBoundsException: Index 36 out of bounds for length 32\n\tat knot//com.mr_toad.gpu_booster.client.rendering.RenderTypesCache.getOrCreateType(RenderTypesCache.java:44)\n\tat knot//net.minecraft.class_12249.handler$cdp000$gpu_booster$cachedOutline(class_12249.java:1413)\n\t... 12 more")).unwrap();
+        assert_eq!(
+            (d.cle, d.details[0].as_str()),
+            ("Crash_ModFautif", "com.mr_toad.gpu_booster")
+        );
+        // un mixin dans une classe du jeu : l'id du mod
+        let d = analyser(&l("---- Minecraft Crash Report ----\njava.lang.NullPointerException: x\n\tat knot//net.minecraft.class_1.handler$zza000$coolmod$tick(class_1.java:3)\n\tat knot//net.minecraft.class_2.run(class_2.java:9)")).unwrap();
+        assert_eq!(d.details, vec!["coolmod".to_string()]);
+        // que du jeu : rien à accuser
+        assert!(analyser(&l("[12:53:52] [Render thread/FATAL]: Reported exception thrown!\nnet.minecraft.ReportedException: Render Frame\nCaused by: java.lang.NullPointerException: Block models not yet initialized\n\tat java.base/java.util.Objects.requireNonNull(Objects.java:246)\n\tat knot//net.minecraft.client.resources.model.ModelManager.getBlockStateModelSet(ModelManager.java:89)")).is_none());
     }
 
     #[test]

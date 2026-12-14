@@ -1144,6 +1144,8 @@
   "Crash_Memoire": "Het spel had te weinig geheugen. Geef het meer RAM in Instellingen > Spel of verwijder zware mods.",
   "Crash_Mixin": "Een mod kon het spel niet aanpassen: hij is waarschijnlijk niet voor deze Minecraft-versie. Werk de mod hieronder bij of verwijder hem.",
   "Crash_Pilotes": "Het stuurprogramma van je videokaart kon het spel niet starten. Werk je grafische drivers bij (site van NVIDIA, AMD of Intel) en herstart je computer.",
+  "Crash_GpuPerdue": "De videokaart reageerde niet meer tijdens het spel (het stuurprogramma is gecrasht). Werk je grafische stuurprogramma's bij (site van NVIDIA, AMD of Intel) en start de computer opnieuw. Gebeurt het weer, verlaag dan de weergaveafstand.",
+  "Crash_ModFautif": "De crash loopt via de mod hieronder: werk hem bij of verwijder hem en start opnieuw.",
   "Crash_ClasseManquante": "Een mod zoekt iets dat niet in dit spel bestaat: hij is waarschijnlijk voor een andere versie, of er ontbreekt een mod die hij nodig heeft.",
   "Crash_EssayerSansMisty": "Tip: probeer Mistly Client uit te schakelen voor dit spel en speel opnieuw.",
   "Avis_Titre": "Wat kunnen we verbeteren?",

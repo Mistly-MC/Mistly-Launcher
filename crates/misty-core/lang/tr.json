@@ -1144,6 +1144,8 @@
   "Crash_Memoire": "Oyunun belleği yetmedi. Ayarlar > Oyun bölümünden daha fazla RAM ver ya da ağır modları kaldır.",
   "Crash_Mixin": "Bir mod oyunu değiştiremedi: muhtemelen bu Minecraft sürümü için değil. Aşağıdaki modu güncelle veya kaldır.",
   "Crash_Pilotes": "Ekran kartı sürücün oyunu başlatamadı. Grafik sürücülerini güncelle (NVIDIA, AMD veya Intel sitesi) ve bilgisayarı yeniden başlat.",
+  "Crash_GpuPerdue": "Ekran kartı oyun sırasında yanıt vermeyi bıraktı (sürücüsü çöktü). Grafik sürücülerini güncelle (NVIDIA, AMD veya Intel sitesi) ve bilgisayarı yeniden başlat. Tekrar olursa görüş mesafesini düşür.",
+  "Crash_ModFautif": "Çökme aşağıdaki moddan geçiyor: güncelle ya da kaldır, sonra yeniden başlat.",
   "Crash_ClasseManquante": "Bir mod bu oyunda olmayan bir şeyi arıyor: muhtemelen başka bir sürüm için yapılmış ya da ihtiyaç duyduğu bir mod eksik.",
   "Crash_EssayerSansMisty": "İpucu: bu oyun için Mistly Client'ı devre dışı bırakıp tekrar oyna.",
   "Avis_Titre": "Neyi geliştirebiliriz?",

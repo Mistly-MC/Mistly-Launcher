@@ -1144,6 +1144,8 @@
   "Crash_Memoire": "Game kehabisan memori. Beri RAM lebih banyak di Pengaturan > Game, atau hapus beberapa mod berat.",
   "Crash_Mixin": "Sebuah mod gagal mengubah game: kemungkinan bukan untuk versi Minecraft ini. Perbarui atau hapus mod di bawah.",
   "Crash_Pilotes": "Driver kartu grafis tidak bisa menjalankan game. Perbarui driver grafis (situs NVIDIA, AMD, atau Intel) lalu mulai ulang komputer.",
+  "Crash_GpuPerdue": "Kartu grafis berhenti merespons saat bermain (drivernya crash). Perbarui driver grafis (situs NVIDIA, AMD, atau Intel) dan mulai ulang komputer. Jika terulang, kurangi jarak render.",
+  "Crash_ModFautif": "Crash melewati mod di bawah: perbarui atau hapus, lalu jalankan lagi.",
   "Crash_ClasseManquante": "Sebuah mod mencari sesuatu yang tidak ada di game ini: kemungkinan dibuat untuk versi lain, atau mod yang dibutuhkannya tidak ada.",
   "Crash_EssayerSansMisty": "Tips: coba nonaktifkan Mistly Client untuk game ini, lalu main lagi.",
   "Avis_Titre": "Apa yang bisa kami tingkatkan?",

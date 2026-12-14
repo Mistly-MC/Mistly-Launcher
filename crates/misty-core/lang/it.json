@@ -1174,6 +1174,8 @@
   "Crash_Memoire": "Il gioco ha esaurito la memoria. Assegnagli più RAM in Impostazioni > Gioco o rimuovi qualche mod pesante.",
   "Crash_Mixin": "Una mod non è riuscita a modificare il gioco: probabilmente non è fatta per questa versione di Minecraft. Aggiorna o rimuovi la mod qui sotto.",
   "Crash_Pilotes": "Il driver della scheda grafica non è riuscito ad avviare il gioco. Aggiorna i driver grafici (sito NVIDIA, AMD o Intel) e riavvia il computer.",
+  "Crash_GpuPerdue": "La scheda video ha smesso di rispondere durante la partita (il suo driver si è bloccato). Aggiorna i driver grafici (sito di NVIDIA, AMD o Intel) e riavvia il computer. Se succede di nuovo, abbassa la distanza di rendering.",
+  "Crash_ModFautif": "Il crash passa dalla mod qui sotto: aggiornala o rimuovila, poi riavvia.",
   "Crash_ClasseManquante": "Una mod cerca qualcosa che non esiste in questo gioco: probabilmente è fatta per un'altra versione, o manca una mod di cui ha bisogno.",
   "Crash_EssayerSansMisty": "Suggerimento: prova a disattivare Mistly Client per questo gioco, poi rigioca.",
   "Avis_Titre": "Cosa possiamo migliorare?",
