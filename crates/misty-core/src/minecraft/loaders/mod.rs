@@ -16,7 +16,7 @@
 mod fabric;
 mod forge;
 mod liteloader;
-mod optifine;
+pub(crate) mod optifine;
 
 use super::{install, FileProgress, McDirs};
 use crate::systeme::version_compat;

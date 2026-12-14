@@ -46,6 +46,33 @@ async fn liste() -> anyhow::Result<Vec<(String, String)>> {
     Ok(liste)
 }
 
+/// Le vrai lien de téléchargement d'un fichier, lu sur la page intermédiaire "adloadx".
+async fn lien(fichier: &str) -> anyhow::Result<String> {
+    let page = http::get_text(&format!("https://optifine.net/adloadx?f={fichier}")).await?;
+    regex::Regex::new(r"downloadx\?f=[^\x22'<>\s]+")
+        .unwrap()
+        .find(&page)
+        .map(|m| format!("https://optifine.net/{}", m.as_str()))
+        .ok_or_else(|| anyhow::anyhow!("Lien de téléchargement OptiFine introuvable"))
+}
+
+/// OptiFine comme mod Forge (1.7.10, 1.8.9, 1.12.2 : il se met dans `mods`), pris sur optifine.net
+/// dans `dossier` : la dernière version stable pour `mc`. Un fichier déjà là n'est pas repris.
+pub async fn jar_forge(mc: &str, dossier: &std::path::Path) -> anyhow::Result<std::path::PathBuf> {
+    let fichier = liste()
+        .await?
+        .into_iter()
+        .find(|(v, f)| v == mc && !f.starts_with("preview_"))
+        .map(|(_, f)| f)
+        .ok_or_else(|| anyhow::anyhow!("Pas d'OptiFine stable pour Minecraft {mc}"))?;
+    let chemin = dossier.join(&fichier);
+    if !chemin.is_file() {
+        std::fs::create_dir_all(dossier)?;
+        download::fichier(&lien(&fichier).await?, &chemin, None).await?;
+    }
+    Ok(chemin)
+}
+
 pub async fn disponible(version: &str) -> bool {
     liste()
         .await
@@ -85,12 +112,7 @@ pub async fn installer(
     progression(0, 1, &fichier);
 
     // Le vrai lien de téléchargement est sur la page intermédiaire "adloadx"
-    let page = http::get_text(&format!("https://optifine.net/adloadx?f={fichier}")).await?;
-    let lien = regex::Regex::new(r"downloadx\?f=[^\x22'<>\s]+")
-        .unwrap()
-        .find(&page)
-        .map(|m| format!("https://optifine.net/{}", m.as_str()))
-        .ok_or_else(|| anyhow::anyhow!("Lien de téléchargement OptiFine introuvable"))?;
+    let lien = lien(&fichier).await?;
 
     let travail =
         std::env::temp_dir().join(format!("misty-optifine-{}", uuid::Uuid::new_v4().simple()));

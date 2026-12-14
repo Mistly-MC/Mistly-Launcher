@@ -16,9 +16,12 @@
 //! FerriteCore (la mémoire), EntityCulling (les entités cachées ne sont plus dessinées),
 //! ImmediatelyFast (l'interface) et ModernFix (le démarrage), plus leurs dépendances obligatoires
 //! (Fabric API). Seulement des mods de performance, aucun qui change le jeu. Sur les anciennes
-//! versions Forge (1.7.10, 1.8.9, 1.12.2), FoamFix (la mémoire) : OptiFine ne peut pas être
-//! redistribué, et les portages de Sodium de ces versions (Angelica, Nothirium) demandent un
-//! chargeur Mixin à part, qui se heurterait à celui de Mistly Client.
+//! versions Forge (1.7.10, 1.8.9, 1.12.2), comme Lunar : OptiFine (le rendu), pris par le launcher
+//! du joueur sur optifine.net (jamais redistribué), plus FoamFix (la mémoire), EntityCulling,
+//! Phosphor (la lumière) et Ksyxis (le chargement des mondes) quand ils existent pour la version.
+//! Un mod Forge qui demande un autre mod (un chargeur Mixin à part : UniMixins, MixinBooter) est
+//! laissé de côté : il se heurterait au Mixin de Mistly Client. Les portages de Sodium de ces
+//! versions (Angelica, Nothirium) aussi, pour la même raison.
 //!
 //! Chaque mod est pris sur Modrinth, dans sa version la plus récente pour la version du jeu (une
 //! version stable si elle existe) ; un mod qui n'existe pas pour cette version est simplement
@@ -48,7 +51,7 @@ const FABRIC: &[&str] = &[
     "modernfix",
 ];
 /// Les projets Modrinth du pack sur Forge (anciennes versions).
-const FORGE: &[&str] = &["foamfix"];
+const FORGE: &[&str] = &["foamfix", "entityculling", "phosphorlegacyforge", "ksyxis"];
 
 /// Mods qui font déjà ce travail : un profil qui en a un ne reçoit pas le pack (identifiants de
 /// mod Fabric ou Forge).
@@ -130,6 +133,16 @@ async fn resoudre(
         let Some(version) = liste.into_iter().nth(stable.unwrap_or(0)) else {
             continue;
         };
+        // Forge : un mod qui en demande un autre (un chargeur Mixin à part) est laissé de côté
+        let forge = loader.eq_ignore_ascii_case(loaders::FORGE);
+        if forge
+            && version
+                .dependencies
+                .iter()
+                .any(|d| d.dependency_type == "required")
+        {
+            continue;
+        }
         if fichiers.iter().any(|(p, _)| *p == version.project_id) {
             continue;
         }
@@ -195,6 +208,19 @@ pub async fn telecharger(version_mc: &str, loader: &str) -> anyhow::Result<Vec<P
         }
         chemins.push(chemin);
     }
+    // Forge : OptiFine, pris sur optifine.net (sans lui, le reste du pack sert quand même)
+    if loader.eq_ignore_ascii_case(loaders::FORGE) {
+        match loaders::optifine::jar_forge(version_mc, &dossier).await {
+            Ok(chemin) => chemins.push(chemin),
+            Err(e) => {
+                journal::info(&format!(
+                    "OptiFine non ajouté au pack d'optimisation : {e:#}"
+                ));
+                // celui déjà téléchargé sert encore
+                chemins.extend(presents.iter().filter(|p| est_optifine(p)).cloned());
+            }
+        }
+    }
     for ancien in presents {
         if !chemins.contains(&ancien) {
             let _ = fs::remove_file(ancien);
@@ -215,6 +241,15 @@ fn jars(dossier: &Path) -> Vec<PathBuf> {
         .map(|f| f.path())
         .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("jar")))
         .collect()
+}
+
+/// Le jar d'OptiFine (reconnu à son nom : il n'a pas d'identifiant de mod partout) ?
+fn est_optifine(chemin: &Path) -> bool {
+    chemin.file_name().is_some_and(|n| {
+        n.to_string_lossy()
+            .to_ascii_lowercase()
+            .contains("optifine")
+    })
 }
 
 /// Un jar posé par le launcher pour le pack ?
