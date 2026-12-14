@@ -166,7 +166,7 @@ fn index() -> Index {
 }
 
 /// Jars compilés d'un dossier du mod : `versions/<minecraft>/build/libs/misty-client-<v>+mc<mc>.jar`
-/// (Fabric) et `forge-<minecraft>/build/libs/` (Forge)
+/// (Fabric) et `legacy/forge-<minecraft>/build/libs/` (Forge ; `forge-<minecraft>/` à la racine avant)
 /// (le plus récent par version), et les versions de Minecraft de chacun (`mod.mc_releases` de
 /// `stonecutter.properties.toml`, sinon celle de son nom).
 fn index_local(racine: &Path) -> Index {
@@ -182,11 +182,11 @@ fn index_local(racine: &Path) -> Index {
         .flatten()
         .map(|v| (v.path().join("build/libs"), loaders::FABRIC))
         .collect();
+    // les jars Forge sont dans legacy/ (à la racine dans les anciens clones)
     libs.extend(
-        fs::read_dir(racine)
-            .into_iter()
-            .flatten()
-            .flatten()
+        [racine.to_path_buf(), racine.join("legacy")]
+            .iter()
+            .flat_map(|d| fs::read_dir(d).into_iter().flatten().flatten())
             .filter(|d| d.file_name().to_string_lossy().starts_with("forge-"))
             .map(|d| (d.path().join("build/libs"), loaders::FORGE)),
     );
