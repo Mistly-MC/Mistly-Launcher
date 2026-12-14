@@ -378,6 +378,31 @@ pub fn mondes(instance: &Instance) -> Vec<String> {
     liste.into_iter().map(|(_, n)| n).collect()
 }
 
+#[cfg(test)]
+mod tests_cites {
+    use super::cite_le_jar;
+
+    #[test]
+    fn retrouve_un_mod_par_id_paquet_ou_mixins() {
+        let ids = vec!["gpu_booster".to_string()];
+        let noms = vec![
+            "fabric.mod.json".to_string(),
+            "gpu_booster.mixins.json".to_string(),
+            "com/mr_toad/gpu_booster/client/Cache.class".to_string(),
+        ];
+        assert!(cite_le_jar("gpu_booster", &ids, &noms));
+        assert!(cite_le_jar("GPU_Booster", &ids, &noms));
+        assert!(cite_le_jar("com.mr_toad.gpu_booster", &ids, &noms));
+        assert!(cite_le_jar("gpu_booster.mixins.json", &ids, &noms));
+        assert!(!cite_le_jar(
+            "com.mr_toad",
+            &ids,
+            &["com/mr_toadx/A.class".to_string()]
+        ));
+        assert!(!cite_le_jar("sodium", &ids, &noms));
+    }
+}
+
 pub fn nom_sans_suffixe(nom_fichier: &str) -> String {
     let mut nom = nom_fichier;
     if nom.to_lowercase().ends_with(SUFFIXE_DESACTIVE) {
@@ -390,6 +415,76 @@ pub fn nom_sans_suffixe(nom_fichier: &str) -> String {
 }
 
 // ───────────────────────── Liste ─────────────────────────
+
+/// Les mods actifs du profil que nomme un plantage (`diagnostic::mods_cites`) : par leur id
+/// (`fabric.mod.json`, `quilt.mod.json`, `mods.toml`), leur paquet Java ou leur fichier de mixins.
+pub fn mods_cites(instance: &Instance, cites: &[String]) -> Vec<ContenuInstalle> {
+    if cites.is_empty() {
+        return Vec::new();
+    }
+    lister(instance)
+        .into_iter()
+        .filter(|c| c.type_ == MOD && c.actif() && c.chemin_fichier.is_file())
+        .filter(|c| {
+            let Some((ids, noms)) = ids_et_fichiers(&c.chemin_fichier) else {
+                return false;
+            };
+            cites.iter().any(|cite| cite_le_jar(cite, &ids, &noms))
+        })
+        .collect()
+}
+
+/// Le jar est-il le mod nommé : un fichier de mixins qu'il contient, un paquet Java qu'il contient,
+/// ou son id.
+fn cite_le_jar(cite: &str, ids: &[String], noms: &[String]) -> bool {
+    if cite.ends_with(".json") {
+        let fin = format!("/{cite}");
+        noms.iter().any(|n| n == cite || n.ends_with(&fin))
+    } else if cite.contains('.') {
+        let paquet = format!("{}/", cite.replace('.', "/"));
+        noms.iter().any(|n| n.starts_with(&paquet))
+    } else {
+        ids.iter().any(|i| i.eq_ignore_ascii_case(cite))
+    }
+}
+
+/// Les ids d'un jar de mod (Fabric, Quilt, Forge, NeoForge) et les noms de ses fichiers.
+fn ids_et_fichiers(chemin: &Path) -> Option<(Vec<String>, Vec<String>)> {
+    use std::io::Read;
+    let fichier = fs::File::open(chemin).ok()?;
+    let mut zip = zip::ZipArchive::new(std::io::BufReader::new(fichier)).ok()?;
+    let noms: Vec<String> = zip.file_names().flatten().map(|n| n.to_string()).collect();
+    let mut texte = |nom: &str| -> Option<String> {
+        let mut f = zip.by_name(nom).ok()?;
+        let mut s = String::new();
+        f.by_ref().take(256 * 1024).read_to_string(&mut s).ok()?;
+        Some(s)
+    };
+    let mut ids = Vec::new();
+    let json = |t: String| serde_json::from_str::<serde_json::Value>(&t).ok();
+    if let Some(v) = texte("fabric.mod.json").and_then(json) {
+        ids.extend(v["id"].as_str().map(str::to_string));
+    }
+    if let Some(v) = texte("quilt.mod.json").and_then(json) {
+        ids.extend(v["quilt_loader"]["id"].as_str().map(str::to_string));
+    }
+    for nom in ["META-INF/mods.toml", "META-INF/neoforge.mods.toml"] {
+        for l in texte(nom).unwrap_or_default().lines() {
+            if let Some(reste) = l.trim().strip_prefix("modId") {
+                let id = reste.trim_start().trim_start_matches('=').trim();
+                ids.push(
+                    id.split('#')
+                        .next()
+                        .unwrap_or("")
+                        .trim()
+                        .trim_matches('"')
+                        .to_string(),
+                );
+            }
+        }
+    }
+    Some((ids, noms))
+}
 
 pub fn lister(instance: &Instance) -> Vec<ContenuInstalle> {
     let mut metas: HashMap<String, ContenuMeta> = HashMap::new();
