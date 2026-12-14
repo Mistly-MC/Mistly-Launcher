@@ -13,6 +13,7 @@
 - "Sync now": Settings → Account → Mist ID, or Sync now on id.mistly.cc (the open launcher syncs at once, and the page shows when it is done)
 - Offline accounts follow your Mist ID: a username added on id.mistly.cc or another PC shows up here, one removed there leaves, and one added here is linked to your Mist ID. A username already linked to another Mist ID, or the name of a premium account, can no longer be added
 - When the game crashes, the launcher now says when the graphics card stopped responding (Vulkan "device lost"), and names the mod the crash goes through when there is one
+- After a crash, the mods it names can be disabled or switched to another version right from the crash window, and Mistly Client can be turned off for that profile
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 

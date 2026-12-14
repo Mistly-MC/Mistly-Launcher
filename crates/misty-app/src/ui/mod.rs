@@ -403,7 +403,7 @@ pub fn installer(app: &Rc<App>) {
                     .map(|l| l.to_string())
                     .collect();
                     let d = misty_core::systeme::diagnostic::analyser(&lignes);
-                    console::signaler_plantage(&a, d, true);
+                    console::signaler_plantage(&a, d, true, None);
                 } else if n == 98 {
                     // le choix de version (Java)
                     let h = a.ui.global::<crate::HomeState>();

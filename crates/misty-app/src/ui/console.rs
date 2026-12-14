@@ -19,6 +19,8 @@
 
 use super::{dialogs, lancer, App};
 use crate::{ConsoleState, LogLine, LogPane};
+use misty_core::contenu::content::{self, ContenuInstalle};
+use misty_core::minecraft::instances::{self, Instance};
 use misty_core::{
     auth::account, systeme::journal, systeme::loc, systeme::reglages, systeme::system_info,
     systeme::telemetry,
@@ -393,13 +395,23 @@ fn copier(texte: &str) {
     misty_core::systeme::system_info::copier_texte(texte);
 }
 
+/// Ce que propose la boîte d'un plantage.
+enum ActionPlantage {
+    Desactiver(ContenuInstalle),
+    ChangerVersion(ContenuInstalle),
+    SansMisty,
+    Console,
+}
+
 /// Fin d'une partie plantée : explique la cause reconnue dans une boîte (sans lire les logs),
 /// et propose de jouer sans Mistly Client quand il était dans la partie (Fabric, NeoForge).
+/// Les mods en cause trouvés dans le profil s'y désactivent ou changent de version en un clic.
 /// Rien à afficher (cause inconnue, sans Mistly Client) : la console suffit.
 pub fn signaler_plantage(
     app: &Rc<App>,
     diagnostic: Option<misty_core::systeme::diagnostic::Diagnostic>,
     sans_misty: bool,
+    instance: Option<Instance>,
 ) {
     if diagnostic.is_none() && !sans_misty {
         return;
@@ -419,21 +431,173 @@ pub fn signaler_plantage(
         message.push_str("\n\n");
         message.push_str(&loc::t("Crash_EssayerSansMisty"));
     }
+    let cites = diagnostic
+        .as_ref()
+        .map(misty_core::systeme::diagnostic::mods_cites)
+        .unwrap_or_default();
     let a = app.clone();
     lancer(async move {
-        let console = dialogs::confirmer(
-            &a,
-            &loc::t("Crash_Titre"),
-            message.trim(),
-            Some(&loc::t("Crash_VoirConsole")),
-            Some("OK"),
-            true,
-        )
-        .await;
-        if console {
-            ouvrir(&a);
+        // les mods nommés par le plantage, retrouvés dans le profil (lecture des jars en arrière-plan)
+        let mods = match (&instance, cites.is_empty()) {
+            (Some(i), false) => {
+                let (i2, c2) = (i.clone(), cites.clone());
+                a.bloquant(move || content::mods_cites(&i2, &c2)).await
+            }
+            _ => Vec::new(),
+        };
+        let mut actions = Vec::new();
+        for m in mods.into_iter().take(3) {
+            if m.meta.as_ref().is_some_and(|x| x.project_id.is_some()) {
+                actions.push(ActionPlantage::ChangerVersion(m.clone()));
+            }
+            actions.push(ActionPlantage::Desactiver(m));
+        }
+        if sans_misty && instance.is_some() {
+            actions.push(ActionPlantage::SansMisty);
+        }
+        if actions.is_empty() {
+            let console = dialogs::confirmer(
+                &a,
+                &loc::t("Crash_Titre"),
+                message.trim(),
+                Some(&loc::t("Crash_VoirConsole")),
+                Some("OK"),
+                true,
+            )
+            .await;
+            if console {
+                ouvrir(&a);
+            }
+            return;
+        }
+        actions.push(ActionPlantage::Console);
+        let libelles: Vec<String> = actions
+            .iter()
+            .map(|x| match x {
+                ActionPlantage::Desactiver(m) => loc::tf("Crash_Desactiver", &[&m.titre()]),
+                ActionPlantage::ChangerVersion(m) => loc::tf("Crash_ChangerVersion", &[&m.titre()]),
+                ActionPlantage::SansMisty => loc::t("Crash_SansMistyProfil"),
+                ActionPlantage::Console => loc::t("Crash_VoirConsole"),
+            })
+            .collect();
+        let Some(choix) =
+            dialogs::choisir(&a, &loc::t("Crash_Titre"), message.trim(), &libelles).await
+        else {
+            return;
+        };
+        let Some(action) = actions.into_iter().nth(choix) else {
+            return;
+        };
+        match (action, instance) {
+            (ActionPlantage::Console, _) => ouvrir(&a),
+            (ActionPlantage::Desactiver(m), _) => match content::basculer(&m) {
+                Ok(_) => {
+                    dialogs::info(
+                        &a,
+                        &loc::t("Crash_Titre"),
+                        &loc::tf("Crash_Fait_Desactive", &[&m.titre()]),
+                    )
+                    .await
+                }
+                Err(e) => dialogs::erreur(&a, &loc::t("Crash_Titre"), &format!("{e:#}")).await,
+            },
+            (ActionPlantage::ChangerVersion(m), Some(i)) => changer_version(&a, &i, &m).await,
+            (ActionPlantage::SansMisty, Some(mut i)) => {
+                i.misty_client = Some(false);
+                let _ = instances::sauver(&i);
+                // le profil ouvert dans le launcher garde le même réglage
+                if let Some(ouvert) = a.instance.borrow_mut().instance.as_mut() {
+                    if ouvert.id == i.id {
+                        ouvert.misty_client = Some(false);
+                    }
+                }
+                dialogs::info(&a, &loc::t("Crash_Titre"), &loc::t("Crash_Fait_SansMisty")).await;
+            }
+            _ => {}
         }
     });
+}
+
+/// Une autre version d'un mod en cause : les versions compatibles avec le profil, au choix.
+async fn changer_version(app: &Rc<App>, instance: &Instance, m: &ContenuInstalle) {
+    let Some(meta) = m.meta.clone() else { return };
+    let Some(projet) = meta.project_id.clone() else {
+        return;
+    };
+    let (i2, source, p2, t2) = (
+        instance.clone(),
+        meta.source().to_string(),
+        projet.clone(),
+        m.type_.clone(),
+    );
+    let versions = app
+        .bg(async move { content::versions_compatibles(&i2, &source, &p2, &t2).await })
+        .await
+        .unwrap_or_default();
+    // la version installée n'est pas un choix : elle vient de planter
+    let versions: Vec<_> = versions
+        .into_iter()
+        .filter(|v| Some(&v.id) != meta.version_id.as_ref())
+        .take(40)
+        .collect();
+    if versions.is_empty() {
+        dialogs::info(
+            app,
+            &loc::t("Crash_Titre"),
+            &loc::tf("Crash_AucuneVersion", &[&m.titre()]),
+        )
+        .await;
+        return;
+    }
+    let libelles: Vec<String> = versions
+        .iter()
+        .map(|v| {
+            if v.stable {
+                v.nom.clone()
+            } else {
+                format!("{}  ·  {}", v.nom, loc::t("Decouvrir_Beta"))
+            }
+        })
+        .collect();
+    let Some(n) = dialogs::choisir(
+        app,
+        &loc::t("Decouvrir_ChoisirVersion"),
+        &loc::tf(
+            "Decouvrir_ChoisirVersion_Texte",
+            &[&m.titre(), &instance.version_mc, &instance.loader],
+        ),
+        &libelles,
+    )
+    .await
+    else {
+        return;
+    };
+    let version = versions[n].clone();
+    let (i2, source, t2) = (instance.clone(), meta.source().to_string(), m.type_.clone());
+    let id = version.id.clone();
+    let resultat = app
+        .bg(async move {
+            content::installer_version(&i2, &source, &projet, &t2, None, Some(id), None).await
+        })
+        .await;
+    match resultat {
+        Ok(_) => {
+            dialogs::info(
+                app,
+                &loc::t("Crash_Titre"),
+                &loc::tf("Crash_Fait_Version", &[&m.titre(), &version.nom]),
+            )
+            .await
+        }
+        Err(e) => {
+            dialogs::erreur(
+                app,
+                &loc::t("Instance_InstallationImpossible"),
+                &format!("{e:#}"),
+            )
+            .await
+        }
+    }
 }
 
 #[cfg(test)]

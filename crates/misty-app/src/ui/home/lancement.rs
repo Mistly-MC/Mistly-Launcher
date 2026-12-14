@@ -399,6 +399,8 @@ pub(super) async fn lancer_jeu(
         ),
     );
 
+    // le profil de la partie : ses mods se règlent depuis la boîte d'un plantage
+    let profil = instance.clone();
     if let Some(mut i) = instance {
         i.dernier_lancement = Some(chrono::Local::now());
         let _ = instances::sauver(&i);
@@ -430,7 +432,7 @@ pub(super) async fn lancer_jeu(
         let _ = faible.upgrade_in_event_loop(move |_| {
             if let Some(a) = crate::APP.with(|a| a.borrow().clone()) {
                 if plante {
-                    crate::ui::console::signaler_plantage(&a, diagnostic, sans_misty);
+                    crate::ui::console::signaler_plantage(&a, diagnostic, sans_misty, profil);
                 }
                 let reste = {
                     let mut e = a.home.borrow_mut();

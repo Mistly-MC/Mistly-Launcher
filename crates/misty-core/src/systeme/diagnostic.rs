@@ -392,6 +392,56 @@ pub fn analyser(lignes: &[String]) -> Option<Diagnostic> {
     None
 }
 
+/// Ce qui n'est pas un mod du profil : le jeu, Java, les loaders.
+const PAS_DES_MODS: [&str; 8] = [
+    "minecraft",
+    "java",
+    "fabricloader",
+    "fabric-loader",
+    "quilt_loader",
+    "neoforge",
+    "forge",
+    "fml",
+];
+
+/// Les mods que nomme un diagnostic (id, paquet Java ou fichier de mixins), pour les retrouver
+/// parmi les mods du profil et proposer de les désactiver ou d'en changer la version.
+pub fn mods_cites(d: &Diagnostic) -> Vec<String> {
+    let mut cites: Vec<String> = Vec::new();
+    let mut ajouter = |c: &str| {
+        let c = c.trim();
+        if !c.is_empty()
+            && !PAS_DES_MODS.contains(&c.to_lowercase().as_str())
+            && !cites.iter().any(|x| x == c)
+        {
+            cites.push(c.to_string());
+        }
+    };
+    for l in &d.details {
+        // le mod en cause, ou son fichier de mixins : la ligne entière
+        if matches!(d.cle, "Crash_ModFautif" | "Crash_Mixin") {
+            ajouter(l);
+            continue;
+        }
+        // Fabric : « Mod 'Sodium Extra' (sodium-extra) 0.5 requires … »
+        for (i, _) in l.match_indices("' (") {
+            if let Some(f) = l[i + 3..].find(')') {
+                ajouter(&l[i + 3..i + 3 + f]);
+            }
+        }
+        // NeoForge : « Mod ID: 'xaero', Requested by: 'autre' »
+        for motif in ["Mod ID: '", "Requested by: '"] {
+            for (i, _) in l.match_indices(motif) {
+                let reste = &l[i + motif.len()..];
+                if let Some(f) = reste.find('\'') {
+                    ajouter(&reste[..f]);
+                }
+            }
+        }
+    }
+    cites
+}
+
 /// Mistly Client a pu causer le plantage : partie Fabric ou NeoForge avec le mod.
 pub fn conseiller_sans_misty(loader: &str, avec_misty: bool) -> bool {
     avec_misty
@@ -486,6 +536,24 @@ mod tests {
         assert_eq!(d.details, vec!["coolmod".to_string()]);
         // que du jeu : rien à accuser
         assert!(analyser(&l("[12:53:52] [Render thread/FATAL]: Reported exception thrown!\nnet.minecraft.ReportedException: Render Frame\nCaused by: java.lang.NullPointerException: Block models not yet initialized\n\tat java.base/java.util.Objects.requireNonNull(Objects.java:246)\n\tat knot//net.minecraft.client.resources.model.ModelManager.getBlockStateModelSet(ModelManager.java:89)")).is_none());
+    }
+
+    #[test]
+    fn mods_nommes() {
+        let d = analyser(&l("[12:00:00] [main/ERROR]: Incompatible mods found!\nMore details:\n\t - Mod 'Sodium Extra' (sodium-extra) 0.5 requires any version of fabric-api, which is missing!\n\t - Mod 'Iris' (iris) 1.8 requires version 0.6 or later of 'minecraft', but only the wrong version is present: 1.20!")).unwrap();
+        assert_eq!(mods_cites(&d), vec!["sodium-extra", "iris"]);
+        let d = Diagnostic {
+            cle: "Crash_ModFautif",
+            details: vec!["com.mr_toad.gpu_booster".into()],
+        };
+        assert_eq!(mods_cites(&d), vec!["com.mr_toad.gpu_booster"]);
+        let d = Diagnostic {
+            cle: "Crash_ModsIncompatibles",
+            details: vec![
+                "Mod ID: 'minecraft', Requested by: 'create', Expected range: '[1.21]'".into(),
+            ],
+        };
+        assert_eq!(mods_cites(&d), vec!["create"]);
     }
 
     #[test]
