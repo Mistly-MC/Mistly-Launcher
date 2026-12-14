@@ -417,6 +417,12 @@ fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue>
         })
         .collect();
     anyhow::ensure!(doc["manifest"].is_object(), "pas de {MANIFESTE}");
+    // une liste d'une autre release (copie périmée sur le site) : ses jars ne seraient pas trouvés
+    let version = doc["manifest"]["version"].as_str().unwrap_or_default();
+    anyhow::ensure!(
+        version.is_empty() || version == tag.trim_start_matches('v'),
+        "{MANIFESTE} de la {version} pour la release {tag}"
+    );
     Ok(ReleaseLue {
         tag,
         doc: doc["manifest"].clone(),
@@ -1465,6 +1471,14 @@ mod tests {
             .expect("jar 26.1.2");
         assert!(j.minecraft.iter().any(|m| m == "26.1"), "{:?}", j.minecraft);
         assert!(j.local.as_ref().is_some_and(|p| p.is_file()));
+    }
+
+    /// Le site donne la liste d'une autre release (copie périmée) : refusée, GitHub prend le relais.
+    #[test]
+    fn liste_perimee_du_site_refusee() {
+        let doc = |version: &str| serde_json::json!({ "tag": "1.0.44", "manifest": { "version": version, "jars": [] }, "files": {} });
+        assert!(release_du_site_depuis(&doc("1.0.41")).is_err());
+        assert!(release_du_site_depuis(&doc("1.0.44")).is_ok());
     }
 
     /// Les anciens jars du mod (autre nom, autre version de Minecraft) sont retirés, un seul reste.

@@ -121,7 +121,7 @@ async fn resoudre(
         .map(|p| p.to_string())
         .collect();
     let mut vus = HashSet::new();
-    let mut fichiers: Vec<(String, modrinth::FichierModrinth)> = Vec::new();
+    let mut choisies: Vec<modrinth::VersionModrinth> = Vec::new();
     while let Some(projet) = a_voir.pop() {
         if !vus.insert(projet.clone()) {
             continue;
@@ -143,25 +143,65 @@ async fn resoudre(
         {
             continue;
         }
-        if fichiers.iter().any(|(p, _)| *p == version.project_id) {
+        if choisies.iter().any(|v| v.project_id == version.project_id)
+            || version.fichier_principal().is_none()
+        {
             continue;
         }
         vus.insert(version.project_id.clone());
-        let Some(fichier) = version.fichier_principal().cloned() else {
-            continue;
-        };
-        fichiers.push((version.project_id.clone(), fichier));
-        for d in version
+        let dependances: Vec<String> = version
             .dependencies
             .iter()
             .filter(|d| d.dependency_type == "required")
-        {
-            if let Some(p) = &d.project_id {
-                a_voir.push(p.clone());
+            .filter_map(|d| d.project_id.clone())
+            .collect();
+        choisies.push(version);
+        a_voir.extend(dependances);
+    }
+    accorder(&mut choisies).await;
+    Ok(choisies
+        .iter()
+        .filter_map(|v| v.fichier_principal().cloned())
+        .collect())
+}
+
+/// Un mod du pack qui exige une version précise d'un autre (Iris et « sa » version de Sodium) :
+/// c'est elle qui est prise, pas la plus récente, sinon Fabric refuse de lancer le jeu
+/// (« Sodium 0.9.4 is incompatible with Iris 1.11.4 »).
+async fn accorder(choisies: &mut [modrinth::VersionModrinth]) {
+    // quelques tours : une version remplacée peut à son tour en exiger une autre
+    for _ in 0..4 {
+        let exigees: Vec<String> = choisies
+            .iter()
+            .flat_map(|v| v.dependencies.iter())
+            .filter(|d| d.dependency_type == "required")
+            .filter_map(|d| d.version_id.clone())
+            .filter(|id| !choisies.iter().any(|v| v.id == *id))
+            .collect();
+        let mut change = false;
+        for id in exigees {
+            let Ok(exigee) = modrinth::version(&id).await else {
+                continue;
+            };
+            if exigee.fichier_principal().is_none() {
+                continue;
+            }
+            if let Some(place) = choisies
+                .iter_mut()
+                .find(|v| v.project_id == exigee.project_id && v.id != exigee.id)
+            {
+                journal::info(&format!(
+                    "Pack d'optimisation : {} {} au lieu de {} (version demandée par un autre mod du pack)",
+                    exigee.project_id, exigee.version_number, place.version_number
+                ));
+                *place = exigee;
+                change = true;
             }
         }
+        if !change {
+            break;
+        }
     }
-    Ok(fichiers.into_iter().map(|(_, f)| f).collect())
 }
 
 /// Les jars du pack pour un profil de cette version et de ce loader : téléchargés la première
@@ -169,7 +209,8 @@ async fn resoudre(
 /// servent encore.
 pub async fn telecharger(version_mc: &str, loader: &str) -> anyhow::Result<Vec<PathBuf>> {
     let dossier = dossier(version_mc, loader);
-    let marque = dossier.join(".lu");
+    // « .lu-2 » : relu tout de suite chez ceux qui ont un pack d'avant l'accord des versions
+    let marque = dossier.join(".lu-2");
     let presents = jars(&dossier);
     let recent = fs::metadata(&marque)
         .and_then(|m| m.modified())
