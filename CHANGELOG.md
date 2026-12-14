@@ -14,6 +14,7 @@
 - Offline accounts follow your Mist ID: a username added on id.mistly.cc or another PC shows up here, one removed there leaves, and one added here is linked to your Mist ID. A username already linked to another Mist ID, or the name of a premium account, can no longer be added
 - When the game crashes, the launcher now says when the graphics card stopped responding (Vulkan "device lost"), and names the mod the crash goes through when there is one
 - After a crash, the mods it names can be disabled or switched to another version right from the crash window, and Mistly Client can be turned off for that profile
+- Minecraft 1.7.10, 1.8.9 and 1.12.2 with Mistly Client: the optimization pack now adds OptiFine (downloaded from optifine.net), plus EntityCulling, Phosphor and Ksyxis where they exist, for more FPS like Lunar
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
 
