@@ -15,19 +15,16 @@
 //! des versions installées depuis la dernière fois que le launcher a tourné. Une seule fois par
 //! version, une fois l'accueil prêt, jamais par-dessus le parcours du premier lancement.
 
-use super::{changelog, modele, modele_textes, nav_clicked, page, App};
+use super::{changelog, modele, modele_textes, App};
 use crate::RecapState;
-use misty_core::systeme::{app_info, reglages, update};
+use misty_core::systeme::{app_info, reglages, system_info, update};
 use slint::ComponentHandle;
 use std::rc::Rc;
 
 pub fn installer(app: &Rc<App>) {
-    let a = Rc::downgrade(app);
-    app.ui.global::<RecapState>().on_open_notes(move || {
-        if let Some(a) = a.upgrade() {
-            nav_clicked(&a, page::NOTES);
-        }
-    });
+    app.ui
+        .global::<RecapState>()
+        .on_open_notes(|| system_info::ouvrir_lien(super::news::NOTES_SITE));
 }
 
 /// La version d'avant, si le launcher vient d'être mis à jour (par lui-même ou par l'installateur),

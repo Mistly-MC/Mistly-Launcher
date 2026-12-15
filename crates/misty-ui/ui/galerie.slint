@@ -1,0 +1,268 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Page Galerie : les captures d'écran du jeu rapide (Mistly) et de tous les profils, les plus
+// récentes d'abord, filtrables par profil. Un clic ouvre la capture en grand (voir ui/galerie.rs).
+
+import { Theme, Tr } from "theme.slint";
+import { GalerieState, GalerieItem } from "state.slint";
+import { MButton, IconeNuit, BoutonRond, EnTetePage, Puce, Spinner } from "widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+
+/// Une miniature : l'image, puis le profil et la date au survol.
+component Miniature inherits Rectangle {
+    in property <GalerieItem> c;
+    callback clicked;
+    border-radius: 18px;
+    clip: true;
+    background: Theme.control;
+    border-width: 1.5px;
+    border-color: zone.has-hover ? Theme.ink-3 : Theme.border;
+    animate border-color { duration: Theme.normal; }
+    if root.c.prete: Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.c.image;
+        image-fit: cover;
+    }
+    if !root.c.prete: Spinner {
+        width: parent.width;
+        height: parent.height;
+    }
+    Rectangle {
+        y: parent.height - self.height;
+        height: 44px;
+        background: @linear-gradient(0deg, #000000b0 0%, #00000000 100%);
+        opacity: zone.has-hover ? 1 : 0.85;
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 14px;
+            spacing: 8px;
+            Text {
+                text: root.c.profil;
+                font-family: Theme.sans-font;
+                font-size: 13px;
+                font-weight: 600;
+                color: white;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                horizontal-stretch: 0;
+                text: root.c.date;
+                font-family: Theme.mono-font;
+                font-size: 11px;
+                color: #ffffffc0;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// La capture en grand, avec ses actions ; Échap ferme, ← et → changent de capture.
+component Visionneuse inherits Rectangle {
+    in property <int> index;
+    background: #000000d8;
+    border-radius: 24px;
+    clip: true;
+    TouchArea { clicked => { GalerieState.fermer(); } }
+    clavier := FocusScope {
+        init => { self.focus(); }
+        key-pressed(e) => {
+            if e.text == Key.Escape { GalerieState.fermer(); return accept; }
+            if e.text == Key.LeftArrow { GalerieState.precedente(); return accept; }
+            if e.text == Key.RightArrow { GalerieState.suivante(); return accept; }
+            reject
+        }
+    }
+    VerticalLayout {
+        padding: 20px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 14px;
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 44px;
+                    icone: "retour";
+                    enabled: root.index > 0;
+                    clicked => { GalerieState.precedente(); }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                if GalerieState.grande-prete: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: GalerieState.grande;
+                    image-fit: contain;
+                }
+                if !GalerieState.grande-prete: Spinner { }
+            }
+            VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 44px;
+                    icone: "suivant";
+                    enabled: root.index < GalerieState.total - 1;
+                    clicked => { GalerieState.suivante(); }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: center;
+            if root.index >= 0 && root.index < GalerieState.items.length: VerticalLayout {
+                alignment: center;
+                Text {
+                    text: GalerieState.items[root.index].profil + " · " + GalerieState.items[root.index].date;
+                    font-family: Theme.sans-font;
+                    font-size: 13px;
+                    color: #ffffffd0;
+                }
+            }
+            MButton {
+                text: Tr.t("Galerie_Ouvrir");
+                icon: "lien-externe";
+                clicked => { GalerieState.ouvrir-fichier(root.index); }
+            }
+            MButton {
+                text: Tr.t("Galerie_Montrer");
+                icon: "dossier";
+                clicked => { GalerieState.montrer(root.index); }
+            }
+            MButton {
+                text: Tr.t("Galerie_Supprimer");
+                icon: "poubelle";
+                kind: 2;
+                clicked => { GalerieState.supprimer(root.index); }
+            }
+            MButton {
+                text: Tr.t("Commun_Fermer");
+                icon: "fermer";
+                clicked => { GalerieState.fermer(); }
+            }
+        }
+    }
+}
+
+export component GaleriePage inherits Rectangle {
+    VerticalLayout {
+        padding-top: 12px;
+        spacing: 14px;
+        EnTetePage {
+            titre: Tr.t("Onglet_Galerie");
+            info: GalerieState.total > 0 ? GalerieState.total : "";
+            VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 44px;
+                    icone: "rafraichir";
+                    tooltip: Tr.t("Serveurs_Actualiser");
+                    enabled: !GalerieState.chargement;
+                    clicked => { GalerieState.filtre-change(GalerieState.filtre); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 44px;
+                    icone: "dossier";
+                    tooltip: Tr.t("Galerie_Dossier");
+                    clicked => { GalerieState.dossier(); }
+                }
+            }
+        }
+        if GalerieState.filtres.length > 1: Flickable {
+            height: 30px;
+            content-width: max(self.width, rangee.preferred-width + 16px);
+            rangee := HorizontalLayout {
+                x: 8px;
+                spacing: 8px;
+                for f[i] in GalerieState.filtres: Rectangle {
+                    width: puce.width;
+                    height: puce.height;
+                    puce := Puce {
+                        text: f;
+                        actif: GalerieState.filtre == i;
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            GalerieState.filtre = i;
+                            GalerieState.filtre-change(i);
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            if GalerieState.chargement && GalerieState.items.length == 0: Spinner { }
+            if !GalerieState.chargement && GalerieState.items.length == 0: VerticalLayout {
+                alignment: center;
+                spacing: 10px;
+                IconeNuit {
+                    nom: "galerie";
+                    taille: 40px;
+                }
+                Text {
+                    text: Tr.t("Galerie_Vide");
+                    font-family: Theme.sans-font;
+                    font-size: 15px;
+                    color: Theme.text-muted;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                }
+            }
+            grille := ScrollView {
+                visible: GalerieState.items.length > 0;
+                property <int> colonnes: max(1, min(4, floor((self.visible-width + 16px) / (280px + 16px))));
+                property <length> case: (self.visible-width - (self.colonnes - 1) * 16px) / self.colonnes;
+                property <length> haut: self.case * 9 / 16;
+                property <int> nombre: GalerieState.items.length;
+                property <bool> reste: self.nombre < GalerieState.total;
+                content-width: self.visible-width;
+                content-height: ceil(self.nombre / self.colonnes) * (self.haut + 16px) + (self.reste ? 56px : 0px);
+                for c[i] in GalerieState.items: Miniature {
+                    x: mod(i, grille.colonnes) * (grille.case + 16px);
+                    y: floor(i / grille.colonnes) * (grille.haut + 16px);
+                    width: grille.case;
+                    height: grille.haut;
+                    c: c;
+                    clicked => { GalerieState.ouvrir(i); }
+                }
+                if grille.reste: HorizontalLayout {
+                    y: ceil(grille.nombre / grille.colonnes) * (grille.haut + 16px);
+                    width: grille.visible-width;
+                    height: 40px;
+                    alignment: center;
+                    MButton {
+                        text: Tr.t("Galerie_Plus");
+                        icon: "plus";
+                        clicked => { GalerieState.plus(); }
+                    }
+                }
+            }
+        }
+    }
+    if GalerieState.ouverte >= 0: Visionneuse {
+        index: GalerieState.ouverte;
+    }
+}

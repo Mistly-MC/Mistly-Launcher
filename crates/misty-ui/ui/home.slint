@@ -727,12 +727,13 @@ export component HomePage inherits Rectangle {
     // ═══════════ Jouer : l'accueil de l'édition choisie ═══════════
     if SkinState.tab == 0: Rectangle {
         property <int> ed: HomeState.edition;
-        // thème clair : le même paysage, de jour
-        property <image> scene: Theme.dark ? (self.ed == 1 ? Assets.scene-java : self.ed == 2 ? Assets.scene-bedrock : self.ed == 3 ? Assets.scene-horizon : Assets.scene-mistly) : (self.ed == 1 ? Assets.scene-java-clair : self.ed == 2 ? Assets.scene-bedrock-clair : self.ed == 3 ? Assets.scene-horizon-clair : Assets.scene-mistly-clair);
+        // Horizon : son paysage en pixel art (thème clair : le même, de jour)
+        property <image> scene: Theme.dark ? Assets.scene-horizon : Assets.scene-horizon-clair;
         // paysage en bas, sur toute la largeur, fondu dans le fond vers le haut
         property <length> hauteur-scene: self.width * 256 / 1180;
-        // Java : la capture du jeu est le fond de toute la fenêtre (main.slint, barre du haut comprise)
-        if self.ed != 1: Image {
+        // Mistly Client, Java, Bedrock : une capture du jeu en fond de toute la fenêtre (main.slint,
+        // barre du haut comprise)
+        if self.ed == 3: Image {
             x: 0;
             y: parent.height - parent.hauteur-scene;
             width: parent.width;
@@ -744,7 +745,7 @@ export component HomePage inherits Rectangle {
             opacity: Theme.bg-visibility / 10;
             animate opacity { duration: 200ms; }
         }
-        if self.ed != 1: Rectangle {
+        if self.ed == 3: Rectangle {
             x: 0;
             y: parent.height - parent.hauteur-scene;
             width: parent.width;

@@ -468,33 +468,67 @@ pub async fn session_pour_jouer() -> Option<Session> {
 /// Pour le jeu (changement de compte en jeu, `lien_jeu`) : la session d'un compte Microsoft déjà
 /// ajouté, avec un jeton qui tiendra la partie, sans fenêtre de connexion. Le compte actif du
 /// launcher ne change pas. None : compte inconnu, ou jeton qui ne se renouvelle plus.
-pub async fn session_du_compte(uuid: &str) -> Option<Session> {
+pub async fn session_du_compte(uuid: &str) -> Result<Session, SessionJeu> {
     const MARGE: i64 = 12 * 3600;
     let f = lire_fichier();
     let actif = f.actif.clone();
-    let cache = avec_jetons(
-        f.comptes.iter().find(|c| c.uuid == uuid)?.clone(),
-        coffre::coffre(),
-    );
-    if !cache.mc_token.is_empty() && cache.mc_expire > chrono::Utc::now().timestamp() + MARGE {
-        return Some(Session {
-            pseudo: cache.pseudo,
-            uuid: cache.uuid,
-            jeton: cache.mc_token,
-            xuid: cache.xuid,
-        });
+    let Some(compte) = f
+        .comptes
+        .iter()
+        .find(|c| c.uuid.replace('-', "").eq_ignore_ascii_case(uuid))
+    else {
+        return Err(SessionJeu::Inconnu);
+    };
+    let cache = avec_jetons(compte.clone(), coffre::coffre());
+    let maintenant = chrono::Utc::now().timestamp();
+    let depuis_cache = |c: &Cache| Session {
+        pseudo: c.pseudo.clone(),
+        uuid: c.uuid.clone(),
+        jeton: c.mc_token.clone(),
+        xuid: c.xuid.clone(),
+    };
+    if !cache.mc_token.is_empty() && cache.mc_expire > maintenant + MARGE {
+        return Ok(depuis_cache(&cache));
     }
-    if cache.refresh_token.is_empty() {
-        return None;
-    }
-    let session = renouveler(&cache.refresh_token, &cache.client).await.ok()?;
+    let renouvele = if cache.refresh_token.is_empty() {
+        Err("pas de jeton de renouvellement".to_string())
+    } else {
+        renouveler(&cache.refresh_token, &cache.client)
+            .await
+            .map_err(|e| e.to_string())
+    };
     // le renouvellement range le compte comme actif : le launcher garde le sien
     let mut f = lire_fichier();
     if f.actif != actif {
         f.actif = actif;
         ecrire_fichier(&f);
     }
-    (session.uuid == uuid).then_some(session)
+    match renouvele {
+        Ok(session) if session.uuid.replace('-', "").eq_ignore_ascii_case(uuid) => Ok(session),
+        Ok(_) => Err(SessionJeu::Refuse),
+        // Microsoft ne répond pas : le jeton du cache sert encore s'il n'a pas expiré
+        Err(e) if !cache.mc_token.is_empty() && cache.mc_expire > maintenant + 300 => {
+            crate::systeme::journal::info(&format!(
+                "Changement de compte en jeu : jeton non renouvelé ({e}), celui du cache est gardé"
+            ));
+            Ok(depuis_cache(&cache))
+        }
+        Err(e) => {
+            crate::systeme::journal::info(&format!(
+                "Changement de compte en jeu : jeton non renouvelé ({e})"
+            ));
+            Err(SessionJeu::Refuse)
+        }
+    }
+}
+
+/// Pourquoi `session_du_compte` ne donne pas de session.
+#[derive(Debug, PartialEq, Eq)]
+pub enum SessionJeu {
+    /// Ce compte n'est pas (ou plus) dans le launcher
+    Inconnu,
+    /// Microsoft refuse de renouveler le jeton : il faut se reconnecter dans le launcher
+    Refuse,
 }
 
 /// Déconnexion rapide : le compte reste en cache pour la prochaine connexion.

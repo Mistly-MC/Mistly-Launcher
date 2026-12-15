@@ -311,23 +311,6 @@ export component InstancePage inherits Rectangle {
                     }
                 }
             }
-            if InstanceState.misty-available: CaseProfil {
-                coche: InstanceState.misty-on;
-                texte: Tr.t("Instance_MistyClient");
-                basculer => {
-                    InstanceState.misty-on = !InstanceState.misty-on;
-                    InstanceState.misty-toggled(InstanceState.misty-on);
-                }
-            }
-            if InstanceState.misty-available && InstanceState.misty-on && InstanceState.pack-available: CaseProfil {
-                coche: InstanceState.pack-on;
-                texte: Tr.t("Instance_PackOptimisation");
-                icone: "etoile";
-                basculer => {
-                    InstanceState.pack-on = !InstanceState.pack-on;
-                    InstanceState.pack-toggled(InstanceState.pack-on);
-                }
-            }
             Text {
                 horizontal-stretch: 1;
                 text: InstanceState.status;
@@ -354,6 +337,30 @@ export component InstancePage inherits Rectangle {
                     CaseSelection {
                         coche: InstanceState.all-selected;
                         clicked => { InstanceState.select-all(!InstanceState.all-selected); }
+                    }
+                }
+                // cases du profil (ici : sur la ligne des onglets, elles dépassaient de la fenêtre)
+                if InstanceState.misty-available: VerticalLayout {
+                    alignment: center;
+                    CaseProfil {
+                        coche: InstanceState.misty-on;
+                        texte: Tr.t("Instance_MistyClient");
+                        basculer => {
+                            InstanceState.misty-on = !InstanceState.misty-on;
+                            InstanceState.misty-toggled(InstanceState.misty-on);
+                        }
+                    }
+                }
+                if InstanceState.misty-available && InstanceState.misty-on && InstanceState.pack-available: VerticalLayout {
+                    alignment: center;
+                    CaseProfil {
+                        coche: InstanceState.pack-on;
+                        texte: Tr.t("Instance_PackOptimisation");
+                        icone: "etoile";
+                        basculer => {
+                            InstanceState.pack-on = !InstanceState.pack-on;
+                            InstanceState.pack-toggled(InstanceState.pack-on);
+                        }
                     }
                 }
                 Rectangle { horizontal-stretch: 1; min-width: 0px; }

@@ -29,6 +29,7 @@ pub mod console;
 pub mod couleur;
 pub mod dialogs;
 pub mod echelle;
+pub mod galerie;
 pub mod home;
 pub mod images;
 pub mod instance;
@@ -57,7 +58,8 @@ pub mod page {
     pub const ACCUEIL: i32 = 0;
     pub const PROFILS: i32 = 1;
     pub const OPTIONS: i32 = 2;
-    pub const NOTES: i32 = 3;
+    /// Galerie : les captures d'écran du jeu rapide et des profils
+    pub const GALERIE: i32 = 3;
     pub const INSTANCE: i32 = 5;
     /// Onglet de la barre latérale (pas une page) : l'accueil, sur le studio du skin
     pub const SKIN: i32 = 7;
@@ -309,7 +311,7 @@ pub fn installer(app: &Rc<App>) {
     instance::installer(app);
     browser::installer(app);
     settings::installer(app);
-    changelog::installer(app);
+    galerie::installer(app);
     avis::installer(app);
     nouveautes::installer(app);
     amis::installer(app);
@@ -518,7 +520,7 @@ pub fn maj_discord(app: &App, force: bool) {
                 discord::Page::Decouvrir
             }
             page::PROFILS | page::INSTANCE => discord::Page::Profils,
-            page::NOTES => discord::Page::Notes,
+            page::GALERIE => discord::Page::Galerie,
             page::AMIS => discord::Page::Amis,
             page::SERVEURS => discord::Page::Serveurs,
             _ => discord::Page::Accueil,
@@ -984,6 +986,9 @@ pub(crate) fn nav_clicked(app: &Rc<App>, i: i32) {
     if i == page::SERVEURS {
         serveurs::ouvrir(app);
     }
+    if i == page::GALERIE {
+        galerie::ouvrir(app);
+    }
     maj_discord(app, false);
 }
 
@@ -992,6 +997,10 @@ pub fn naviguer(app: &Rc<App>, p: i32) {
     let etat = app.ui.global::<AppState>();
     if etat.get_page() == p {
         return;
+    }
+    // la galerie oublie ses images quand on la quitte
+    if etat.get_page() == page::GALERIE {
+        galerie::liberer(app);
     }
     etat.set_nav(match p {
         page::INSTANCE => page::PROFILS,

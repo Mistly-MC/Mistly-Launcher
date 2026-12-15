@@ -7,6 +7,12 @@
 - Choose a version: the selected version no longer has a light square around it
 - The data folder is now `%LOCALAPPDATA%\Mistly` (`~/.local/share/Mistly` on Linux): the old `Misty` folder is renamed at startup, nothing is copied or lost, and a `Misty` link stays in its place for older versions. If a game is open, it is done at the next start
 - Change account in game (Mistly Client): the offline accounts of the launcher are offered too
+- New Gallery tab in place of Patch notes: every screenshot (F2) of Quick play and of all your profiles in one place, newest first, with a filter per profile. Click one to see it large (← and → to go through them), open it, show it in its folder or delete it
+- Patch notes now open on mistly.cc/patch-notes instead of GitHub; the update recap after an update stays
+- New Home backgrounds: a cherry tree for Java in light mode, a cave for Bedrock and a flower on the sea for Mistly Client (light and dark)
+- Profiles: the "Mistly Client" and "Optimized" checkboxes moved next to "Select all", so they no longer overflow the tabs
+- Fixed: the `Misty` → `Mistly` folder move could be skipped after an update (the old launcher still had files open): it now waits for the old launcher to close, retries, and merges a `Mistly` folder left over from an earlier try. The launcher log says what it did
+- Fixed: switching back to a Microsoft account in game after playing offline could fail with "sign in to it again in the launcher" when its session needed renewing: the launcher now keeps using the session while it is still valid, and the game tells which problem happened
 
 ## 0.5.3-beta.3
 ### Launcher

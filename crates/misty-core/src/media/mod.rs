@@ -13,5 +13,6 @@
 //
 //! Médias : skins (rendu et studio), musique en jeu, catégories de textures.
 
+pub mod galerie;
 pub mod musique;
 pub mod skins;

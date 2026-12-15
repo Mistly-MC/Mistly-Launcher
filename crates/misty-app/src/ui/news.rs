@@ -38,6 +38,9 @@ struct News {
     image: String,
 }
 
+/// Les notes de version de toutes les versions, sur le site.
+pub const NOTES_SITE: &str = "https://mistly.cc/patch-notes";
+
 pub fn installer(app: &Rc<App>) {
     let a = app.clone();
     app.ui.global::<HomeState>().on_news_open(move |i| {
@@ -47,11 +50,7 @@ pub fn installer(app: &Rc<App>) {
             .get(i.max(0) as usize)
             .cloned()
             .unwrap_or_default();
-        if url.is_empty() {
-            super::nav_clicked(&a, super::page::NOTES);
-        } else {
-            system_info::ouvrir_lien(&url);
-        }
+        system_info::ouvrir_lien(if url.is_empty() { NOTES_SITE } else { &url });
     });
 }
 
@@ -173,7 +172,16 @@ fn depuis_release(doc: &serde_json::Value) -> Option<News> {
         titre,
         texte: premiere_ligne(corps),
         date,
-        url: doc["html_url"].as_str().unwrap_or("").to_string(),
+        // les notes sur le site plutôt que sur GitHub (dev-latest change à chaque build : la liste)
+        url: if tag.starts_with("dev")
+            || !tag
+                .bytes()
+                .all(|o| o.is_ascii_alphanumeric() || b".-+".contains(&o))
+        {
+            NOTES_SITE.to_string()
+        } else {
+            format!("{NOTES_SITE}/{tag}")
+        },
         image: premiere_image(corps),
     })
 }
