@@ -19,7 +19,7 @@
 import { Theme, Tr, Assets } from "theme.slint";
 import { HomeState, AppState, FriendsState, FriendCard, ProfileItem } from "state.slint";
 import { Icon, PixelLabel, PlayButton, IconeNuit, BoutonRond, Puce, CarteNuit, Thumb, Lune, MButton } from "widgets.slint";
-import { Saison, Chute } from "saison.slint";
+import { Saison, Chute, Chauves, Fusees } from "saison.slint";
 import { SkinState, SkinPanel } from "skin.slint";
 import { ConsoleState } from "console.slint";
 
@@ -695,8 +695,10 @@ export component HomePage inherits Rectangle {
             background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.96) 12%, Theme.bg.with-alpha(0.78) 30%, Theme.bg.with-alpha(0.45) 50%, Theme.bg.with-alpha(0.18) 70%, Theme.bg.with-alpha(0.04) 88%, Theme.bg.with-alpha(0) 100%);
         }
         Etoiles { }
-        // neige à Noël, confettis au Nouvel An
-        if Theme.noel || Theme.nouvel-an: Chute { }
+        // neige à Noël, chauves-souris à Halloween, feux d'artifice au Nouvel An
+        if Theme.noel: Chute { }
+        if Theme.halloween: Chauves { }
+        if Theme.nouvel-an: Fusees { }
         // ── Tout en bas, derrière les cartes des profils : « MISTLY » en lettres de pixels très
         // espacées, à peine plus clair que le fond (maquette « Flipped cartridge ») ──
         nom := Text {
@@ -773,23 +775,12 @@ export component HomePage inherits Rectangle {
                         HorizontalLayout {
                             alignment: start;
                             spacing: 14px;
-                            if HomeState.edition != 2: Rectangle {
+                            if HomeState.edition != 2: PlayButton {
                                 width: 232px;
                                 height: 68px;
-                                PlayButton {
-                                    width: parent.width;
-                                    height: parent.height;
-                                    text: HomeState.play-text;
-                                    enabled: HomeState.play-enabled;
-                                    clicked => { HomeState.play(); }
-                                }
-                                // décoration de saison posée sur JOUER
-                                if Theme.event != 0: Saison {
-                                    x: parent.width - self.width - 30px;
-                                    y: -self.height + 3px;
-                                    pixel: 2px;
-                                    variante: 2;
-                                }
+                                text: HomeState.play-text;
+                                enabled: HomeState.play-enabled;
+                                clicked => { HomeState.play(); }
                             }
                             if HomeState.edition == 2: PlayButton {
                                 width: 232px;
@@ -798,7 +789,18 @@ export component HomePage inherits Rectangle {
                                 enabled: HomeState.bedrock-available;
                                 clicked => { HomeState.bedrock-play(); }
                             }
-                            if HomeState.edition != 2: ChoixJeu { }
+                            if HomeState.edition != 2: Rectangle {
+                                width: choix.width;
+                                height: choix.height;
+                                choix := ChoixJeu { }
+                                // décoration de saison posée sur le choix de version
+                                if Theme.event != 0: Saison {
+                                    x: parent.width - self.width - 34px;
+                                    y: -self.height + 3px;
+                                    pixel: 2px;
+                                    variante: 2;
+                                }
+                            }
                             if HomeState.edition != 2 && HomeState.can-cancel: BoutonRond {
                                 taille: 68px;
                                 icone: "fermer";

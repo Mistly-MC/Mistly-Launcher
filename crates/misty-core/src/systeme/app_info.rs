@@ -16,6 +16,12 @@
 /// Version du launcher, lue dans Cargo.toml (la seule source de la version). Correspond au tag de
 /// la release GitHub (sans le "v") et au nom du dossier d'installation "Misty-{VERSION}".
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// Build de développement : un build du canal « Dev build » (« 0.5.3-dev.60 ») ou un build local
+/// en mode debug. Seuls ces builds ouvrent le menu de debug (Ctrl+Shift+F12).
+pub fn build_de_dev() -> bool {
+    cfg!(debug_assertions) || VERSION.contains("-dev.")
+}
+
 pub const GITHUB_REPO: &str = "Mistly-MC/Mistly-Launcher";
 
 /// Clé publique minisign des releases (deuxième ligne de `misty.pub`). La clé privée n'existe que

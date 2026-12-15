@@ -60,6 +60,9 @@ pub struct Profil {
     /// UUID (avec tirets) des comptes Minecraft premium liés, prouvés chez Mojang
     #[serde(default)]
     pub premium: Vec<String>,
+    /// Nom d'utilisateur (`@nom`, en minuscules) : celui que les amis cherchent
+    #[serde(default)]
+    pub utilisateur: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -372,6 +375,7 @@ async fn moi(acces: &str) -> Result<Profil, MistIdErreur> {
     Ok(Profil {
         id: v["id"].as_str().ok_or(MistIdErreur::Reponse)?.to_string(),
         nom: v["name"].as_str().unwrap_or("").to_string(),
+        utilisateur: v["username"].as_str().unwrap_or("").to_string(),
         pseudos: v["minecraft"]
             .as_array()
             .map(|l| {
@@ -389,6 +393,54 @@ async fn moi(acces: &str) -> Result<Profil, MistIdErreur> {
             })
             .unwrap_or_default(),
     })
+}
+
+/// Un joueur trouvé par son nom d'utilisateur Mist ID (ajout d'un ami).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Joueur {
+    pub utilisateur: String,
+    /// Le compte Minecraft qui le représente sur le réseau Mistly (UUID avec tirets, pseudo) ;
+    /// None s'il n'en a lié aucun
+    pub minecraft: Option<(String, String)>,
+}
+
+/// Nom d'utilisateur Mist ID possible (`@` facultatif) : 3 à 20 caractères `a-z`, `0-9`, `_`, `.`.
+pub fn utilisateur_valide(nom: &str) -> bool {
+    let n = nom.trim().trim_start_matches('@');
+    (3..=20).contains(&n.len())
+        && n.chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
+}
+
+/// Cherche un joueur par son nom d'utilisateur Mist ID (`GET /api/users/{nom}`, public).
+/// Ok(None) : aucun Mist ID de ce nom.
+pub async fn chercher(nom: &str) -> Result<Option<Joueur>, MistIdErreur> {
+    let nom = nom.trim().trim_start_matches('@').to_ascii_lowercase();
+    if !utilisateur_valide(&nom) {
+        return Ok(None);
+    }
+    let r = http::client()
+        .get(format!("{}/api/users/{}", url(), urlencoding::encode(&nom)))
+        .timeout(Duration::from_secs(10))
+        .send()
+        .await?;
+    if r.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    if !r.status().is_success() {
+        return Err(MistIdErreur::Http(r.status().to_string()));
+    }
+    let v: serde_json::Value = r.json().await.map_err(|_| MistIdErreur::Reponse)?;
+    Ok(Some(Joueur {
+        utilisateur: v["username"].as_str().unwrap_or(&nom).to_string(),
+        minecraft: match (
+            v["minecraft"]["uuid"].as_str(),
+            v["minecraft"]["name"].as_str(),
+        ) {
+            (Some(u), Some(n)) => Some((u.to_ascii_lowercase(), n.to_string())),
+            _ => None,
+        },
+    }))
 }
 
 /// Un jeton d'accès valide (au moins une minute devant lui), renouvelé si besoin.

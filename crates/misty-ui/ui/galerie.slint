@@ -75,11 +75,10 @@ component Miniature inherits Rectangle {
 }
 
 /// La capture en grand, avec ses actions ; Échap ferme, ← et → changent de capture.
-component Visionneuse inherits Rectangle {
+/// Posée sur toute la fenêtre (main.slint), barre du haut comprise.
+export component Visionneuse inherits Rectangle {
     in property <int> index;
-    background: #000000d8;
-    border-radius: 24px;
-    clip: true;
+    background: #000000e6;
     TouchArea { clicked => { GalerieState.fermer(); } }
     clavier := FocusScope {
         init => { self.focus(); }
@@ -164,7 +163,6 @@ component Visionneuse inherits Rectangle {
 
 export component GaleriePage inherits Rectangle {
     VerticalLayout {
-        padding-top: 12px;
         spacing: 14px;
         EnTetePage {
             titre: Tr.t("Onglet_Galerie");
@@ -189,25 +187,24 @@ export component GaleriePage inherits Rectangle {
                 }
             }
         }
-        if GalerieState.filtres.length > 1: Flickable {
-            height: 30px;
-            content-width: max(self.width, rangee.preferred-width + 16px);
-            rangee := HorizontalLayout {
-                x: 8px;
-                spacing: 8px;
-                for f[i] in GalerieState.filtres: Rectangle {
-                    width: puce.width;
-                    height: puce.height;
-                    puce := Puce {
-                        text: f;
-                        actif: GalerieState.filtre == i;
-                    }
-                    TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            GalerieState.filtre = i;
-                            GalerieState.filtre-change(i);
-                        }
+        // les profils vont à la ligne quand ils ne tiennent pas sur une seule
+        if GalerieState.filtres.length > 1: FlexboxLayout {
+            flex-wrap: wrap;
+            spacing: 8px;
+            padding-left: 8px;
+            padding-right: 8px;
+            for f[i] in GalerieState.filtres: Rectangle {
+                width: puce.width;
+                height: puce.height;
+                puce := Puce {
+                    text: f;
+                    actif: GalerieState.filtre == i;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        GalerieState.filtre = i;
+                        GalerieState.filtre-change(i);
                     }
                 }
             }
@@ -261,8 +258,5 @@ export component GaleriePage inherits Rectangle {
                 }
             }
         }
-    }
-    if GalerieState.ouverte >= 0: Visionneuse {
-        index: GalerieState.ouverte;
     }
 }

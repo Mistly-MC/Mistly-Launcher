@@ -39,6 +39,8 @@ fn p(app: &App) -> ProfilesState<'_> {
 
 pub fn installer(app: &Rc<App>) {
     let s = p(app);
+    s.set_grille(reglages::lire().profils_grille);
+    s.on_grille_changee(|v| reglages::modifier(|r| r.profils_grille = v));
     let a = app.clone();
     s.on_pack_install(move || repondre_pack(&a, true));
     let a = app.clone();

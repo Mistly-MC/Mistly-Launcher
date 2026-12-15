@@ -186,6 +186,7 @@ pub fn installer(app: &Rc<App>) {
     ui.global::<Tr>().on_lookup(|cle| loc::t(&cle).into());
     ui.global::<Assets>().set_logo(images::logo_nuage());
     ui.global::<AppState>().set_coins_carres(cfg!(not(windows)));
+    ui.global::<AppState>().set_linux(cfg!(not(windows)));
     // version sous la barre latérale : « v0.3.8 » puis « beta.3 » sur sa propre ligne (la barre est étroite)
     ui.global::<AppState>().set_version_text(
         format!("v{}", misty_core::systeme::app_info::VERSION)
@@ -504,7 +505,11 @@ fn installer_debug(app: &Rc<App>) {
             .set_saison(if (0..=4).contains(&v) { v } else { -1 });
         appliquer_saison(&a);
     });
-    // Ctrl+Shift+F12, lu sur la fenêtre : marche quel que soit l'élément qui a le focus
+    // Ctrl+Shift+F12, lu sur la fenêtre : marche quel que soit l'élément qui a le focus.
+    // Seulement dans un build de développement : les joueurs des releases ne l'ont pas.
+    if !misty_core::systeme::app_info::build_de_dev() {
+        return;
+    }
     use slint::winit_030::winit::event::{ElementState, WindowEvent};
     use slint::winit_030::winit::keyboard::{Key, ModifiersState, NamedKey};
     use slint::winit_030::{EventResult, WinitWindowAccessor};
@@ -534,7 +539,7 @@ fn installer_debug(app: &Rc<App>) {
         });
 }
 
-/// Thème de saison (Halloween, Noël, Pâques, Nouvel An) si on est à ±7 jours de la fête et que l'option est active,
+/// Thème de saison (Halloween, Noël, Pâques, Nouvel An) si on est à ±3 jours de la fête et que l'option est active,
 /// sauf si le menu de debug en force une. En développement, MISTY_EVENT=1 ou 2 en force une aussi.
 pub fn appliquer_saison(app: &App) {
     if let Some(forcee) = SAISON_FORCEE.with(|c| c.get()) {

@@ -723,6 +723,19 @@ fn rafraichir_mistid(app: &Rc<App>, erreur: Option<String>) {
     let st = s(app);
     let profil = mistid::profil();
     st.set_mistid_connected(profil.is_some());
+    st.set_mistid_username(
+        profil
+            .as_ref()
+            .map(|p| {
+                if p.utilisateur.is_empty() {
+                    p.nom.clone()
+                } else {
+                    format!("@{}", p.utilisateur)
+                }
+            })
+            .unwrap_or_default()
+            .into(),
+    );
     let texte = match (&profil, erreur) {
         (_, Some(e)) => e,
         (Some(p), None) => {
@@ -1405,7 +1418,7 @@ async fn tout_supprimer(app: &Rc<App>) {
 // ───────────────────────── Barre latérale ─────────────────────────
 
 /// Onglets de la barre latérale qu'on peut masquer (Accueil et Options restent toujours).
-const ONGLETS: &[&str] = &["skin", "profils", "serveurs", "notes", "amis", "dossier"];
+const ONGLETS: &[&str] = &["skin", "profils", "serveurs", "galerie", "amis", "dossier"];
 
 /// Onglets masqués (réglage barre_masquee), sans les noms inconnus.
 fn onglets_masques() -> Vec<String> {

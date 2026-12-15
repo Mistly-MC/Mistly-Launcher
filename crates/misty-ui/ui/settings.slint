@@ -1647,7 +1647,7 @@ export component SettingsModal inherits Rectangle {
                                 CarteTheme {
                                     horizontal-stretch: 1;
                                     genre: 2;
-                                    text: Tr.t("Param_Theme_Systeme");
+                                    text: AppState.linux ? Tr.t("Param_Theme_Systeme_Linux") : Tr.t("Param_Theme_Systeme");
                                     checked: Theme.mode == 2;
                                     clicked => { SettingsState.theme-selected(2); }
                                 }
