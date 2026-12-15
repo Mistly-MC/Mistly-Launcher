@@ -427,7 +427,7 @@ export component FriendsPage inherits Rectangle {
                 width: min(460px, root.width - 40px);
                 height: carte.preferred-height;
                 border-radius: 24px;
-                background: Theme.surface;
+                background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
                 carte := VerticalLayout {
@@ -635,7 +635,7 @@ export component FriendsPage inherits Rectangle {
             Rectangle {
                 height: 46px;
                 border-radius: 23px;
-                background: Theme.surface;
+                background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
                 // la pastille de l'onglet choisi glisse d'un onglet à l'autre (comme Java, Bedrock…)
@@ -673,7 +673,7 @@ export component FriendsPage inherits Rectangle {
             if FriendsState.tab == 0: Rectangle {
                 vertical-stretch: 1;
                 border-radius: 24px;
-                background: Theme.surface;
+                background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
                 clip: true;
@@ -702,7 +702,7 @@ export component FriendsPage inherits Rectangle {
             if FriendsState.tab == 1: Rectangle {
                 vertical-stretch: 1;
                 border-radius: 24px;
-                background: Theme.surface;
+                background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
                 clip: true;
@@ -728,7 +728,7 @@ export component FriendsPage inherits Rectangle {
             // sans jeton Misty, on ne sait pas qui joue
             if !FriendsState.status-known && FriendsState.list.length > 0: Rectangle {
                 border-radius: 20px;
-                background: Theme.surface;
+                background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
                 height: bandeau.preferred-height;
@@ -760,7 +760,7 @@ export component FriendsPage inherits Rectangle {
         Rectangle {
             horizontal-stretch: 1;
             border-radius: 28px;
-            background: Theme.surface;
+            background: Theme.menu;
             border-width: 1.5px;
             border-color: Theme.border;
             clip: true;

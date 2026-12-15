@@ -379,7 +379,7 @@ component CarteBas inherits Rectangle {
     min-width: 0px;
     preferred-width: 0px;
     border-radius: 22px;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: 1.5px;
     border-color: root.choisi ? Theme.active : zone.has-hover && root.cliquable ? Theme.ink-3 : Theme.border;
     transform-scale: zone.pressed && root.cliquable ? 0.98 : 1;
@@ -551,7 +551,7 @@ component Lancement inherits Rectangle {
                     height: 36px;
                     width: puce.preferred-width;
                     border-radius: 18px;
-                    background: Theme.surface;
+                    background: Theme.menu;
                     border-width: 1.5px;
                     border-color: Theme.border-field;
                     puce := HorizontalLayout {
@@ -668,7 +668,7 @@ component Lancement inherits Rectangle {
             Rectangle {
                 height: etapes.preferred-height;
                 border-radius: 24px;
-                background: Theme.surface;
+                background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
                 etapes := VerticalLayout {
@@ -731,23 +731,7 @@ export component HomePage inherits Rectangle {
         property <image> scene: Theme.dark ? (self.ed == 1 ? Assets.scene-java : self.ed == 2 ? Assets.scene-bedrock : self.ed == 3 ? Assets.scene-horizon : Assets.scene-mistly) : (self.ed == 1 ? Assets.scene-java-clair : self.ed == 2 ? Assets.scene-bedrock-clair : self.ed == 3 ? Assets.scene-horizon-clair : Assets.scene-mistly-clair);
         // paysage en bas, sur toute la largeur, fondu dans le fond vers le haut
         property <length> hauteur-scene: self.width * 256 / 1180;
-        // Java : une capture du jeu en fond de toute la page, voilée vers la gauche (le texte)
-        if self.ed == 1: Rectangle {
-            opacity: Theme.bg-visibility / 10;
-            animate opacity { duration: 200ms; }
-            Image {
-                width: parent.width;
-                height: parent.height;
-                source: Assets.fond-java;
-                image-fit: cover;
-            }
-            Rectangle {
-                background: @linear-gradient(90deg, Theme.bg.with-alpha(0.9) 0%, Theme.bg.with-alpha(0.66) 42%, Theme.bg.with-alpha(0.3) 100%);
-            }
-            Rectangle {
-                background: @linear-gradient(180deg, Theme.bg.with-alpha(0.55) 0%, Theme.bg.with-alpha(0) 30%, Theme.bg.with-alpha(0) 70%, Theme.bg.with-alpha(0.75) 100%);
-            }
-        }
+        // Java : la capture du jeu est le fond de toute la fenêtre (main.slint, barre du haut comprise)
         if self.ed != 1: Image {
             x: 0;
             y: parent.height - parent.hauteur-scene;

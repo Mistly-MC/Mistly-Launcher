@@ -98,9 +98,21 @@ pub fn avant_processus() {
     mode_eco(false);
 }
 
-/// Rend à Windows la mémoire que le launcher n'utilise pas en ce moment (elle revient d'elle-même
-/// quand il en a besoin). Appelé quand une partie démarre : la mémoire va au jeu.
+/// Rend au système la mémoire que le launcher n'utilise pas en ce moment (elle revient d'elle-même
+/// quand il en a besoin). Appelé quand une partie démarre (la mémoire va au jeu) et quand le
+/// launcher reste en arrière-plan.
 pub fn liberer_memoire() {
+    // Linux (glibc) : les blocs libérés restent au processus tant qu'on ne les rend pas
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    {
+        extern "C" {
+            fn malloc_trim(garde: usize) -> i32;
+        }
+        // SAFETY : fonction de la glibc sans prérequis, sûre à appeler à tout moment
+        unsafe {
+            malloc_trim(0);
+        }
+    }
     #[cfg(windows)]
     {
         use windows_sys::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};

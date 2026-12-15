@@ -40,9 +40,9 @@ export struct CapeItem {
 export global SkinState {
     /// Onglet de l'accueil : 0 jouer, 1 skin et capes
     in-out property <int> tab: 0;
+    /// La face du personnage, en attendant la première image du studio en direct
     in property <[image]> frames;
-    /// Images de la marche : pose x 12 angles
-    in property <[image]> walk-frames;
+    /// Le personnage marche (studio en direct)
     in-out property <bool> walk: false;
     in-out property <bool> elytra: false;
     /// Montrer la cape Mojang portée
@@ -321,7 +321,7 @@ component Scene3D inherits Rectangle {
     // la scène de la maquette : une grande carte, des étoiles carrées
     border-radius: 28px;
     clip: true;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
     for e in [{x: 0.14, y: 0.12, t: 6px}, {x: 0.82, y: 0.2, t: 5px}, {x: 0.2, y: 0.52, t: 5px}, {x: 0.86, y: 0.66, t: 6px}, {x: 0.5, y: 0.07, t: 4px}]: Rectangle {
@@ -440,7 +440,7 @@ component Scene3D inherits Rectangle {
         height: root.cote;
         x: (parent.width - self.width) / 2;
         y: socle.y + socle.height / 2 - self.height + 10px;
-        source: SkinState.frames.length > 0 ? SkinState.frames[Math.mod(Math.mod(Math.round(root.yaw / 10), 36) + 36, 36)] : root.vide;
+        source: SkinState.frames.length > 0 ? SkinState.frames[0] : root.vide;
         image-fit: contain;
         image-rendering: pixelated;
     }
@@ -758,7 +758,7 @@ component TuileCos inherits Rectangle {
     callback clicked;
     property <color> teinte: root.equipe ? Theme.active : root.verrou ? Theme.ink-3 : Theme.online-text;
     border-radius: 22px;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: 1.5px;
     border-color: root.equipe ? Theme.active : zone.has-hover ? Theme.border-strong : Theme.border;
     transform-scale: zone.pressed && !root.verrou ? 0.97 : zone.has-hover && !root.verrou ? 1.02 : 1;

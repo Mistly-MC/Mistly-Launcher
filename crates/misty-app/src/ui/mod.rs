@@ -567,6 +567,17 @@ fn suivre_decor(app: &App) {
     if EN_JEU.with(|j| j.replace(en_jeu)) != en_jeu && en_jeu {
         system_info::liberer_memoire();
     }
+    // Réduit, dans la zone de notification ou derrière une autre fenêtre depuis 20 secondes :
+    // il rend aussi sa mémoire inutilisée (une fois, jusqu'à ce qu'on revienne dessus)
+    ARRIERE_PLAN.with(|depuis| match (regarde, depuis.get()) {
+        (true, _) => depuis.set(None),
+        (false, None) => depuis.set(Some((std::time::Instant::now(), false))),
+        (false, Some((quand, false))) if quand.elapsed() >= std::time::Duration::from_secs(20) => {
+            system_info::liberer_memoire();
+            depuis.set(Some((quand, true)));
+        }
+        _ => {}
+    });
 }
 
 /// La fenêtre est celle qu'on regarde : au premier plan et pas réduite. Sous Windows, on demande
@@ -595,6 +606,8 @@ fn au_premier_plan(w: &slint::winit_030::winit::window::Window) -> bool {
 thread_local! {
     /// Une partie tournait au dernier passage de `suivre_decor`
     static EN_JEU: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Depuis quand le launcher n'est plus regardé, et s'il a déjà rendu sa mémoire
+    static ARRIERE_PLAN: std::cell::Cell<Option<(std::time::Instant, bool)>> = const { std::cell::Cell::new(None) };
 }
 
 /// Accès à la fenêtre winit (déplacement, réduction).

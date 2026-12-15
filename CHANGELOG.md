@@ -1,8 +1,9 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
-- Appearance: new "Menu opacity" slider, to see the background through the menus (Settings cards)
-- The Settings background now covers the whole window, top bar included
+- Appearance: new "Menu opacity" slider, to see the background through the menus (cards and panels of every page)
+- The Settings background and the Java Home background now cover the whole window, top bar included
+- Uses less memory: the wardrobe no longer keeps 36 pre-rendered views of your character (the live 3D view replaced them), and the launcher gives its unused memory back to the system after 20 seconds in the background (minimized, in the tray or behind another window)
 - Choose a version: the selected version no longer has a light square around it
 - The data folder is now `%LOCALAPPDATA%\Mistly` (`~/.local/share/Mistly` on Linux): the old `Misty` folder is renamed at startup, nothing is copied or lost, and a `Misty` link stays in its place for older versions. If a game is open, it is done at the next start
 - Change account in game (Mistly Client): the offline accounts of the launcher are offered too

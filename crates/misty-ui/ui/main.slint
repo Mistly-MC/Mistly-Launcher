@@ -338,6 +338,26 @@ export component MainWindow inherits Window {
             }
         }
 
+        // ═══ Accueil Java : une capture du jeu sur toute la fenêtre (barre du haut comprise),
+        // voilée vers la gauche (le texte) ═══
+        Rectangle {
+            opacity: AppState.page == 0 && SkinState.tab == 0 && HomeState.edition == 1 && !HomeState.picker-open && !SettingsState.open ? Theme.bg-visibility / 10 : 0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: 260ms; easing: ease-out; }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Assets.fond-java;
+                image-fit: cover;
+            }
+            Rectangle {
+                background: @linear-gradient(90deg, Theme.bg.with-alpha(0.9) 0%, Theme.bg.with-alpha(0.66) 42%, Theme.bg.with-alpha(0.3) 100%);
+            }
+            Rectangle {
+                background: @linear-gradient(180deg, Theme.bg.with-alpha(0.55) 0%, Theme.bg.with-alpha(0) 30%, Theme.bg.with-alpha(0) 70%, Theme.bg.with-alpha(0.75) 100%);
+            }
+        }
+
         VerticalLayout {
             // ── En haut : logo, éditions, pages, compte (et la place des boutons de la fenêtre) ──
             BarreHaut {

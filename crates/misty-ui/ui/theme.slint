@@ -41,7 +41,7 @@ export global Theme {
     /// Carrés flottants animés sur le fond
     /// Visibilité du paysage en bas de l'accueil (0 = caché, 10 = entier)
     in-out property <int> bg-visibility: 10;
-    /// Opacité des menus (cartes des options…) : 10 = opaques, 2 = le fond se voit à travers
+    /// Opacité des menus (cartes, tuiles, panneaux de toutes les pages) : 10 = opaques, 2 = le fond se voit à travers
     in-out property <int> opacite-menus: 10;
     /// Fond flouté derrière les fenêtres (options…)
     in-out property <bool> blur: true;
@@ -62,7 +62,7 @@ export global Theme {
     // Les nouveaux écrans n'utilisent que ces jetons.
     out property <color> bg: halloween ? #0C0812 : noel ? #080C12 : dark ? #07090C : #F3F6FB;
     out property <color> surface: halloween ? #150D22 : noel ? #0E1520 : dark ? #0E1014 : #FFFFFF;
-    /// Fond des menus posés sur une image (options) : `surface` avec l'opacité choisie
+    /// Fond des cartes et des panneaux : `surface` avec l’opacité choisie (les fenêtres modales gardent `surface`)
     out property <color> menu: surface.with-alpha(clamp(opacite-menus, 2, 10) / 10);
     out property <color> surface-2: halloween ? #1A1029 : noel ? #111A27 : dark ? #111317 : #EAF0F8;
     out property <color> control: halloween ? #21142F : noel ? #16202E : dark ? #16181C : #E3EAF4;
@@ -118,7 +118,7 @@ export global Theme {
     out property <color> text: ink;
     out property <color> text-muted: ink-2;
     out property <color> text-dim: ink-3;
-    out property <color> glass: surface;
+    out property <color> glass: menu;
     out property <color> glass-strong: control;
     out property <color> glass-hover: halloween ? #2A1A3C : noel ? #1C2838 : dark ? #1D1F24 : #D8E1EE;
     out property <color> glass-border: border;

@@ -53,7 +53,7 @@ component LigneServeur inherits Rectangle {
     in property <ServerItem> s;
     height: root.s.has-banner ? 126px : 104px;
     border-radius: 24px;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: root.s.category == 2 ? 2px : 1.5px;
     border-color: root.s.category == 2 ? #E7B53C : root.s.category == 1 ? Theme.border-strong : Theme.border;
     HorizontalLayout {

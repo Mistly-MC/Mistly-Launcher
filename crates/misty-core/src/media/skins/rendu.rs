@@ -18,14 +18,6 @@ use super::*;
 /// Skin de Steve (PNG 64×64), le skin par défaut.
 pub const STEVE_PNG: &[u8] = include_bytes!("../../../assets/steve.png");
 
-/// Steve en entier : toujours le même, calculé une seule fois puis gardé en mémoire.
-pub fn steve_tour() -> Option<&'static Vec<RgbaImage>> {
-    static STEVE: std::sync::OnceLock<Option<Vec<RgbaImage>>> = std::sync::OnceLock::new();
-    STEVE
-        .get_or_init(|| rendre_tour(STEVE_PNG, false, None))
-        .as_ref()
-}
-
 /// Envoie un nouveau skin (PNG 64×64 ou 64×32).
 pub(super) fn coller(
     dest: &mut RgbaImage,
@@ -323,17 +315,6 @@ pub fn rendre_vues(
     rendre_vues_pose(png, fin, cape, indices, 0.0, false)
 }
 
-/// Le tour complet, avec des élytres à la place de la cape.
-pub fn rendre_tour_elytres(
-    png: &[u8],
-    fin: bool,
-    cape: Option<&[u8]>,
-    elytres: bool,
-) -> Option<Vec<RgbaImage>> {
-    let toutes: Vec<usize> = (0..IMAGES_TOUR).collect();
-    rendre_vues_pose(png, fin, cape, &toutes, 0.0, elytres)
-}
-
 /// Texture d'élytres quand le joueur n'a pas de cape : celle de Misty (nuit, plumes et croissant de lune).
 pub(super) fn elytres_par_defaut() -> RgbaImage {
     static ELYTRES: std::sync::OnceLock<RgbaImage> = std::sync::OnceLock::new();
@@ -344,35 +325,6 @@ pub(super) fn elytres_par_defaut() -> RgbaImage {
                 .unwrap_or_else(|_| RgbaImage::from_pixel(64, 32, Rgba([60, 80, 140, 255])))
         })
         .clone()
-}
-
-/// Poses de la marche : nombre d'images du cycle, et nombre d'angles de vue (un tous les 30°).
-pub const POSES_MARCHE: usize = 12;
-pub const ANGLES_MARCHE: usize = 12;
-
-/// Le personnage qui marche : POSES_MARCHE poses x ANGLES_MARCHE angles (pose d'abord).
-pub fn rendre_marche(
-    png: &[u8],
-    fin: bool,
-    cape: Option<&[u8]>,
-    elytres: bool,
-) -> Option<Vec<RgbaImage>> {
-    let angles: Vec<usize> = (0..ANGLES_MARCHE)
-        .map(|a| a * IMAGES_TOUR / ANGLES_MARCHE)
-        .collect();
-    let mut toutes = Vec::new();
-    for pose in 0..POSES_MARCHE {
-        let balancement = 0.5 * (pose as f32 * std::f32::consts::TAU / POSES_MARCHE as f32).sin();
-        toutes.extend(rendre_vues_pose(
-            png,
-            fin,
-            cape,
-            &angles,
-            balancement,
-            elytres,
-        )?);
-    }
-    Some(toutes)
 }
 
 /// Comme `rendre_vues`, avec les bras et les jambes balancés de `balancement` radians (marche).
