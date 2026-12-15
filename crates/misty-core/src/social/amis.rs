@@ -131,16 +131,43 @@ pub enum Ajout {
     Ajoute(Ami),
     DejaLa,
     Introuvable,
+    /// ce Mist ID existe, mais n'a lié aucun compte Minecraft
+    SansCompte,
 }
 
-/// Cherche le joueur chez Mojang. Il n'entre pas encore dans la liste : avec le réseau Mistly, il
-/// y entre quand il accepte la demande (`demander`), sinon avec `ajouter_ami`.
-pub async fn ajouter(pseudo: &str) -> anyhow::Result<Ajout> {
-    let pseudo = pseudo.trim();
-    if !pseudo_valide(pseudo) {
-        return Ok(Ajout::Introuvable);
+/// Nom saisi possible : un nom d'utilisateur Mist ID (`@` facultatif) ou un pseudo Minecraft.
+pub fn nom_valide(nom: &str) -> bool {
+    let nom = nom.trim();
+    crate::auth::mistid::utilisateur_valide(nom) || pseudo_valide(nom)
+}
+
+/// Cherche le joueur par son nom d'utilisateur Mist ID (le compte Minecraft qu'il a lié), sinon
+/// par son pseudo Minecraft chez Mojang. Il n'entre pas encore dans la liste : avec le réseau
+/// Mistly, il y entre quand il accepte la demande (`demander`), sinon avec `ajouter_ami`.
+pub async fn ajouter(nom: &str) -> anyhow::Result<Ajout> {
+    let nom = nom.trim();
+    let mut ami = None;
+    if crate::auth::mistid::utilisateur_valide(nom) {
+        // Mist ID injoignable : on essaie quand même le pseudo Minecraft
+        if let Ok(Some(j)) = crate::auth::mistid::chercher(nom).await {
+            let Some((uuid, pseudo)) = j.minecraft else {
+                return Ok(Ajout::SansCompte);
+            };
+            let Some(uuid) = tirets(&uuid) else {
+                return Ok(Ajout::Introuvable);
+            };
+            retenir_nom(&uuid, &pseudo);
+            ami = Some(Ami { uuid, nom: pseudo });
+        }
     }
-    let Some(ami) = chercher(pseudo).await? else {
+    if ami.is_none() {
+        let pseudo = nom.trim_start_matches('@');
+        if !pseudo_valide(pseudo) {
+            return Ok(Ajout::Introuvable);
+        }
+        ami = chercher(pseudo).await?;
+    }
+    let Some(ami) = ami else {
         return Ok(Ajout::Introuvable);
     };
     if lire().iter().any(|a| a.uuid == ami.uuid) {

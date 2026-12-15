@@ -52,6 +52,8 @@ export global AppState {
     /// Linux : fenêtre carrée et opaque (sans compositeur, les coins transparents restent noirs
     /// et le logo clignotait)
     in property <bool> coins-carres;
+    /// Linux (« Comme le système » au lieu de « Comme Windows »)
+    in property <bool> linux;
     /// Premier affichage prêt (cache l'écran de chargement)
     in property <bool> ready;
     /// Écran de chargement (comme celui de Misty Client) : le logo pixel (nuage + MISTY)
@@ -121,6 +123,8 @@ export global DebugState {
     /// La saison que donnerait la date aujourd'hui (même valeurs)
     in property <int> saison-du-jour;
     callback choisir-saison(int);
+    /// L'écran de chargement du lancement, rejoué par-dessus tout
+    in-out property <bool> intro;
 }
 
 export global DialogState {
@@ -407,6 +411,9 @@ export global ProfilesState {
     callback pin(string);
     /// 0 liste, 1 modpacks
     in-out property <int> view;
+    /// Profils en grille de cartes plutôt qu'en lignes (réglage profils_grille)
+    in-out property <bool> grille;
+    callback grille-changee(bool);
 
     in-out property <bool> creating;
     in-out property <string> create-name;
@@ -738,6 +745,8 @@ export global SettingsState {
     /// navigateur
     in property <string> mistid-status;
     in property <bool> mistid-connected;
+    /// « @nom » du Mist ID connecté (en tête du menu des comptes)
+    in property <string> mistid-username;
     in property <bool> mistid-busy;
     /// « Synchroniser maintenant » en cours
     in property <bool> mistid-syncing;

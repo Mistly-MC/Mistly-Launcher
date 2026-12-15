@@ -20,7 +20,6 @@ import { Theme, Tr, Assets, Bulle } from "theme.slint";
 import { HomeState, AppState, SettingsState, FriendsState } from "state.slint";
 import { SkinState } from "skin.slint";
 import { Icon, Thumb, IconeNuit, BoutonRond } from "widgets.slint";
-import { Saison } from "saison.slint";
 
 /// Tuile : la brique des anciennes pages (même rayon, même fond, même bord partout).
 export component Tuile inherits Rectangle {
@@ -198,13 +197,6 @@ component SelecteurEdition inherits Rectangle {
             clicked => { HomeState.edition-selected(3); }
         }
     }
-    // décoration de saison posée sur « Mistly Client »
-    if Theme.event != 0: Saison {
-        x: e0.x + e0.width - self.width - 16px;
-        y: -self.height + 9px;
-        pixel: 1.5px;
-        variante: 1;
-    }
 }
 
 /// L'avatar du compte : un clic ouvre la liste des comptes (et l'ajout d'un compte Microsoft).
@@ -265,6 +257,63 @@ component BoutonCompte inherits Rectangle {
             comptes := VerticalLayout {
                 padding: 8px;
                 spacing: 2px;
+                // en tête : le Mist ID connecté (son @nom), un clic ouvre le compte
+                if SettingsState.mistid-connected && SettingsState.mistid-username != "": Rectangle {
+                    height: 50px;
+                    border-radius: 14px;
+                    background: zone-mistid.has-hover ? Theme.popup-hover : transparent;
+                    animate background { duration: Theme.fast; }
+                    HorizontalLayout {
+                        padding-left: 12px;
+                        padding-right: 12px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: 26px;
+                                height: 26px;
+                                border-radius: 13px;
+                                background: Theme.accent-soft;
+                                IconeNuit {
+                                    nom: "nuage";
+                                    taille: 14px;
+                                    couleur: Theme.active;
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 1px;
+                            Text {
+                                text: SettingsState.mistid-username;
+                                font-family: Theme.sans-font;
+                                font-size: 13.5px;
+                                font-weight: 600;
+                                color: Theme.ink;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: "Mist ID";
+                                font-family: Theme.mono-font;
+                                font-size: 10.5px;
+                                color: Theme.ink-3;
+                            }
+                        }
+                    }
+                    zone-mistid := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { SettingsState.mistid-manage(); }
+                    }
+                }
+                if SettingsState.mistid-connected && SettingsState.mistid-username != "": Rectangle {
+                    height: 9px;
+                    Rectangle {
+                        x: 8px;
+                        width: parent.width - 16px;
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                }
                 for c[i] in HomeState.all-accounts: Rectangle {
                     height: 42px;
                     border-radius: 14px;

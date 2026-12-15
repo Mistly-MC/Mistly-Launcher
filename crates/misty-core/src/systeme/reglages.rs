@@ -172,6 +172,9 @@ pub struct Reglages {
     /// Captures du jeu en fond de l'accueil et des options (désactivables : fond uni)
     #[serde(default = "vrai")]
     pub images_fond: bool,
+    /// Page Profils : les profils en grille de cartes plutôt qu'en lignes
+    #[serde(default)]
+    pub profils_grille: bool,
     /// Thèmes de saison automatiques : Halloween, Noël, Nouvel An, Pâques (saison)
     #[serde(default = "vrai")]
     pub saison: bool,
@@ -616,7 +619,7 @@ pub fn initialiser() {
     }
 }
 
-/// Fête en cours, une semaine avant et après : 1 Halloween (31 octobre), 2 Noël (25 décembre),
+/// Fête en cours, trois jours avant et après : 1 Halloween (31 octobre), 2 Noël (25 décembre),
 /// 3 Pâques, 4 Nouvel An (1er janvier), 0 sinon. Quand deux fêtes se chevauchent (Noël et le
 /// Nouvel An), la plus proche l'emporte.
 pub fn saison_du_jour() -> i32 {
@@ -624,7 +627,7 @@ pub fn saison_du_jour() -> i32 {
 }
 
 /// Nombre de jours autour d'une fête pendant lesquels son thème est actif.
-const JOURS_SAISON: i64 = 7;
+const JOURS_SAISON: i64 = 3;
 
 fn saison(jour: chrono::NaiveDate) -> i32 {
     use chrono::Datelike;
@@ -840,25 +843,25 @@ tag=arc-en-ciel\r\n";
     #[test]
     fn dates_des_saisons() {
         let j = |a, m, d| saison(chrono::NaiveDate::from_ymd_opt(a, m, d).unwrap());
-        // Halloween : du 24 octobre au 7 novembre
-        assert_eq!(j(2026, 10, 23), 0);
-        assert_eq!(j(2026, 10, 24), 1);
-        assert_eq!(j(2026, 11, 7), 1);
-        assert_eq!(j(2026, 11, 8), 0);
-        // Noël du 18 au 28 décembre, puis le Nouvel An (plus proche) jusqu'au 8 janvier
-        assert_eq!(j(2026, 12, 17), 0);
-        assert_eq!(j(2026, 12, 18), 2);
+        // Halloween : du 28 octobre au 3 novembre
+        assert_eq!(j(2026, 10, 27), 0);
+        assert_eq!(j(2026, 10, 28), 1);
+        assert_eq!(j(2026, 11, 3), 1);
+        assert_eq!(j(2026, 11, 4), 0);
+        // Noël du 22 au 28 décembre, puis le Nouvel An du 29 décembre au 4 janvier
+        assert_eq!(j(2026, 12, 21), 0);
+        assert_eq!(j(2026, 12, 22), 2);
         assert_eq!(j(2026, 12, 28), 2);
         assert_eq!(j(2026, 12, 29), 4);
-        assert_eq!(j(2027, 1, 8), 4);
-        assert_eq!(j(2027, 1, 9), 0);
+        assert_eq!(j(2027, 1, 4), 4);
+        assert_eq!(j(2027, 1, 5), 0);
         // Pâques : 5 avril 2026, 28 mars 2027
         assert_eq!(paques(2026), chrono::NaiveDate::from_ymd_opt(2026, 4, 5));
         assert_eq!(paques(2027), chrono::NaiveDate::from_ymd_opt(2027, 3, 28));
         assert_eq!(paques(2024), chrono::NaiveDate::from_ymd_opt(2024, 3, 31));
-        assert_eq!(j(2026, 3, 29), 3);
-        assert_eq!(j(2026, 4, 12), 3);
-        assert_eq!(j(2026, 4, 13), 0);
-        assert_eq!(j(2026, 3, 28), 0);
+        assert_eq!(j(2026, 4, 2), 3);
+        assert_eq!(j(2026, 4, 8), 3);
+        assert_eq!(j(2026, 4, 9), 0);
+        assert_eq!(j(2026, 4, 1), 0);
     }
 }

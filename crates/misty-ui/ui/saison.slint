@@ -12,7 +12,8 @@
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
 // Décorations des thèmes de saison : cadeaux (Noël), citrouilles (Halloween), œufs (Pâques),
-// feux d'artifice (Nouvel An), et la neige ou les confettis qui tombent.
+// et les animations du décor : la neige (Noël), les chauves-souris (Halloween) et les feux
+// d'artifice qui montent puis éclatent (Nouvel An).
 
 import { Theme } from "theme.slint";
 import { AppState } from "state.slint";
@@ -83,35 +84,8 @@ component Oeuf inherits Rectangle {
     }
 }
 
-/// Feu d'artifice du Nouvel An en pixels (rayons et pointes, qui scintillent).
-component Feu inherits Rectangle {
-    in property <length> pixel: 5px;
-    in property <color> rayon: #E8B64C;
-    in property <color> pointe: #F7E3A6;
-    width: 12 * root.pixel;
-    height: 12 * root.pixel;
-    for r in [
-        { x: 5, y: 5, w: 2, h: 2, c: 2 },
-        { x: 5, y: 1, w: 2, h: 3, c: 0 }, { x: 5, y: 8, w: 2, h: 3, c: 0 },
-        { x: 1, y: 5, w: 3, h: 2, c: 0 }, { x: 8, y: 5, w: 3, h: 2, c: 0 },
-        { x: 3, y: 3, w: 1, h: 1, c: 0 }, { x: 8, y: 3, w: 1, h: 1, c: 0 },
-        { x: 3, y: 8, w: 1, h: 1, c: 0 }, { x: 8, y: 8, w: 1, h: 1, c: 0 },
-        { x: 1, y: 1, w: 1, h: 1, c: 1 }, { x: 10, y: 1, w: 1, h: 1, c: 1 },
-        { x: 1, y: 10, w: 1, h: 1, c: 1 }, { x: 10, y: 10, w: 1, h: 1, c: 1 },
-        { x: 5, y: 0, w: 2, h: 1, c: 1 }, { x: 5, y: 11, w: 2, h: 1, c: 1 },
-        { x: 0, y: 5, w: 1, h: 2, c: 1 }, { x: 11, y: 5, w: 1, h: 2, c: 1 },
-    ]: Rectangle {
-        x: r.x * root.pixel;
-        y: r.y * root.pixel;
-        width: r.w * root.pixel;
-        height: r.h * root.pixel;
-        background: r.c == 2 ? #FFFFFF : r.c == 1 ? root.pointe : root.rayon;
-        opacity: r.c == 1 ? 0.4 + 0.6 * (0.5 + 0.5 * sin((AppState.temps / 900ms) * 360deg + r.x * 40deg)) : 1;
-    }
-}
-
 /// Décoration de saison posée sur une carte (Noël : cadeau ; Halloween : citrouille ; Pâques :
-/// œuf ; Nouvel An : feu d'artifice).
+/// œuf ; rien au Nouvel An, qui a ses feux d'artifice dans le ciel).
 export component Saison inherits Rectangle {
     in property <length> pixel: 4px;
     in property <int> variante: 0;
@@ -129,11 +103,6 @@ export component Saison inherits Rectangle {
         bande: root.variante == 1 ? #F6E27A : root.variante == 2 ? #F2A0C4 : #9FD8F5;
         points: #FFFFFF;
     }
-    if Theme.nouvel-an: Feu {
-        pixel: root.pixel;
-        rayon: root.variante == 1 ? #F2A0C4 : root.variante == 2 ? #9FD8F5 : #E8B64C;
-        pointe: root.variante == 1 ? #E8B64C : #F7E3A6;
-    }
     if Theme.halloween: Citrouille {
         pixel: root.pixel;
         peau: root.variante == 1 ? #E0A055 : #F07A2A;
@@ -141,8 +110,8 @@ export component Saison inherits Rectangle {
     }
 }
 
-/// Neige (Noël) ou confettis (Nouvel An) qui tombent doucement sur tout le cadre. Suit l'horloge
-/// du décor (AppState.temps) : arrêtée quand la fenêtre n'a pas le focus ou qu'une partie tourne.
+/// Neige de Noël qui tombe doucement sur tout le cadre. Suit l'horloge du décor (AppState.temps) :
+/// arrêtée quand la fenêtre n'a pas le focus ou qu'une partie tourne.
 export component Chute inherits Rectangle {
     // x : place (fraction de la largeur), v : vitesse (px/s), s : taille, d : décalage de départ,
     // o : amplitude du balancement
@@ -167,9 +136,122 @@ export component Chute inherits Rectangle {
         y: mod(self.secondes * f.v + f.d * self.hauteur, self.hauteur) * 1px - 10px;
         width: f.s * 1px;
         height: f.s * 1px;
-        background: Theme.noel ? #FFFFFF : f.d < 0.25 ? #E8B64C : f.d < 0.5 ? #F2A0C4 : f.d < 0.75 ? #9FD8F5 : #F7E3A6;
-        opacity: Theme.noel ? 0.35 + f.s * 0.1 : 0.85;
-        transform-rotation: Theme.nouvel-an ? (self.secondes * f.v * 3 + f.d * 360) * 1deg : 0deg;
+        background: #FFFFFF;
+        opacity: 0.35 + f.s * 0.1;
     }
 }
 
+/// Une chauve-souris en pixels (11 × 5), ailes levées ou baissées.
+component ChauveSouris inherits Rectangle {
+    in property <length> pixel: 3px;
+    in property <bool> ailes-hautes;
+    in property <color> corps: #6E4A8E;
+    width: 11 * root.pixel;
+    height: 5 * root.pixel;
+    // corps, oreilles et yeux
+    Rectangle { x: 4 * root.pixel; y: 1 * root.pixel; width: 3 * root.pixel; height: 3 * root.pixel; background: root.corps; }
+    Rectangle { x: 4 * root.pixel; y: 0; width: root.pixel; height: root.pixel; background: root.corps; }
+    Rectangle { x: 6 * root.pixel; y: 0; width: root.pixel; height: root.pixel; background: root.corps; }
+    Rectangle { x: 4 * root.pixel; y: 2 * root.pixel; width: root.pixel; height: root.pixel; background: #FF8A3D; }
+    Rectangle { x: 6 * root.pixel; y: 2 * root.pixel; width: root.pixel; height: root.pixel; background: #FF8A3D; }
+    // ailes levées
+    for a in [{ x: 0, y: 0, w: 1, h: 1 }, { x: 1, y: 0, w: 1, h: 2 }, { x: 2, y: 1, w: 2, h: 1 },
+        { x: 10, y: 0, w: 1, h: 1 }, { x: 9, y: 0, w: 1, h: 2 }, { x: 7, y: 1, w: 2, h: 1 }]: Rectangle {
+        visible: root.ailes-hautes;
+        x: a.x * root.pixel;
+        y: a.y * root.pixel;
+        width: a.w * root.pixel;
+        height: a.h * root.pixel;
+        background: root.corps;
+    }
+    // ailes baissées
+    for a in [{ x: 2, y: 2, w: 2, h: 1 }, { x: 0, y: 3, w: 2, h: 1 }, { x: 1, y: 2, w: 1, h: 1 },
+        { x: 7, y: 2, w: 2, h: 1 }, { x: 9, y: 3, w: 2, h: 1 }, { x: 9, y: 2, w: 1, h: 1 }]: Rectangle {
+        visible: !root.ailes-hautes;
+        x: a.x * root.pixel;
+        y: a.y * root.pixel;
+        width: a.w * root.pixel;
+        height: a.h * root.pixel;
+        background: root.corps;
+    }
+}
+
+/// Chauves-souris d'Halloween qui traversent le ciel en battant des ailes.
+export component Chauves inherits Rectangle {
+    // h : hauteur (fraction), v : vitesse (px/s, négative vers la gauche), d : décalage,
+    // a : amplitude du vol, p : taille d'un pixel, b : battements par seconde
+    for c in [
+        { h: 0.10, v: 70, d: 0.00, a: 18, p: 5, b: 4.0 },
+        { h: 0.22, v: -55, d: 0.35, a: 24, p: 4, b: 5.0 },
+        { h: 0.16, v: 90, d: 0.62, a: 14, p: 3, b: 5.5 },
+        { h: 0.32, v: -80, d: 0.80, a: 20, p: 5, b: 3.5 },
+        { h: 0.06, v: -65, d: 0.15, a: 12, p: 3, b: 6.0 },
+        { h: 0.40, v: 60, d: 0.48, a: 22, p: 4, b: 4.5 },
+    ]: ChauveSouris {
+        property <float> secondes: AppState.temps / 1s;
+        property <float> trajet: (root.width + 120px) / 1px;
+        property <float> avance: mod(self.secondes * abs(c.v) + c.d * self.trajet, self.trajet);
+        x: (c.v > 0 ? self.avance : self.trajet - self.avance) * 1px - 60px;
+        y: root.height * c.h + c.a * 1px * sin((self.secondes * 70 + c.d * 360) * 1deg);
+        pixel: c.p * 1px;
+        ailes-hautes: sin((self.secondes * c.b + c.d) * 360deg) > 0;
+        corps: #6E4A8E;
+    }
+}
+
+/// Feux d'artifice du Nouvel An : une fusée laisse une traînée en montant, puis éclate en une
+/// gerbe d'étincelles qui retombent en s'éteignant.
+export component Fusees inherits Rectangle {
+    // x : départ (fraction de la largeur), h : hauteur de l'éclat (fraction), p : période (s),
+    // d : décalage, r : rayon de la gerbe (px), c : couleur
+    for f in [
+        { x: 0.16, h: 0.18, p: 4.2, d: 0.00, r: 105, c: 0 },
+        { x: 0.38, h: 0.10, p: 5.0, d: 0.45, r: 120, c: 1 },
+        { x: 0.58, h: 0.24, p: 4.6, d: 0.20, r: 90, c: 2 },
+        { x: 0.78, h: 0.12, p: 5.4, d: 0.70, r: 115, c: 3 },
+        { x: 0.92, h: 0.28, p: 4.0, d: 0.88, r: 85, c: 4 },
+    ]: fusee := Rectangle {
+        // t : avancement du cycle (0 → 1) ; montée jusqu'à 0,3, éclat jusqu'à 0,8, puis rien
+        property <float> t: mod(AppState.temps / 1s / f.p + f.d, 1);
+        property <float> montee: min(1, self.t / 0.3);
+        property <float> eclat: max(0, (self.t - 0.3) / 0.5);
+        property <length> depart: root.height * 0.88;
+        property <length> sommet: root.height * f.h;
+        property <length> cx: root.width * f.x;
+        property <length> cy: self.depart + (self.sommet - self.depart) * (1 - (1 - self.montee) * (1 - self.montee));
+        property <color> teinte: f.c == 0 ? #E8B64C : f.c == 1 ? #F2A0C4 : f.c == 2 ? #9FD8F5 : f.c == 3 ? #F7E3A6 : #A8E6B0;
+        // la fusée et sa traînée, pendant la montée
+        for k in 8: Rectangle {
+            visible: fusee.t < 0.3;
+            x: fusee.cx - self.width / 2;
+            y: fusee.cy + k * 8px;
+            width: k == 0 ? 6px : 4px;
+            height: self.width;
+            background: k == 0 ? #FFFFFF : fusee.teinte;
+            opacity: k == 0 ? 1 : (0.8 - k * 0.09) * (0.6 + 0.4 * fusee.montee);
+        }
+        // l'éclair au moment où elle éclate
+        Rectangle {
+            visible: fusee.t >= 0.3 && fusee.eclat < 0.18;
+            x: fusee.cx - self.width / 2;
+            y: fusee.sommet - self.height / 2;
+            width: 22px * (1 - fusee.eclat * 3);
+            height: self.width;
+            border-radius: self.width / 2;
+            background: #FFFFFF;
+            opacity: 0.9;
+        }
+        // la gerbe : deux anneaux d'étincelles qui s'écartent, tombent un peu et s'éteignent
+        for e[i] in 24: Rectangle {
+            property <angle> angle: (i < 16 ? i * 22.5 : (i - 16) * 45 + 22.5) * 1deg;
+            property <float> loin: (1 - (1 - fusee.eclat) * (1 - fusee.eclat) * (1 - fusee.eclat)) * (i < 16 ? 1 : 0.55);
+            visible: fusee.t >= 0.3 && fusee.t < 0.8;
+            x: fusee.cx + f.r * 1px * self.loin * cos(self.angle) - self.width / 2;
+            y: fusee.sommet + f.r * 1px * self.loin * sin(self.angle) + 28px * fusee.eclat * fusee.eclat - self.height / 2;
+            width: i < 16 ? 5px : 6px;
+            height: self.width;
+            background: i < 16 ? fusee.teinte : #FFFFFF;
+            opacity: (1 - fusee.eclat) * (i < 16 ? 1 : 0.8);
+        }
+    }
+}

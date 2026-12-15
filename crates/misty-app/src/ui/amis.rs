@@ -604,7 +604,7 @@ async fn ajouter(app: &Rc<App>) {
     if pseudo.is_empty() || st.get_adding() {
         return;
     }
-    if !amis::pseudo_valide(&pseudo) {
+    if !amis::nom_valide(&pseudo) {
         message(app, &loc::t("Amis_PseudoInvalide"), true);
         return;
     }
@@ -650,6 +650,11 @@ async fn ajouter(app: &Rc<App>) {
         Ok(Ajout::Introuvable) => message(
             app,
             &loc::t("Amis_Introuvable").replace("{0}", &pseudo),
+            true,
+        ),
+        Ok(Ajout::SansCompte) => message(
+            app,
+            &loc::t("Amis_SansCompte").replace("{0}", &pseudo),
             true,
         ),
         Err(e) => message(app, &format!("{} ({e})", loc::t("Amis_Erreur")), true),

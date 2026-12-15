@@ -24,7 +24,7 @@ import { HomePage } from "home.slint";
 import { ProfilesPage, ProfileCreateOverlay, ProfileWaitOverlay, ModpackInstallOverlay, ManualDownloadsOverlay } from "profiles.slint";
 import { InstancePage, FicheContenu } from "instance.slint";
 import { SettingsModal } from "settings.slint";
-import { GaleriePage } from "galerie.slint";
+import { GaleriePage, Visionneuse } from "galerie.slint";
 import { FriendsPage } from "friends.slint";
 import { Nouveautes } from "nouveautes.slint";
 import { FenetreAvis } from "avis.slint";
@@ -97,11 +97,22 @@ component Onglet inherits Rectangle {
 /// « Checking for updates… », la version du launcher, et une astuce en bas.
 /// Il reste au moins 0,7 s (pas de flash) et au plus 2,5 s (on ne bloque jamais le launcher).
 component Chargement inherits Rectangle {
-    property <bool> fini: AppState.ready && self.minimum;
+    /// rejouée depuis le menu de debug : la barre se remplit seule, puis l'écran s'efface
+    in property <bool> rejeu;
+    callback termine;
+    property <float> rejeu-avance: 0;
+    property <bool> fini: (root.rejeu ? root.rejeu-avance >= 1 : AppState.ready) && self.minimum;
     property <bool> minimum;
     property <bool> maximum;
     property <bool> lance;
-    opacity: root.fini || root.maximum ? 0 : 1;
+    opacity: root.fini || (root.maximum && !root.rejeu) ? 0 : 1;
+    Timer {
+        interval: 40ms;
+        running: root.rejeu && root.rejeu-avance < 1;
+        triggered => { root.rejeu-avance = min(1, root.rejeu-avance + 0.018); }
+    }
+    // après le fondu (220 + 380 ms)
+    Timer { interval: 700ms; running: root.rejeu && root.fini; triggered => { root.termine(); } }
     visible: self.opacity > 0.01;
     // le fondu attend que la barre soit pleine
     animate opacity { delay: 220ms; duration: 380ms; easing: ease-in-out; }
@@ -164,7 +175,7 @@ component Chargement inherits Rectangle {
             root.glisse = min(root.glisse + 0.0045, AppState.loading-progress + 0.095);
         }
     }
-    property <float> avance: AppState.ready ? 1 : max(root.glisse, AppState.loading-progress);
+    property <float> avance: root.rejeu ? root.rejeu-avance : AppState.ready ? 1 : max(root.glisse, AppState.loading-progress);
     animate avance { duration: 180ms; easing: linear; }
     HorizontalLayout {
         x: (root.width - self.preferred-width) / 2;
@@ -182,7 +193,7 @@ component Chargement inherits Rectangle {
     Text {
         y: root.y0 + 112px;
         width: root.width;
-        text: AppState.ready ? Tr.t("Charg_Pret") : AppState.loading-step != "" ? AppState.loading-step : Tr.t("Charg_Maj");
+        text: (root.rejeu ? root.rejeu-avance >= 1 : AppState.ready) ? Tr.t("Charg_Pret") : root.rejeu ? Tr.t("Charg_Maj") : AppState.loading-step != "" ? AppState.loading-step : Tr.t("Charg_Maj");
         font-family: Theme.sans-font;
         font-size: 14px;
         color: Theme.ink;
@@ -422,6 +433,11 @@ export component MainWindow inherits Window {
         if AppState.account-choice: ChoixCompte { }
 
         Chargement { }
+        // l'intro rejouée depuis le menu de debug
+        if DebugState.intro: Chargement {
+            rejeu: true;
+            termine => { DebugState.intro = false; }
+        }
 
         // ═══ Bulle d'aide (au-dessus des pages) ═══
         if Bulle.visible && !DialogState.visible: Rectangle {
@@ -540,6 +556,11 @@ export component MainWindow inherits Window {
 
         // ═══ Avis du joueur, après les patch notes (jamais par-dessus une autre fenêtre) ═══
         if AvisState.visible && !RecapState.visible && !BienvenueState.visible && !ConnexionState.visible && !DialogState.visible: FenetreAvis { }
+
+        // ═══ Une capture de la galerie en grand, sur toute la fenêtre ═══
+        if GalerieState.ouverte >= 0 && AppState.page == 3: Visionneuse {
+            index: GalerieState.ouverte;
+        }
 
         // ═══ Fiche d'un contenu d'un profil ═══
         if InstanceState.detail-open && AppState.page == 5: FicheContenu { }
@@ -798,8 +819,17 @@ export component MainWindow inherits Window {
                         }
                     }
                     HorizontalLayout {
-                        alignment: end;
                         padding-top: 6px;
+                        spacing: 10px;
+                        MButton {
+                            text: Tr.t("Debug_Intro");
+                            icon: "jouer";
+                            clicked => {
+                                DebugState.visible = false;
+                                DebugState.intro = true;
+                            }
+                        }
+                        Rectangle { horizontal-stretch: 1; }
                         MButton {
                             text: Tr.t("Commun_Fermer");
                             clicked => { DebugState.visible = false; }

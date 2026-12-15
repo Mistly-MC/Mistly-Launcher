@@ -1,9 +1,15 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
-- Debug menu (Ctrl+Shift+F12) to try the seasonal themes outside their dates (not saved)
-- New seasonal themes: New Year and Easter. Every seasonal theme now lasts from a week before to a week after the day
-- Christmas: snow falls on Home (confetti for New Year), and the seasonal decorations also sit on Play and on the Mistly Client button
+- Debug menu (Ctrl+Shift+F12, dev builds only) to try the seasonal themes outside their dates (not saved) and replay the launcher intro
+- New seasonal themes: New Year and Easter. Every seasonal theme now lasts from 3 days before to 3 days after the day
+- Christmas: snow falls on Home. Halloween: bats fly across the sky. New Year: fireworks rise with a trail and burst. The seasonal decoration also sits on the version selector next to Play
+- Friends: add a friend with their Mist ID username (@name); a Minecraft username still works
+- The account menu shows your Mist ID username at the top
+- Profiles: switch between list and grid view (remembered)
+- Gallery: the profile filters wrap onto a second line instead of being cut off, the buttons of the large view show their icons again, the large view covers the whole window, and less empty space under the top bar
+- Settings → Tabs: the Gallery tab can be hidden again
+- Linux: the color theme option says "Sync with system" instead of "Sync with Windows"
 - Appearance: "Background images" switch to turn off the game screenshots behind Home and Settings (credit: made by EnderMythex)
 - Settings: languages and update channels are laid out side by side, no more scrolling
 - Console: no more stripes on the sides, and closing it removes finished games (they no longer come back with the next game)
