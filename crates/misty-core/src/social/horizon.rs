@@ -73,7 +73,9 @@ pub fn dossier_jeu() -> PathBuf {
     dossier().join("game")
 }
 
-/// Builds disponibles sur GitHub, du plus récent au plus ancien (sans le tag mobile « nightly »).
+/// Builds disponibles sur GitHub, du plus récent au plus ancien. La Nightly est une seule release
+/// (tag `nightly`) remplacée chaque nuit : son titre « Nightly 2026-12-15 · abc1234 » en fait un
+/// build `nightly-2026-12-15-abc1234`, un dossier par nuit (les anciennes `nightly-<date>` aussi).
 pub async fn builds_disponibles() -> anyhow::Result<Vec<Build>> {
     let releases: serde_json::Value = http::get_json(RELEASES).await?;
     let mut builds: Vec<Build> = releases
@@ -82,10 +84,18 @@ pub async fn builds_disponibles() -> anyhow::Result<Vec<Build>> {
         .flatten()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false))
         .filter_map(|r| {
-            let tag = r["tag_name"].as_str().filter(|t| tag_sur(t))?.to_string();
+            let tag = r["tag_name"].as_str()?;
+            let tag = if tag == "nightly" {
+                tag_nightly(r["name"].as_str().unwrap_or(""))?
+            } else {
+                tag.to_string()
+            };
+            if !tag_sur(&tag) {
+                return None;
+            }
             let nightly = tag.starts_with("nightly-");
             if !nightly && !tag.starts_with('v') {
-                return None; // launcher@…, « nightly » mobile…
+                return None; // launcher@…, nightly-source/…
             }
             let archive = r["assets"]
                 .as_array()?
@@ -177,6 +187,17 @@ pub async fn installer_build(build: &Build, avancement: impl Fn(f32)) -> anyhow:
         "{CLIENT} introuvable dans l'archive"
     );
     Ok(())
+}
+
+/// Le build d'une Nightly d'après le titre de sa release (« Nightly 2026-12-15 · abc1234 »).
+fn tag_nightly(titre: &str) -> Option<String> {
+    let reste = titre.trim().strip_prefix("Nightly")?.trim();
+    let (date, commit) = reste.split_once('·')?;
+    let (date, commit) = (date.trim(), commit.trim());
+    let ok = |t: &str, extra: char| {
+        !t.is_empty() && t.chars().all(|c| c.is_ascii_alphanumeric() || c == extra)
+    };
+    (ok(date, '-') && ok(commit, '-')).then(|| format!("nightly-{date}-{commit}"))
 }
 
 /// Un tag sert de nom de dossier (installation, suppression) : seulement des caractères simples,
@@ -586,5 +607,15 @@ mod tests {
         assert!(!super::tag_sur("v1/.."));
         assert!(!super::tag_sur("..\\a"));
         assert!(!super::tag_sur(""));
+    }
+
+    #[test]
+    fn nightly_d_apres_le_titre() {
+        assert_eq!(
+            super::tag_nightly("Nightly 2026-12-15 · abc1234").as_deref(),
+            Some("nightly-2026-12-15-abc1234")
+        );
+        assert_eq!(super::tag_nightly("Nightly ../x · y"), None);
+        assert_eq!(super::tag_nightly("v0.3.1"), None);
     }
 }
