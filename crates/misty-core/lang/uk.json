@@ -430,6 +430,8 @@
   "Mois_10": "жовт",
   "Mois_11": "лист",
   "Mois_12": "груд",
+  "Param_OpaciteMenus": "Непрозорість меню",
+  "Param_OpaciteMenus_Texte": "Наскільки щільні меню: зменште, щоб бачити фон крізь них (Налаштування).",
   "Param_FondVisible": "Тло головної",
   "Param_FondVisible_Texte": "Наскільки видно пейзаж унизу головної сторінки.",
   "Param_FondVisible_Off": "Приховано",

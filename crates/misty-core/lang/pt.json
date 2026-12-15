@@ -450,6 +450,8 @@
   "Mois_10": "out",
   "Mois_11": "nov",
   "Mois_12": "dez",
+  "Param_OpaciteMenus": "Opacidade dos menus",
+  "Param_OpaciteMenus_Texte": "O quão opacos são os menus: diminua para ver o fundo através deles (Configurações).",
   "Param_FondVisible": "Fundo do início",
   "Param_FondVisible_Texte": "Visibilidade da paisagem na parte de baixo do início.",
   "Param_FondVisible_Off": "Oculto",

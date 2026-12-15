@@ -430,6 +430,8 @@
   "Mois_10": "Eki",
   "Mois_11": "Kas",
   "Mois_12": "Ara",
+  "Param_OpaciteMenus": "Menü opaklığı",
+  "Param_OpaciteMenus_Texte": "Menülerin ne kadar opak olduğu: arka planı içinden görmek için azaltın (Ayarlar).",
   "Param_FondVisible": "Ana sayfa arka planı",
   "Param_FondVisible_Texte": "Ana sayfanın altındaki manzaranın ne kadar görünür olduğu.",
   "Param_FondVisible_Off": "Gizli",

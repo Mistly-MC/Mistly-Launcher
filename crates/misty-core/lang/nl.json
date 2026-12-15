@@ -430,6 +430,8 @@
   "Mois_10": "okt",
   "Mois_11": "nov",
   "Mois_12": "dec",
+  "Param_OpaciteMenus": "Menudekking",
+  "Param_OpaciteMenus_Texte": "Hoe ondoorzichtig de menu's zijn: verlaag het om de achtergrond erdoorheen te zien (Instellingen).",
   "Param_FondVisible": "Achtergrond van Home",
   "Param_FondVisible_Texte": "Hoe zichtbaar het landschap onderaan Home is.",
   "Param_FondVisible_Off": "Verborgen",

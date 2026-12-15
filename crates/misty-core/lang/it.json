@@ -450,6 +450,8 @@
   "Mois_10": "ott",
   "Mois_11": "nov",
   "Mois_12": "dic",
+  "Param_OpaciteMenus": "Opacità dei menu",
+  "Param_OpaciteMenus_Texte": "Quanto sono opachi i menu: abbassala per vedere lo sfondo attraverso (Impostazioni).",
   "Param_FondVisible": "Sfondo della home",
   "Param_FondVisible_Texte": "Visibilità del paesaggio in fondo alla home.",
   "Param_FondVisible_Off": "Nascosto",

@@ -50,7 +50,7 @@ component Carte inherits Rectangle {
     in property <length> spacing: 16px;
     in property <length> marge: 24px;
     border-radius: 24px;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
     min-height: corps.preferred-height;
@@ -64,7 +64,7 @@ component Carte inherits Rectangle {
 /// Carte qui empile des lignes (`Ligne`, `LigneInterrupteur`…), séparées par un trait.
 component Groupe inherits Rectangle {
     border-radius: 24px;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
     min-height: corps.preferred-height;
@@ -662,7 +662,7 @@ component CarteInfo inherits Rectangle {
     in property <bool> pointille;
     callback clicked;
     border-radius: 24px;
-    background: Theme.surface;
+    background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
     min-height: rangee.preferred-height;
@@ -1066,7 +1066,7 @@ component PageStockage inherits VerticalLayout {
     if !SettingsState.storage-busy: Rectangle {
         vertical-stretch: 1;
         border-radius: 24px;
-        background: Theme.surface;
+        background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border;
         clip: true;
@@ -1866,6 +1866,23 @@ export component SettingsModal inherits Rectangle {
                                 }
                                 ValeurBlocs {
                                     text: SettingsState.bg-visibility == 0 ? Tr.t("Param_FondVisible_Off") : round(SettingsState.bg-visibility * 10) + "%";
+                                }
+                            }
+                            Ligne {
+                                titre: Tr.t("Param_OpaciteMenus");
+                                texte: Tr.t("Param_OpaciteMenus_Texte");
+                                VerticalLayout {
+                                    alignment: center;
+                                    Curseur {
+                                        minimum: 2;
+                                        maximum: 10;
+                                        step: 1;
+                                        value <=> SettingsState.menu-opacity;
+                                        changed(v) => { SettingsState.menu-opacity-changed(v); }
+                                    }
+                                }
+                                ValeurBlocs {
+                                    text: round(SettingsState.menu-opacity * 10) + "%";
                                 }
                             }
                             Ligne {

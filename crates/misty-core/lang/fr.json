@@ -450,6 +450,8 @@
   "Mois_10": "oct.",
   "Mois_11": "nov.",
   "Mois_12": "déc.",
+  "Param_OpaciteMenus": "Opacité des menus",
+  "Param_OpaciteMenus_Texte": "À quel point les menus sont opaques : baisse-la pour voir le fond à travers (Paramètres).",
   "Param_FondVisible": "Fond de l'accueil",
   "Param_FondVisible_Texte": "Visibilité du paysage en bas de l'accueil.",
   "Param_FondVisible_Off": "Caché",

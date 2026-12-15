@@ -66,7 +66,7 @@ const CATEGORIES: [&str; 10] = [
 ];
 
 /// Réglages trouvables par la recherche : clé du titre (sa description est « clé_Texte ») et catégorie.
-const REGLAGES: [(&str, i32); 32] = [
+const REGLAGES: [(&str, i32); 33] = [
     ("Param_Fenetre", 4),
     ("Param_PleinEcran", 4),
     ("Param_DemanderCompte", 2),
@@ -75,6 +75,7 @@ const REGLAGES: [(&str, i32); 32] = [
     ("Param_Theme", 0),
     ("Param_Saison", 0),
     ("Param_FondVisible", 0),
+    ("Param_OpaciteMenus", 0),
     ("Param_TailleInterface", 0),
     ("Param_ProfilsRecents", 0),
     ("Param_Microsoft_Titre", 2),
@@ -596,6 +597,16 @@ pub fn installer(app: &Rc<App>) {
         }
     });
 
+    let a = app.clone();
+    st.on_menu_opacity_changed(move |v| {
+        let niveau = v.round().clamp(2.0, 10.0) as u32;
+        a.ui.global::<crate::Theme>()
+            .set_opacite_menus(niveau as i32);
+        if niveau != reglages::lire().opacite_menus {
+            reglages::modifier(|r| r.opacite_menus = niveau);
+        }
+    });
+
     // taille de l'interface : choisie avec le curseur, enregistrée et appliquée par « Appliquer »
     // (le launcher redémarre aussitôt, la taille n'est lue qu'au démarrage)
     let a = app.clone();
@@ -932,6 +943,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_client_channel(reglages::lire().canal_client().index());
     st.set_telemetry(misty_core::systeme::telemetry::active());
     st.set_bg_visibility(reglages::lire().fond_visible as f32);
+    st.set_menu_opacity(reglages::lire().opacite_menus as f32);
     let taille = ((reglages::lire().taille_interface.clamp(70, 100) - 70) / 5) as f32;
     st.set_ui_size(taille);
     st.set_ui_size_applied(taille);

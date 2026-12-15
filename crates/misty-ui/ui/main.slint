@@ -321,6 +321,23 @@ export component MainWindow inherits Window {
         background: Theme.bg;
         animate background { duration: 450ms; easing: ease-in-out; }
 
+        // ═══ Fond des options : une capture du jeu sur toute la fenêtre (barre du haut comprise),
+        // voilée pour garder les réglages lisibles ═══
+        Rectangle {
+            opacity: SettingsState.open ? Theme.bg-visibility / 10 : 0;
+            visible: self.opacity > 0.01;
+            animate opacity { duration: 260ms; easing: ease-out; }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Assets.fond-parametres;
+                image-fit: cover;
+            }
+            Rectangle {
+                background: @linear-gradient(90deg, Theme.bg.with-alpha(0.92) 0%, Theme.bg.with-alpha(0.84) 45%, Theme.bg.with-alpha(0.7) 100%);
+            }
+        }
+
         VerticalLayout {
             // ── En haut : logo, éditions, pages, compte (et la place des boutons de la fenêtre) ──
             BarreHaut {
@@ -359,21 +376,6 @@ export component MainWindow inherits Window {
                         Onglet { actif: AppState.page == 10; ServersPage { } }
                         // Le détail d'un profil et l'éditeur sont recréés à chaque ouverture.
                         if AppState.page == 5: Apparition { InstancePage { } }
-                    }
-                }
-                // ═══ Fond des options : une capture du jeu, voilée pour garder les réglages lisibles ═══
-                Rectangle {
-                    opacity: SettingsState.open ? Theme.bg-visibility / 10 : 0;
-                    visible: self.opacity > 0.01;
-                    animate opacity { duration: 260ms; easing: ease-out; }
-                    Image {
-                        width: parent.width;
-                        height: parent.height;
-                        source: Assets.fond-parametres;
-                        image-fit: cover;
-                    }
-                    Rectangle {
-                        background: @linear-gradient(90deg, Theme.bg.with-alpha(0.92) 0%, Theme.bg.with-alpha(0.84) 45%, Theme.bg.with-alpha(0.7) 100%);
                     }
                 }
                 Rectangle {

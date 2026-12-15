@@ -450,6 +450,8 @@
   "Mois_10": "Oct",
   "Mois_11": "Nov",
   "Mois_12": "Dec",
+  "Param_OpaciteMenus": "Menu opacity",
+  "Param_OpaciteMenus_Texte": "How solid the menus are: lower it to see the background through them (Settings).",
   "Param_FondVisible": "Home background",
   "Param_FondVisible_Texte": "How visible the landscape at the bottom of Home is.",
   "Param_FondVisible_Off": "Hidden",

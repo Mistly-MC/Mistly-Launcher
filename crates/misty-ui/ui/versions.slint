@@ -141,10 +141,9 @@ component PuceVersion inherits Rectangle {
     background: root.checked ? Theme.fill : zone.has-hover ? Theme.glass-hover : Theme.glass-strong;
     border-width: 1.5px;
     border-color: root.checked ? Theme.fill : zone.has-hover ? Theme.accent.with-alpha(0.5) : Theme.glass-border;
-    drop-shadow-blur: root.checked ? 16px : 0px;
-    drop-shadow-color: Theme.accent.with-alpha(0.4);
+    // pas de lueur : le rendu logiciel la dessine en carré flou autour de la pastille arrondie
     transform-scale: zone.pressed ? 0.95 : zone.has-hover ? 1.04 : 1;
-    animate background, border-color, drop-shadow-blur { duration: Theme.normal; }
+    animate background, border-color { duration: Theme.normal; }
     animate transform-scale { duration: 160ms; easing: ease-out; }
     HorizontalLayout {
         padding-left: 10px;

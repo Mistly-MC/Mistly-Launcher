@@ -430,6 +430,8 @@
   "Mois_10": "10월",
   "Mois_11": "11월",
   "Mois_12": "12월",
+  "Param_OpaciteMenus": "메뉴 불투명도",
+  "Param_OpaciteMenus_Texte": "메뉴가 얼마나 불투명한지: 낮추면 배경이 비쳐 보입니다 (설정).",
   "Param_FondVisible": "홈 배경",
   "Param_FondVisible_Texte": "홈 아래쪽 풍경이 얼마나 보일지.",
   "Param_FondVisible_Off": "숨김",

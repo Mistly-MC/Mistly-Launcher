@@ -430,6 +430,8 @@
   "Mois_10": "paź",
   "Mois_11": "lis",
   "Mois_12": "gru",
+  "Param_OpaciteMenus": "Krycie menu",
+  "Param_OpaciteMenus_Texte": "Jak bardzo nieprzezroczyste są menu: zmniejsz, aby widzieć tło przez nie (Ustawienia).",
   "Param_FondVisible": "Tło strony głównej",
   "Param_FondVisible_Texte": "Jak bardzo widoczny jest krajobraz na dole strony głównej.",
   "Param_FondVisible_Off": "Ukryte",

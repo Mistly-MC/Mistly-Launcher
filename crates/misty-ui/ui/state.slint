@@ -830,6 +830,9 @@ export global SettingsState {
     callback seasonal-toggled(bool);
     in-out property <float> bg-visibility: 10;
     callback bg-visibility-changed(float);
+    /// Opacité des menus (2 à 10)
+    in-out property <float> menu-opacity: 10;
+    callback menu-opacity-changed(float);
     // taille de l'interface : 0 à 6 blocs (70 % à 100 %), appliquée au redémarrage
     in-out property <float> ui-size: 6;
     /// la taille enregistrée (appliquée au prochain démarrage) : « Appliquer » quand elle diffère

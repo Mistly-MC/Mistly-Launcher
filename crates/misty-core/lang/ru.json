@@ -450,6 +450,8 @@
   "Mois_10": "окт.",
   "Mois_11": "нояб.",
   "Mois_12": "дек.",
+  "Param_OpaciteMenus": "Непрозрачность меню",
+  "Param_OpaciteMenus_Texte": "Насколько плотные меню: уменьшите, чтобы видеть фон сквозь них (Настройки).",
   "Param_FondVisible": "Фон главной",
   "Param_FondVisible_Texte": "Насколько виден пейзаж внизу главной страницы.",
   "Param_FondVisible_Off": "Скрыт",

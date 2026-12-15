@@ -62,8 +62,9 @@ fn main() {
         .expect("runtime tokio");
 
     // Contexte partagé par tout le launcher : dossier de données, client HTTP, runtime
+    // %LOCALAPPDATA%\Misty devient %LOCALAPPDATA%\Mistly (un lien Misty reste pour les versions d'avant)
     let contexte = contexte::installer(Contexte::nouveau(
-        Contexte::dossier_par_defaut(),
+        Contexte::dossier_au_demarrage(),
         Some(runtime.handle().clone()),
     ));
     let _ = std::fs::create_dir_all(&contexte.dossier);
