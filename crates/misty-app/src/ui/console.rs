@@ -400,19 +400,46 @@ enum ActionPlantage {
     Desactiver(ContenuInstalle),
     ChangerVersion(ContenuInstalle),
     SansMisty,
+    SansPack,
+    JouerVersion(String),
     Console,
+}
+
+/// Ce qu'il faut savoir d'une partie plantée pour proposer de quoi la réparer.
+#[derive(Default)]
+pub struct ContextePlantage {
+    /// Mistly Client était dans la partie (Fabric, NeoForge) : conseillé de l'enlever
+    pub sans_misty: bool,
+    /// le profil lancé (aucun : jeu rapide ou section Mistly Client)
+    pub instance: Option<Instance>,
+    /// lancé depuis la section Mistly Client
+    pub misty: bool,
+    /// la version de Minecraft lancée
+    pub version: String,
+    /// le pack d'optimisation était dans la partie
+    pub pack: bool,
+    /// la version de Minecraft que propose Fabric (« Replace 'Minecraft' 26.1 with version 26.1.2 »)
+    pub version_proposee: Option<String>,
 }
 
 /// Fin d'une partie plantée : explique la cause reconnue dans une boîte (sans lire les logs),
 /// et propose de jouer sans Mistly Client quand il était dans la partie (Fabric, NeoForge).
-/// Les mods en cause trouvés dans le profil s'y désactivent ou changent de version en un clic.
+/// Les mods en cause trouvés dans le profil s'y désactivent ou changent de version en un clic ;
+/// le pack d'optimisation se retire, et la version de Minecraft que demande un mod se choisit.
 /// Rien à afficher (cause inconnue, sans Mistly Client) : la console suffit.
 pub fn signaler_plantage(
     app: &Rc<App>,
     diagnostic: Option<misty_core::systeme::diagnostic::Diagnostic>,
-    sans_misty: bool,
-    instance: Option<Instance>,
+    contexte: ContextePlantage,
 ) {
+    let ContextePlantage {
+        sans_misty,
+        instance,
+        misty,
+        version,
+        pack,
+        version_proposee,
+    } = contexte;
     if diagnostic.is_none() && !sans_misty {
         return;
     }
@@ -435,6 +462,10 @@ pub fn signaler_plantage(
         .as_ref()
         .map(misty_core::systeme::diagnostic::mods_cites)
         .unwrap_or_default();
+    // une autre version de Minecraft, seulement là où on la choisit en un clic (pas dans un profil)
+    let version_proposee = version_proposee.filter(|v| {
+        *v != version && instance.is_none() && (!misty || misty_core::minecraft::client::existe(v))
+    });
     let a = app.clone();
     lancer(async move {
         // les mods nommés par le plantage, retrouvés dans le profil (lecture des jars en arrière-plan)
@@ -452,7 +483,13 @@ pub fn signaler_plantage(
             }
             actions.push(ActionPlantage::Desactiver(m));
         }
-        if sans_misty && instance.is_some() {
+        if let Some(v) = version_proposee {
+            actions.push(ActionPlantage::JouerVersion(v));
+        }
+        if pack {
+            actions.push(ActionPlantage::SansPack);
+        }
+        if sans_misty {
             actions.push(ActionPlantage::SansMisty);
         }
         if actions.is_empty() {
@@ -476,7 +513,10 @@ pub fn signaler_plantage(
             .map(|x| match x {
                 ActionPlantage::Desactiver(m) => loc::tf("Crash_Desactiver", &[&m.titre()]),
                 ActionPlantage::ChangerVersion(m) => loc::tf("Crash_ChangerVersion", &[&m.titre()]),
-                ActionPlantage::SansMisty => loc::t("Crash_SansMistyProfil"),
+                ActionPlantage::SansMisty if instance.is_some() => loc::t("Crash_SansMistyProfil"),
+                ActionPlantage::SansMisty => loc::t("Crash_SansMisty"),
+                ActionPlantage::SansPack => loc::t("Crash_SansPack"),
+                ActionPlantage::JouerVersion(v) => loc::tf("Crash_JouerVersion", &[v]),
                 ActionPlantage::Console => loc::t("Crash_VoirConsole"),
             })
             .collect();
@@ -512,6 +552,46 @@ pub fn signaler_plantage(
                     }
                 }
                 dialogs::info(&a, &loc::t("Crash_Titre"), &loc::t("Crash_Fait_SansMisty")).await;
+            }
+            (ActionPlantage::SansMisty, None) => {
+                if misty {
+                    // la section Mistly Client le pose toujours : même version, en Java
+                    super::home::passer_en_java(&a, version);
+                } else {
+                    reglages::modifier(|r| r.misty_client = false);
+                    super::settings::rafraichir(&a);
+                }
+                dialogs::info(
+                    &a,
+                    &loc::t("Crash_Titre"),
+                    &loc::t("Crash_Fait_SansMistyJeu"),
+                )
+                .await;
+            }
+            (ActionPlantage::SansPack, instance) => {
+                match instance {
+                    Some(mut i) => {
+                        i.pack_optimisation = Some(false);
+                        let _ = instances::sauver(&i);
+                        if let Some(ouvert) = a.instance.borrow_mut().instance.as_mut() {
+                            if ouvert.id == i.id {
+                                ouvert.pack_optimisation = Some(false);
+                            }
+                        }
+                    }
+                    None => {
+                        reglages::modifier(|r| r.pack_optimisation = false);
+                        super::settings::rafraichir(&a);
+                    }
+                }
+                dialogs::info(&a, &loc::t("Crash_Titre"), &loc::t("Crash_Fait_SansPack")).await;
+            }
+            (ActionPlantage::JouerVersion(v), _) => {
+                if misty {
+                    super::home::passer_a_misty(&a, v);
+                } else {
+                    super::home::passer_en_java(&a, v);
+                }
             }
             _ => {}
         }

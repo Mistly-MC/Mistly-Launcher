@@ -815,7 +815,7 @@ pub fn dossier_jeu(app: &App) -> std::path::PathBuf {
         .profil
         .as_ref()
         .map(|p| p.dossier())
-        .unwrap_or_else(misty_core::systeme::paths::data_dir)
+        .unwrap_or_else(misty_core::systeme::paths::dossier_jeu)
 }
 
 /// Bouton Rejoindre de la page Serveurs : l'accueil lance son jeu (Java ou Mistly Client ; depuis
@@ -841,4 +841,18 @@ pub fn selectionner_et_jouer(app: &Rc<App>, instance: Instance) {
         let a = app.clone();
         lancer(async move { jouer(&a).await });
     }
+}
+
+/// Après un plantage : l'accueil passe en Java (jeu rapide, sans Mistly Client) sur cette version.
+pub fn passer_en_java(app: &Rc<App>, version: String) {
+    choisir_edition(app, 1);
+    app.home.borrow_mut().loader_voulu = None;
+    let a = app.clone();
+    lancer(async move { aller_a_version(&a, version).await });
+}
+
+/// Après un plantage : la section Mistly Client passe sur cette version de Minecraft.
+pub fn passer_a_misty(app: &Rc<App>, version: String) {
+    choisir_edition(app, 0);
+    misty_choisir(app, version);
 }

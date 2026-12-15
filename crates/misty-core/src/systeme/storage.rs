@@ -14,9 +14,11 @@
 //! Gestion du stockage : liste ce qui peut être supprimé sans perdre de données personnelles.
 //!
 //! Tout ce qui est listé ici se télécharge ou se régénère (versions, bibliothèques, ressources, Java,
-//! caches, journaux). Les données personnelles (mondes, instances, captures…) ne sont jamais proposées.
+//! caches, journaux). Les données personnelles (mondes, captures…) sont montrées sans être
+//! supprimables, sauf un profil entier, qu'on supprime ici comme depuis la page Profils. Le reste
+//! du dossier (« Autres ») est listé pour savoir ce que c'est.
 
-use crate::{systeme::paths, systeme::system_info};
+use crate::{systeme::loc, systeme::paths, systeme::system_info};
 use std::path::{Path, PathBuf};
 
 /// Une ligne de la liste : un groupe (niveau 0) ou un élément d'un groupe (niveau 1).
@@ -33,6 +35,8 @@ pub struct Ligne {
     pub reste: bool,
     /// Donnée personnelle : affichée mais jamais supprimable
     pub protege: bool,
+    /// Ce que c'est (détail d'« Autres », d'un profil…), déjà traduit ; vide sinon
+    pub info: String,
 }
 
 /// Groupes supprimables : (dossier, détail par sous-dossier ?).
@@ -48,6 +52,7 @@ const GROUPES: &[(&str, bool)] = &[
 
 /// Données personnelles : montrées pour information, jamais supprimables.
 const PERSONNELLES: &[&str] = &[
+    "game",
     "instances",
     "saves",
     "mymods",
@@ -127,6 +132,7 @@ pub fn analyser() -> Vec<Ligne> {
                     depliable: false,
                     reste,
                     protege: false,
+                    info: String::new(),
                 });
             }
             enfants.sort_by(|a, b| b.reste.cmp(&a.reste).then(b.taille.cmp(&a.taille)));
@@ -144,13 +150,14 @@ pub fn analyser() -> Vec<Ligne> {
             depliable: !enfants.is_empty(),
             reste: enfants.iter().any(|e| e.reste),
             protege: false,
+            info: String::new(),
         });
         lignes.extend(enfants);
     }
 
     // Résidus : journaux, rapports de plantage, fichiers de debug
     let mut enfants = Vec::new();
-    for dossier in ["logs", "crash-reports"] {
+    for dossier in JOURNAUX {
         let chemin = r.join(dossier);
         if chemin.exists() {
             enfants.push(Ligne {
@@ -161,6 +168,7 @@ pub fn analyser() -> Vec<Ligne> {
                 depliable: false,
                 reste: false,
                 protege: false,
+                info: String::new(),
             });
         }
     }
@@ -173,6 +181,7 @@ pub fn analyser() -> Vec<Ligne> {
             depliable: false,
             reste: true,
             protege: false,
+            info: String::new(),
         });
     }
     if !enfants.is_empty() {
@@ -185,30 +194,152 @@ pub fn analyser() -> Vec<Ligne> {
             depliable: true,
             reste: false,
             protege: false,
+            info: String::new(),
         });
         lignes.extend(enfants);
     }
 
-    // Données personnelles : une seule ligne informative
-    let perso: u64 = PERSONNELLES
-        .iter()
-        .map(|d| system_info::taille_dossier(&r.join(d)))
-        .sum();
+    // Données personnelles : chaque profil (supprimable, comme depuis la page Profils) et les
+    // dossiers du jeu, montrés pour information
+    let mut enfants = Vec::new();
+    for (id, chemin) in sous_dossiers(&r.join("instances")) {
+        let nom = nom_profil(&chemin).unwrap_or_else(|| id.clone());
+        enfants.push(Ligne {
+            cle: format!("instances/{id}"),
+            nom,
+            taille: system_info::taille_dossier(&chemin),
+            niveau: 1,
+            depliable: false,
+            reste: false,
+            protege: false,
+            info: loc::t("Stock_Profil"),
+        });
+    }
+    enfants.sort_by_key(|e| std::cmp::Reverse(e.taille));
+    for d in PERSONNELLES.iter().filter(|d| **d != "instances") {
+        let chemin = r.join(d);
+        if chemin.is_dir() {
+            enfants.push(Ligne {
+                cle: d.to_string(),
+                nom: d.to_string(),
+                taille: system_info::taille_dossier(&chemin),
+                niveau: 1,
+                depliable: false,
+                reste: false,
+                protege: true,
+                info: description(d),
+            });
+        }
+    }
     lignes.push(Ligne {
         cle: "@perso".into(),
         nom: "@perso".into(),
-        taille: perso,
+        taille: enfants.iter().map(|e| e.taille).sum(),
         niveau: 0,
-        depliable: false,
+        depliable: !enfants.is_empty(),
         reste: false,
         protege: true,
+        info: String::new(),
     });
+    lignes.extend(enfants);
+
+    // Autres : tout le reste du dossier (fichiers du launcher, de Mistly Client…), pour savoir
+    // ce que c'est ; rien n'y est supprimable
+    let connus: Vec<&str> = GROUPES
+        .iter()
+        .map(|(g, _)| *g)
+        .chain(PERSONNELLES.iter().copied())
+        .chain(["logs", "crash-reports"])
+        .collect();
+    let residus: Vec<String> = residus_racine().into_iter().map(|(n, _)| n).collect();
+    let mut enfants = Vec::new();
+    if let Ok(entrees) = std::fs::read_dir(&r) {
+        for e in entrees.flatten() {
+            let nom = e.file_name().to_string_lossy().to_string();
+            if connus.contains(&nom.as_str()) || residus.contains(&nom) {
+                continue;
+            }
+            let chemin = e.path();
+            let taille = if chemin.is_dir() {
+                system_info::taille_dossier(&chemin)
+            } else {
+                e.metadata().map(|m| m.len()).unwrap_or(0)
+            };
+            enfants.push(Ligne {
+                cle: format!("@autre/{nom}"),
+                info: description(&nom),
+                nom,
+                taille,
+                niveau: 1,
+                depliable: false,
+                reste: false,
+                protege: true,
+            });
+        }
+    }
+    if !enfants.is_empty() {
+        enfants.sort_by_key(|e| std::cmp::Reverse(e.taille));
+        lignes.push(Ligne {
+            cle: "@autres".into(),
+            nom: "@autres".into(),
+            taille: enfants.iter().map(|e| e.taille).sum(),
+            niveau: 0,
+            depliable: true,
+            reste: false,
+            protege: true,
+            info: String::new(),
+        });
+        lignes.extend(enfants);
+    }
     lignes
+}
+
+/// Dossiers des journaux et des rapports de plantage (ceux du jeu rapide, et ceux d'avant son
+/// dossier `game`, à la racine).
+const JOURNAUX: [&str; 4] = ["logs", "crash-reports", "game/logs", "game/crash-reports"];
+
+/// Le nom d'un profil, lu dans son `instance.json`.
+fn nom_profil(dossier: &Path) -> Option<String> {
+    let texte = std::fs::read_to_string(dossier.join("instance.json")).ok()?;
+    let json: serde_json::Value = serde_json::from_str(&texte).ok()?;
+    json["Nom"]
+        .as_str()
+        .filter(|n| !n.trim().is_empty())
+        .map(str::to_string)
+}
+
+/// Ce qu'est un élément du dossier de données, traduit (vide s'il n'est pas connu).
+fn description(nom: &str) -> String {
+    let cle = match nom {
+        "game" => "Stock_D_game",
+        "saves" => "Stock_D_saves",
+        "screenshots" => "Stock_D_screenshots",
+        "resourcepacks" | "resources" => "Stock_D_resourcepacks",
+        "mymods" => "Stock_D_mymods",
+        "templates" | "backups" | "local" => "Stock_D_sauvegardes",
+        "misty-client" => "Stock_D_mistyclient",
+        "horizon" => "Stock_D_horizon",
+        "skins" => "Stock_D_skins",
+        "amis" | "amis.json" | "amis-activite.json" => "Stock_D_amis",
+        "connector" => "Stock_D_connector",
+        n if n.ends_with(".json")
+            || n.ends_with(".txt")
+            || n.starts_with('.')
+            || n == "presence-id" =>
+        {
+            "Stock_D_reglages"
+        }
+        _ => return String::new(),
+    };
+    loc::t(cle)
 }
 
 /// Groupe d'une clé (« versions/1.20.1 » → « versions ») : sert à choisir le message d'avertissement.
 pub fn groupe_de(cle: &str) -> String {
     let premier = cle.split('/').next().unwrap_or(cle);
+    if premier == "instances" && cle.contains('/') {
+        return "instances".into();
+    }
     if cle == RESIDUS
         || premier == "logs"
         || premier == "crash-reports"
@@ -220,16 +351,40 @@ pub fn groupe_de(cle: &str) -> String {
 }
 
 /// Supprime un élément listé par `analyser`. Refuse tout ce qui n'est pas dans la liste blanche.
+/// Vide un dossier de journaux, sauf `logs/misty` : le journal du launcher, en cours d'écriture.
+fn vider_journaux(racine: &std::path::Path, cle: &str) -> std::io::Result<()> {
+    let dossier = racine.join(cle);
+    if cle != "logs" {
+        return std::fs::remove_dir_all(dossier);
+    }
+    for entree in std::fs::read_dir(&dossier)?.flatten() {
+        if entree.file_name() == "misty" {
+            continue;
+        }
+        let chemin = entree.path();
+        let _ = if chemin.is_dir() {
+            std::fs::remove_dir_all(chemin)
+        } else {
+            std::fs::remove_file(chemin)
+        };
+    }
+    Ok(())
+}
+
 pub fn supprimer(cle: &str) -> std::io::Result<()> {
     let r = racine();
     if cle == RESIDUS {
         for (nom, _) in residus_racine() {
             let _ = std::fs::remove_file(r.join(nom));
         }
-        for d in ["logs", "crash-reports"] {
-            let _ = std::fs::remove_dir_all(r.join(d));
+        for d in JOURNAUX {
+            let _ = vider_journaux(&r, d);
         }
         return Ok(());
+    }
+    // un dossier de journaux du jeu rapide
+    if JOURNAUX.contains(&cle) {
+        return vider_journaux(&r, cle);
     }
     if cle.is_empty()
         || cle.contains("..")
@@ -240,6 +395,14 @@ pub fn supprimer(cle: &str) -> std::io::Result<()> {
         return Err(std::io::Error::other("clé invalide"));
     }
     let premier = cle.split('/').next().unwrap_or("");
+    // un profil entier (avec son instance.json : rien d'autre dans `instances`)
+    if premier == "instances" {
+        let chemin = r.join(cle);
+        if cle.split('/').count() != 2 || !chemin.join("instance.json").is_file() {
+            return Err(std::io::Error::other("suppression non autorisée"));
+        }
+        return std::fs::remove_dir_all(chemin);
+    }
     let autorise = GROUPES.iter().any(|(g, _)| *g == premier)
         || (matches!(premier, "logs" | "crash-reports") && !cle.contains('/'))
         || residus_racine().iter().any(|(n, _)| n == cle);
@@ -269,7 +432,7 @@ const PARTS: &[(&str, &[&str])] = &[
     ("libraries", &["libraries"]),
     (
         "instances",
-        &["instances", "mymods", "resourcepacks", "saves"],
+        &["instances", "game", "mymods", "resourcepacks", "saves"],
     ),
     ("java", &["runtime"]),
     ("screenshots", &["screenshots"]),

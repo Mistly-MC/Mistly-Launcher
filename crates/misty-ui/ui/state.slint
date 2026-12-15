@@ -375,6 +375,8 @@ export struct PackVersion {
     kind: string,
     /// Version installée dans le profil (mise à jour d'un modpack)
     current: bool,
+    /// Mistly Client existe pour sa version de Minecraft et son loader
+    misty: bool,
 }
 
 /// Un fichier à télécharger à la main (CurseForge) et où il en est.
@@ -422,6 +424,8 @@ export global ProfilesState {
     in property <bool> pack-update;
     /// Avancement de 0 à 1, -1 quand on ne le connaît pas (les blocs défilent)
     in property <float> pack-progress: -1;
+    /// case « Ajouter Mistly Client » de l'installation d'un modpack
+    in-out property <bool> pack-misty: true;
     callback pack-install();
     callback pack-cancel();
     // ── Téléchargements manuels (fichiers que CurseForge garde pour son site) ──
@@ -514,6 +518,10 @@ export global InstanceState {
     in property <bool> misty-available;
     in-out property <bool> misty-on;
     callback misty-toggled(bool);
+    /// le pack d'optimisation existe pour le loader du profil (Fabric, Forge)
+    in property <bool> pack-available;
+    in-out property <bool> pack-on;
+    callback pack-toggled(bool);
     callback export();
     callback update-pack();
     callback back();
@@ -792,6 +800,9 @@ export global SettingsState {
     /// Canal des mises à jour du launcher : 0 principal, 1 bêta, 2 build de dev
     in-out property <int> update-channel;
     callback update-channel-changed(int);
+    /// canal de Mistly Client : 0 releases, 1 bêtas, 2 build de développement
+    in-out property <int> client-channel;
+    callback client-channel-changed(int);
     callback open-launcher-log();
     callback github();
     callback check-update();

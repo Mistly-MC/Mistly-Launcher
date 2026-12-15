@@ -201,6 +201,10 @@ pub struct Reglages {
     /// Toujours avec `maj_prerelease` (voir `canal_maj`).
     #[serde(default)]
     pub maj_dev: bool,
+    /// Mistly Client : canal de ses mises à jour (`CanalMaj::index`). None : celui d'avant ce
+    /// réglage, les bêtas si le launcher les suit (voir `canal_client`).
+    #[serde(default)]
+    pub canal_client: Option<u8>,
     /// Réseau Mistly coupé par le joueur (Paramètres → Réseau Mistly → Se déconnecter) : le
     /// launcher n'envoie plus de signe de vie et n'utilise plus le réseau (amis, messages) jusqu'à
     /// « Se reconnecter »
@@ -347,6 +351,15 @@ impl Reglages {
             (_, true) => CanalMaj::Dev,
             (true, false) => CanalMaj::Beta,
             (false, false) => CanalMaj::Principal,
+        }
+    }
+
+    /// Canal des mises à jour de Mistly Client (le mod en jeu).
+    pub fn canal_client(&self) -> CanalMaj {
+        match self.canal_client {
+            Some(i) => CanalMaj::depuis_index(i as i32),
+            None if self.maj_prerelease => CanalMaj::Beta,
+            None => CanalMaj::Principal,
         }
     }
 

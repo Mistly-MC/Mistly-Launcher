@@ -63,6 +63,10 @@ pub struct Instance {
     /// (Options → Dépannage).
     #[serde(default)]
     pub misty_client: Option<bool>,
+    /// Pack d'optimisation de Mistly Client dans ce profil. None : posé, sauf dans un modpack (il
+    /// a déjà ses propres réglages de performance).
+    #[serde(default)]
+    pub pack_optimisation: Option<bool>,
 }
 
 fn vanilla() -> String {
@@ -104,6 +108,11 @@ impl Instance {
 
     pub fn est_modpack(&self) -> bool {
         self.modpack_project_id.is_some()
+    }
+
+    /// Le pack d'optimisation est-il voulu dans ce profil ? Sa case, sinon : pas dans un modpack.
+    pub fn pack_optimisation_voulu(&self) -> bool {
+        self.pack_optimisation.unwrap_or(!self.est_modpack())
     }
 
     pub fn supporte_mods(&self) -> bool {
@@ -215,6 +224,7 @@ pub fn creer(
         cree_le: Local::now(),
         dernier_lancement: None,
         misty_client: None,
+        pack_optimisation: None,
     };
     for sous_dossier in ["mods", "resourcepacks", "shaderpacks", "saves"] {
         fs::create_dir_all(instance.dossier().join(sous_dossier))?;

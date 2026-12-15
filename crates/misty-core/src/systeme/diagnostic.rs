@@ -180,6 +180,21 @@ fn mod_en_cause(lignes: &[String]) -> Option<String> {
         .find_map(|l| mod_de_la_ligne(l))
 }
 
+/// La version de Minecraft que propose Fabric quand un mod en exige une autre :
+/// « Replace 'Minecraft' (minecraft) 26.1 with version 26.1.2. » → `26.1.2`.
+pub fn version_proposee(lignes: &[String]) -> Option<String> {
+    lignes.iter().find_map(|l| {
+        let reste = &l[l.find("Replace 'Minecraft' (minecraft)")?..];
+        let apres = &reste[reste.find(" with version ")? + " with version ".len()..];
+        let v: String = apres
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_'))
+            .collect();
+        let v = v.trim_end_matches('.').to_string();
+        (!v.is_empty() && v.chars().next().is_some_and(|c| c.is_ascii_digit())).then_some(v)
+    })
+}
+
 /// Cherche une cause connue dans la console d'une partie plantée (lignes dans l'ordre).
 pub fn analyser(lignes: &[String]) -> Option<Diagnostic> {
     let d = |cle, details| Some(Diagnostic { cle, details });
@@ -578,5 +593,12 @@ mod tests {
         assert!(conseiller_sans_misty("NeoForge", true));
         assert!(!conseiller_sans_misty("vanilla", true));
         assert!(!conseiller_sans_misty("fabric", false));
+    }
+
+    #[test]
+    fn version_proposee_par_fabric() {
+        let lignes = l("A potential solution has been determined, this may resolve your problem:\n\t - Replace 'Minecraft' (minecraft) 26.1 with version 26.1.2.\nMore details:");
+        assert_eq!(version_proposee(&lignes).as_deref(), Some("26.1.2"));
+        assert_eq!(version_proposee(&l("Incompatible mods found!")), None);
     }
 }

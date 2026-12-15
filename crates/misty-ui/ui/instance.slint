@@ -19,8 +19,13 @@ import { Icon, PixelLabel, BodyText, SectionTitle, Badge, Thumb, IconButton, MBu
 import { ContentBrowser } from "browser.slint";
 import { ListView, ScrollView } from "std-widgets.slint";
 
-/// Case « Misty Client » : le mod Misty dans ce profil (cochée de base, voir Options → Dépannage).
-component CaseMisty inherits Rectangle {
+/// Case d'un réglage du profil : « Mistly Client » (le mod dans ce profil, cochée de base, voir
+/// Options → Dépannage) ou « Pack d'optimisation » (pas dans un modpack, de base).
+component CaseProfil inherits Rectangle {
+    in property <bool> coche;
+    in property <string> texte;
+    in property <string> icone: "nuage";
+    callback basculer();
     height: 36px;
     min-width: contenu.preferred-width;
     horizontal-stretch: 0;
@@ -32,10 +37,7 @@ component CaseMisty inherits Rectangle {
 
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => {
-            InstanceState.misty-on = !InstanceState.misty-on;
-            InstanceState.misty-toggled(InstanceState.misty-on);
-        }
+        clicked => { root.basculer(); }
     }
     contenu := HorizontalLayout {
         padding-left: 12px;
@@ -51,18 +53,18 @@ component CaseMisty inherits Rectangle {
                 border-width: 1.5px;
                 // comme les cases de sélection : coche lisible sur la couleur principale (l'accent
                 // est blanc dans le thème sombre : une coche blanche y disparaissait)
-                border-color: InstanceState.misty-on ? Theme.active : touch.has-hover ? Theme.ink-3 : Theme.border-strong;
-                background: InstanceState.misty-on ? Theme.active : transparent;
+                border-color: root.coche ? Theme.active : touch.has-hover ? Theme.ink-3 : Theme.border-strong;
+                background: root.coche ? Theme.active : transparent;
                 animate background, border-color { duration: Theme.normal; }
-                if InstanceState.misty-on: IconeNuit { nom: "check"; taille: 11px; couleur: Theme.on-active; }
+                if root.coche: IconeNuit { nom: "check"; taille: 11px; couleur: Theme.on-active; }
             }
         }
         VerticalLayout {
             alignment: center;
-            IconeNuit { nom: "nuage"; taille: 14px; couleur: Theme.accent; }
+            IconeNuit { nom: root.icone; taille: 14px; couleur: Theme.accent; }
         }
         Text {
-            text: Tr.t("Instance_MistyClient");
+            text: root.texte;
             font-size: 13px;
             font-weight: 600;
             color: Theme.navy;
@@ -309,7 +311,23 @@ export component InstancePage inherits Rectangle {
                     }
                 }
             }
-            if InstanceState.misty-available: CaseMisty { }
+            if InstanceState.misty-available: CaseProfil {
+                coche: InstanceState.misty-on;
+                texte: Tr.t("Instance_MistyClient");
+                basculer => {
+                    InstanceState.misty-on = !InstanceState.misty-on;
+                    InstanceState.misty-toggled(InstanceState.misty-on);
+                }
+            }
+            if InstanceState.misty-available && InstanceState.misty-on && InstanceState.pack-available: CaseProfil {
+                coche: InstanceState.pack-on;
+                texte: Tr.t("Instance_PackOptimisation");
+                icone: "etoile";
+                basculer => {
+                    InstanceState.pack-on = !InstanceState.pack-on;
+                    InstanceState.pack-toggled(InstanceState.pack-on);
+                }
+            }
             Text {
                 horizontal-stretch: 1;
                 text: InstanceState.status;

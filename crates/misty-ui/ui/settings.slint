@@ -2372,6 +2372,32 @@ export component SettingsModal inherits Rectangle {
                                 }
                             }
                         }
+                        // canal de Mistly Client (le mod en jeu), comme celui du launcher
+                        Groupe {
+                            Ligne {
+                                trait: false;
+                                titre: Tr.t("Param_CanalClient");
+                                texte: Tr.t("Param_CanalClient_Texte");
+                            }
+                            LigneCanal {
+                                titre: Tr.t("Param_Canal_Principal");
+                                texte: Tr.t("Param_Canal_Principal_Texte");
+                                checked: SettingsState.client-channel == 0;
+                                clicked => { SettingsState.client-channel-changed(0); }
+                            }
+                            LigneCanal {
+                                titre: Tr.t("Param_Canal_Beta");
+                                texte: Tr.t("Param_Canal_Beta_Texte");
+                                checked: SettingsState.client-channel == 1;
+                                clicked => { SettingsState.client-channel-changed(1); }
+                            }
+                            LigneCanal {
+                                titre: Tr.t("Param_Canal_Dev");
+                                texte: Tr.t("Param_CanalClient_Dev_Texte");
+                                checked: SettingsState.client-channel == 2;
+                                clicked => { SettingsState.client-channel-changed(2); }
+                            }
+                        }
                         // canal des mises à jour, puis dépannage
                         Groupe {
                             Ligne {

@@ -228,6 +228,12 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
 
     let mut commande = Command::new(&v.java);
     commande.args(&args).current_dir(&options.dossier_jeu);
+    // Changer de compte en jeu (Mistly Client) : seulement depuis un compte Microsoft
+    if options.joueur.type_compte == "msa" {
+        if let Some(lien) = crate::auth::lien_jeu::valeur() {
+            commande.env(crate::auth::lien_jeu::VARIABLE, lien);
+        }
+    }
     super::sans_console(&mut commande);
     Ok(commande)
 }

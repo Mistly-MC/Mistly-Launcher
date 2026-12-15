@@ -95,6 +95,13 @@ fn main() {
     ));
     // anciens msa.json : les jetons Microsoft passent dans le Gestionnaire d'identifiants
     misty_core::auth::account::migrer_jetons();
+    // le jeu rapide a son dossier « game » : ce qu'il avait écrit à la racine y est rangé
+    let ranges = misty_core::systeme::paths::ranger_dossier_jeu();
+    if ranges > 0 {
+        misty_core::systeme::journal::info(&format!(
+            "Dossier de données rangé : {ranges} élément(s) du jeu déplacé(s) dans game"
+        ));
+    }
     misty_core::social::presence::demarrer(&contexte);
     misty_core::social::reseau::demarrer(&contexte);
     // Mist ID : compte premium lié, réglages et profils synchronisés
@@ -553,6 +560,7 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
                     date: "2026-11-20".into(),
                     kind: "release".into(),
                     current: false,
+                    misty: true,
                 },
                 crate::PackVersion {
                     name: "6.4.0".into(),
@@ -562,6 +570,7 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
                     date: "2026-10-02".into(),
                     kind: "release".into(),
                     current: true,
+                    misty: true,
                 },
             ]));
             pr.set_pack_version_index(0);

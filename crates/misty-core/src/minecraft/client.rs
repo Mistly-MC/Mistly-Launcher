@@ -43,6 +43,7 @@ use crate::minecraft::instances::Instance;
 use crate::minecraft::loaders;
 use crate::{
     systeme::download, systeme::http, systeme::journal, systeme::paths, systeme::reglages,
+    systeme::reglages::CanalMaj,
 };
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -298,16 +299,36 @@ pub async fn actualiser() -> anyhow::Result<bool> {
         return Ok(false);
     }
     *DERNIERE_LECTURE.lock().unwrap() = Some(std::time::Instant::now());
-    // la dernière release publiée (une pré-release seulement si on suit les pré-releases)
-    let pre = reglages::lire().maj_prerelease;
-    let ReleaseLue { tag, doc, urls } = match release_du_site(pre).await {
-        Ok(r) => r,
+    // la dernière release du canal choisi (Paramètres → À propos → Mises à jour de Mistly Client)
+    let canal = reglages::lire().canal_client();
+    let lue = match release_du_site(canal).await {
+        Ok(r) => Ok(r),
         Err(e) => {
             journal::info(&format!(
                 "Mistly Client : site injoignable ({e}), lecture sur GitHub"
             ));
-            release_de_github(pre).await?
+            release_de_github(canal).await
         }
+    };
+    // pas encore de build de développement : la dernière bêta sert
+    let ReleaseLue { tag, doc, urls } = match lue {
+        Ok(r) => r,
+        Err(e) if canal == CanalMaj::Dev => {
+            journal::info(&format!(
+                "Mistly Client : pas de build de développement ({e:#}), dernière bêta"
+            ));
+            match release_du_site(CanalMaj::Beta).await {
+                Ok(r) => r,
+                Err(_) => release_de_github(CanalMaj::Beta).await?,
+            }
+        }
+        Err(e) => return Err(e),
+    };
+    // « dev-latest » : la version du build, lue dans sa liste de jars (1.0.45-dev.12)
+    let tag = if tag == TAG_DEV {
+        doc["version"].as_str().unwrap_or(TAG_DEV).to_string()
+    } else {
+        tag
     };
     let url_de = |nom: &str| urls.get(nom).cloned();
     let mut jars: Vec<Jar> = Vec::new();
@@ -393,14 +414,28 @@ struct ReleaseLue {
 
 /// La dernière release, telle que le site Mistly la garde (`/api/client/release`) : les jars déjà
 /// copiés sur le site y sont téléchargés, les autres chez GitHub.
-async fn release_du_site(pre: bool) -> anyhow::Result<ReleaseLue> {
+async fn release_du_site(canal: CanalMaj) -> anyhow::Result<ReleaseLue> {
     let doc: serde_json::Value = http::get_json(&format!(
         "{SITE}/api/client/release{}",
-        if pre { "?pre=true" } else { "" }
+        match canal {
+            CanalMaj::Principal => "",
+            CanalMaj::Beta => "?pre=true",
+            CanalMaj::Dev => "?channel=dev",
+        }
     ))
     .await?;
-    release_du_site_depuis(&doc)
+    let lue = release_du_site_depuis(&doc)?;
+    // un site d'avant le canal dev renvoie la dernière release : on la veut seulement en bêta
+    anyhow::ensure!(
+        (canal == CanalMaj::Dev) == (lue.tag == TAG_DEV),
+        "le site n'a pas renvoyé le canal demandé"
+    );
+    Ok(lue)
 }
+
+/// Tag de la release du build de développement de Mistly Client (dernier `main`), refaite à
+/// chaque push par son workflow `dev-build.yml`.
+const TAG_DEV: &str = "dev-latest";
 
 fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue> {
     let tag = doc["tag"].as_str().unwrap_or_default().to_string();
@@ -418,9 +453,10 @@ fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue>
         .collect();
     anyhow::ensure!(doc["manifest"].is_object(), "pas de {MANIFESTE}");
     // une liste d'une autre release (copie périmée sur le site) : ses jars ne seraient pas trouvés
+    // (le build de développement garde son tag, sa liste a la version du build)
     let version = doc["manifest"]["version"].as_str().unwrap_or_default();
     anyhow::ensure!(
-        version.is_empty() || version == tag.trim_start_matches('v'),
+        version.is_empty() || tag == TAG_DEV || version == tag.trim_start_matches('v'),
         "{MANIFESTE} de la {version} pour la release {tag}"
     );
     Ok(ReleaseLue {
@@ -431,12 +467,12 @@ fn release_du_site_depuis(doc: &serde_json::Value) -> anyhow::Result<ReleaseLue>
 }
 
 /// La dernière release, lue directement sur GitHub (le site ne répond pas).
-async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
+async fn release_de_github(canal: CanalMaj) -> anyhow::Result<ReleaseLue> {
     let liste: Vec<serde_json::Value> = http::get_json(&format!(
         "https://api.github.com/repos/{DEPOT}/releases?per_page=20"
     ))
     .await?;
-    let release = derniere_release_complete(&liste, pre)
+    let release = derniere_release_complete(&liste, canal)
         .ok_or_else(|| anyhow::anyhow!("{DEPOT} : aucune release publiée"))?;
     let tag = release["tag_name"].as_str().unwrap_or_default().to_string();
     let urls: std::collections::HashMap<String, String> = release["assets"]
@@ -460,11 +496,17 @@ async fn release_de_github(pre: bool) -> anyhow::Result<ReleaseLue> {
 /// La plus récente des releases publiées qui a déjà sa liste de jars : une release vient d'être
 /// publiée et son workflow n'a pas fini d'y joindre les jars (une dizaine de minutes), la
 /// précédente sert encore.
-fn derniere_release_complete(liste: &[serde_json::Value], pre: bool) -> Option<&serde_json::Value> {
+fn derniere_release_complete(
+    liste: &[serde_json::Value],
+    canal: CanalMaj,
+) -> Option<&serde_json::Value> {
+    let pre = canal != CanalMaj::Principal;
     liste
         .iter()
         .filter(|r| !r["draft"].as_bool().unwrap_or(false))
         .filter(|r| pre || !r["prerelease"].as_bool().unwrap_or(false))
+        // le build de développement seulement sur son canal, et rien d'autre sur celui-là
+        .filter(|r| (r["tag_name"].as_str() == Some(TAG_DEV)) == (canal == CanalMaj::Dev))
         .find(|r| {
             r["assets"]
                 .as_array()
@@ -1286,6 +1328,9 @@ mod tests {
     #[test]
     fn release_sans_ses_jars_sautee() {
         let liste = vec![
+            // le build de développement : seulement sur son canal
+            serde_json::json!({ "tag_name": "dev-latest", "prerelease": true,
+                "assets": [{ "name": "misty-client.json" }] }),
             // publiée à l'instant : son workflow n'a pas encore joint les jars
             serde_json::json!({ "tag_name": "1.0.43", "assets": [] }),
             serde_json::json!({ "tag_name": "1.0.43-beta.1", "prerelease": true,
@@ -1293,14 +1338,18 @@ mod tests {
             serde_json::json!({ "tag_name": "1.0.42", "assets": [{ "name": "misty-client.json" }] }),
         ];
         assert_eq!(
-            derniere_release_complete(&liste, false).unwrap()["tag_name"],
+            derniere_release_complete(&liste, CanalMaj::Principal).unwrap()["tag_name"],
             "1.0.42"
         );
         assert_eq!(
-            derniere_release_complete(&liste, true).unwrap()["tag_name"],
+            derniere_release_complete(&liste, CanalMaj::Beta).unwrap()["tag_name"],
             "1.0.43-beta.1"
         );
-        assert!(derniere_release_complete(&liste[..1], false).is_none());
+        assert_eq!(
+            derniere_release_complete(&liste, CanalMaj::Dev).unwrap()["tag_name"],
+            "dev-latest"
+        );
+        assert!(derniere_release_complete(&liste[1..2], CanalMaj::Principal).is_none());
     }
 
     /// Un faux jar de Misty Client (juste son fabric.mod.json).
