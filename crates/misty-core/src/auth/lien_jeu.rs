@@ -170,15 +170,21 @@ async fn traiter(entete: &str, secret: &str, port: u16) -> (u16, serde_json::Val
                 );
             }
             if !jeton_permis() {
+                crate::systeme::journal::info("Changement de compte en jeu : trop de demandes");
                 return (429, json!({}));
             }
             crate::systeme::journal::info("Changement de compte demandé par le jeu");
             match account::session_du_compte(&uuid).await {
-                Some(s) => (
+                Ok(s) => (
                     200,
                     json!({ "pseudo": s.pseudo, "uuid": s.uuid, "jeton": s.jeton, "xuid": s.xuid, "type": "msa" }),
                 ),
-                None => (404, json!({})),
+                // le jeu dit au joueur de se reconnecter dans le launcher
+                Err(account::SessionJeu::Refuse) => (401, json!({})),
+                Err(account::SessionJeu::Inconnu) => {
+                    crate::systeme::journal::info("Changement de compte en jeu : compte inconnu");
+                    (404, json!({}))
+                }
             }
         }
         _ => (404, json!({})),

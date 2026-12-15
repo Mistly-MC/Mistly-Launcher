@@ -47,7 +47,7 @@ pub enum PageLauncher {
     Decouvrir,
     Serveurs,
     Amis,
-    Notes,
+    Galerie,
     Options,
 }
 
@@ -60,7 +60,8 @@ impl PageLauncher {
             PageLauncher::Decouvrir => "discover",
             PageLauncher::Serveurs => "servers",
             PageLauncher::Amis => "friends",
-            PageLauncher::Notes => "notes",
+            // « notes » : l'ancien onglet Patch notes, devenu la galerie (le site connaît ce code)
+            PageLauncher::Galerie => "notes",
             PageLauncher::Options => "settings",
         }
     }
@@ -73,7 +74,7 @@ impl PageLauncher {
             PageLauncher::Decouvrir,
             PageLauncher::Serveurs,
             PageLauncher::Amis,
-            PageLauncher::Notes,
+            PageLauncher::Galerie,
             PageLauncher::Options,
         ]
         .into_iter()
@@ -89,7 +90,7 @@ impl PageLauncher {
             PageLauncher::Decouvrir => "Nav_Decouvrir",
             PageLauncher::Serveurs => "Onglet_Serveurs",
             PageLauncher::Amis => "Onglet_Amis",
-            PageLauncher::Notes => "Onglet_Notes",
+            PageLauncher::Galerie => "Onglet_Galerie",
             PageLauncher::Options => "Param_Titre",
         }
     }

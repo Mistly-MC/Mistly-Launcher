@@ -170,7 +170,7 @@ mod zone {
             None,
         );
         let parametres = MenuItem::new(loc::t("ArrierePlan_Parametres"), true, None);
-        let notes = MenuItem::new(loc::t("ArrierePlan_Notes"), true, None);
+        let notes = MenuItem::new(loc::t("Onglet_Galerie"), true, None);
         let quitter = MenuItem::new(loc::t("ArrierePlan_Quitter"), true, None);
         let menu = Menu::new();
         let ajoute = menu
@@ -268,7 +268,7 @@ mod zone {
                         }
                         Some(4) => {
                             montrer(&app);
-                            nav_clicked(&app, page::NOTES);
+                            nav_clicked(&app, page::GALERIE);
                         }
                         Some(5) => {
                             let _ = slint::quit_event_loop();

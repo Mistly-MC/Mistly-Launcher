@@ -64,7 +64,7 @@ impl Contexte {
         choisir_dossier(&racine.join(ANCIEN_NOM), &racine.join(NOUVEAU_NOM))
     }
 
-    /// Au démarrage du launcher (avant `nouveau`) : migre l'ancien dossier de données puis donne
+    /// Au démarrage du launcher, une fois sûr d’être le seul Mistly ouvert : migre l’ancien dossier puis donne
     /// celui à utiliser.
     pub fn dossier_au_demarrage() -> PathBuf {
         #[cfg(debug_assertions)]
@@ -106,7 +106,6 @@ fn choisir_dossier(ancien: &Path, nouveau: &Path) -> PathBuf {
 /// autre Mistly lancé : Windows refuse alors le renommage) ou que le lien ne peut pas être créé,
 /// rien ne change et la migration est retentée au prochain démarrage.
 pub fn migrer_vers_mistly(ancien: &Path, nouveau: &Path) -> bool {
-    let journal = |texte: &str| eprintln!("Mistly : dossier de données : {texte}");
     if est_un_lien(ancien) {
         return false;
     }
@@ -118,21 +117,60 @@ pub fn migrer_vers_mistly(ancien: &Path, nouveau: &Path) -> bool {
         }
         return false;
     }
-    if nouveau.exists() {
-        journal("Misty et Mistly existent tous les deux, Misty reste utilisé");
+    if nouveau.exists() && !vider_dans(nouveau, ancien) {
+        rapporter("Misty et Mistly existent tous les deux, Misty reste utilisé".into());
         return false;
     }
-    if let Err(e) = std::fs::rename(ancien, nouveau) {
-        journal(&format!("pas encore migré ({e})"));
-        return false;
+    // Juste après une mise à jour, l'ancien launcher se ferme encore (et un antivirus peut lire
+    // un fichier) : Windows refuse le renommage tant qu'un fichier est ouvert, on réessaie un peu
+    let mut essais = 0;
+    while let Err(e) = std::fs::rename(ancien, nouveau) {
+        essais += 1;
+        if essais >= 8 {
+            rapporter(format!(
+                "pas encore migré ({e}) : un fichier est ouvert (jeu, autre Mistly), nouvel essai au prochain démarrage"
+            ));
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
     }
     if let Err(e) = lier(ancien, nouveau) {
         // sans le lien, les anciennes versions ne trouveraient plus rien : on remet tout
-        journal(&format!("lien impossible ({e}), retour à Misty"));
+        rapporter(format!("lien impossible ({e}), retour à Misty"));
         let _ = std::fs::rename(nouveau, ancien);
         return false;
     }
+    rapporter("Misty renommé en Mistly, avec un lien Misty → Mistly".into());
     true
+}
+
+/// Un `Mistly` existe déjà à côté du vrai `Misty` (créé par un autre programme, ou une version
+/// d'essai) : ce qu'il contient et que `Misty` n'a pas y passe, puis il est supprimé. true : il
+/// n'existe plus (le renommage peut se faire) ; false : il garde des fichiers que `Misty` a aussi.
+fn vider_dans(source: &Path, cible: &Path) -> bool {
+    if let Ok(entrees) = std::fs::read_dir(source) {
+        for entree in entrees.flatten() {
+            let vers = cible.join(entree.file_name());
+            if !vers.exists() {
+                let _ = std::fs::rename(entree.path(), vers);
+            }
+        }
+    }
+    std::fs::remove_dir(source).is_ok()
+}
+
+/// Ce que la migration a fait, pour le journal (écrit une fois le journal prêt)
+static RAPPORT: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+fn rapporter(texte: String) {
+    if let Ok(mut r) = RAPPORT.lock() {
+        *r = Some(texte);
+    }
+}
+
+/// Le résultat de la migration de ce démarrage (None : rien à faire).
+pub fn rapport_migration() -> Option<String> {
+    RAPPORT.lock().ok()?.take()
 }
 
 /// Crée le lien `lien` → `cible` : une jonction sous Windows (sans droits d'administrateur, au
@@ -253,10 +291,21 @@ mod tests {
         // une seule fois
         assert!(!migrer_vers_mistly(&ancien, &nouveau));
 
-        // deux vrais dossiers : Misty, celui des données de toujours, reste utilisé
+        // un Mistly vide (ou sans rien de commun) à côté de Misty : vidé dans Misty, puis migré
+        let _ = std::fs::remove_dir_all(&racine);
+        std::fs::create_dir_all(&ancien).unwrap();
+        std::fs::write(ancien.join("reglages.json"), "{}").unwrap();
+        std::fs::create_dir_all(nouveau.join("cache")).unwrap();
+        assert!(migrer_vers_mistly(&ancien, &nouveau));
+        assert!(nouveau.join("cache").is_dir() && nouveau.join("reglages.json").is_file());
+        assert!(est_un_lien(&ancien));
+
+        // deux vrais dossiers avec les mêmes fichiers : Misty, celui des données de toujours, reste
         let _ = std::fs::remove_dir_all(&racine);
         std::fs::create_dir_all(&ancien).unwrap();
         std::fs::create_dir_all(&nouveau).unwrap();
+        std::fs::write(ancien.join("reglages.json"), "{}").unwrap();
+        std::fs::write(nouveau.join("reglages.json"), "{}").unwrap();
         assert!(!migrer_vers_mistly(&ancien, &nouveau));
         assert_eq!(choisir_dossier(&ancien, &nouveau), ancien);
 

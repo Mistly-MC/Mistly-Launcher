@@ -1417,7 +1417,7 @@ pub fn appliquer_barre(app: &App) {
     let etat = app.ui.global::<crate::AppState>();
     etat.set_nav_skin(visible("skin"));
     etat.set_nav_profils(visible("profils"));
-    etat.set_nav_notes(visible("notes"));
+    etat.set_nav_galerie(visible("galerie"));
     etat.set_nav_amis(visible("amis"));
     etat.set_nav_serveurs(visible("serveurs"));
     etat.set_nav_dossier(visible("dossier"));

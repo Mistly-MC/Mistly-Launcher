@@ -62,9 +62,9 @@ fn main() {
         .expect("runtime tokio");
 
     // Contexte partagé par tout le launcher : dossier de données, client HTTP, runtime
-    // %LOCALAPPDATA%\Misty devient %LOCALAPPDATA%\Mistly (un lien Misty reste pour les versions d'avant)
-    let contexte = contexte::installer(Contexte::nouveau(
-        Contexte::dossier_au_demarrage(),
+    // (le dossier d'avant la migration : seul le premier Mistly lancé la fait, plus bas)
+    let mut contexte = contexte::installer(Contexte::nouveau(
+        Contexte::dossier_par_defaut(),
         Some(runtime.handle().clone()),
     ));
     let _ = std::fs::create_dir_all(&contexte.dossier);
@@ -88,11 +88,25 @@ fn main() {
     {
         return;
     }
+    // %LOCALAPPDATA%\Misty devient %LOCALAPPDATA%\Mistly (un lien Misty reste pour les versions
+    // d'avant). Seulement maintenant : un autre Mistly ouvert, ou l'ancienne version qui se ferme
+    // après une mise à jour, garde des fichiers ouverts et Windows refuserait le renommage.
+    let dossier = Contexte::dossier_au_demarrage();
+    if dossier != contexte.dossier {
+        contexte = contexte::installer(Contexte::nouveau(dossier, Some(runtime.handle().clone())));
+    }
     misty_core::systeme::journal::capturer_paniques();
     misty_core::systeme::journal::info(&format!(
         "Démarrage de Misty {} ({})",
         misty_core::systeme::app_info::VERSION,
         misty_core::systeme::system_info::version_windows()
+    ));
+    if let Some(rapport) = contexte::rapport_migration() {
+        misty_core::systeme::journal::info(&format!("Dossier de données : {rapport}"));
+    }
+    misty_core::systeme::journal::info(&format!(
+        "Dossier de données : {}",
+        contexte.dossier.display()
     ));
     // anciens msa.json : les jetons Microsoft passent dans le Gestionnaire d'identifiants
     misty_core::auth::account::migrer_jetons();
@@ -255,19 +269,19 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
                 photo(&app, &format!("skin-capes-{suffixe}"), &dossier);
                 app.ui.global::<SkinState>().set_popup(-1);
                 app.ui.global::<SkinState>().set_tab(0);
-                // notes de version, sur la page qui les affiche
+                // la galerie des captures
                 let etat = app.ui.global::<AppState>();
                 etat.set_nav(3);
                 etat.set_page(3);
                 attendre(1500).await;
-                photo(&app, &format!("notes-{suffixe}"), &dossier);
+                photo(&app, &format!("galerie-{suffixe}"), &dossier);
                 etat.set_nav(0);
                 etat.set_page(0);
             }
             // barre latérale avec des onglets masqués (sans rien enregistrer)
             let etat = app.ui.global::<AppState>();
             etat.set_nav_skin(false);
-            etat.set_nav_notes(false);
+            etat.set_nav_galerie(false);
             etat.set_nav_dossier(false);
             etat.set_nav(4);
             attendre(900).await;

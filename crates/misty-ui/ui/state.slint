@@ -38,7 +38,7 @@ export global AppState {
     /// Barre latérale : onglets affichés (Options → Barre latérale). Accueil et Options restent toujours.
     in property <bool> nav-skin: true;
     in property <bool> nav-profils: true;
-    in property <bool> nav-notes: true;
+    in property <bool> nav-galerie: true;
     in property <bool> nav-amis: true;
     in property <bool> nav-serveurs: true;
     in property <bool> nav-dossier: true;
@@ -868,39 +868,41 @@ export global SettingsState {
     callback open-link(string);
 }
 
-// ───────────────────────── Notes de version ─────────────────────────
+// ───────────────────────── Galerie ─────────────────────────
 
-export struct ChangelogSection {
-    title: string,
-    /// Date de publication (« 9 nov. 2026 »), vide hors ligne
+/// Une capture d'écran de la galerie.
+export struct GalerieItem {
+    image: image,
+    /// la miniature est chargée
+    prete: bool,
+    /// le profil qui l'a prise (« Mistly » : le jeu rapide)
+    profil: string,
     date: string,
-    prerelease: bool,
-    /// Page de la release sur GitHub, vide hors ligne
-    url: string,
-    lines: [string],
-    /// Pour chaque ligne : -1 intertitre (« ### … »), 0 ligne simple, 1 nouveauté, 2 correction
-    kinds: [int],
-    /// Pour chaque ligne : 0 partie launcher, 1 partie Misty Client (en jeu)
-    parts: [int],
-    /// Première ligne des notes (version repliée dans la frise)
-    summary: string,
-    /// Image de la version dans la frise
-    art: image,
-    /// Nombre de nouveautés et de corrections
-    news: int,
-    fixes: int,
-    recent: bool,
 }
 
-export global ChangelogState {
-    in property <[ChangelogSection]> sections;
-    /// Version ouverte dans la frise (-1 : aucune)
-    in-out property <int> selected: 0;
-    /// Filtre des notes : 0 tout, 1 nouveautés, 2 corrections, 3 launcher, 4 Misty Client
-    in-out property <int> filter: 0;
-    /// La version du launcher qui tourne (« 0.4.6-beta.1 »)
-    in property <string> current;
-    callback open-url(string);
+export global GalerieState {
+    /// Les captures montrées (les plus récentes d'abord ; d'autres avec « plus »)
+    in property <[GalerieItem]> items;
+    /// Filtres : « Tout », puis les profils qui ont des captures
+    in property <[string]> filtres;
+    in-out property <int> filtre: 0;
+    /// Nombre de captures du filtre choisi
+    in property <int> total;
+    in property <bool> chargement;
+    /// Capture ouverte en grand (-1 : aucune) et son image
+    in-out property <int> ouverte: -1;
+    in property <image> grande;
+    in property <bool> grande-prete;
+    callback filtre-change(int);
+    callback plus();
+    callback ouvrir(int);
+    callback fermer();
+    callback precedente();
+    callback suivante();
+    callback ouvrir-fichier(int);
+    callback montrer(int);
+    callback supprimer(int);
+    callback dossier();
 }
 
 // ───────────────────────── Amis ─────────────────────────

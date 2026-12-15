@@ -15,7 +15,7 @@
 // dialogue et les boutons de la fenêtre.
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, FriendsState, ServersState } from "state.slint";
+import { AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, FriendsState, ServersState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, ChromeButton, MButton, SlimProgress, Spinner, OutlinedText, IconeNuit, IconeAuto } from "widgets.slint";
 import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
@@ -24,7 +24,7 @@ import { HomePage } from "home.slint";
 import { ProfilesPage, ProfileCreateOverlay, ProfileWaitOverlay, ModpackInstallOverlay, ManualDownloadsOverlay } from "profiles.slint";
 import { InstancePage, FicheContenu } from "instance.slint";
 import { SettingsModal } from "settings.slint";
-import { ChangelogPage } from "changelog.slint";
+import { GaleriePage } from "galerie.slint";
 import { FriendsPage } from "friends.slint";
 import { Nouveautes } from "nouveautes.slint";
 import { FenetreAvis } from "avis.slint";
@@ -36,7 +36,7 @@ import { ConsoleOverlay, ConsoleState, LogLine, LogPane } from "console.slint";
 
 export { ConsoleState, LogLine, LogPane }
 export { BienvenueState, ConnexionState }
-export { Theme, Tr, Assets, Bulle, AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, ChangelogState, SkinState, FriendsState, ServersState }
+export { Theme, Tr, Assets, Bulle, AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, SkinState, FriendsState, ServersState }
 
 /// Bouton rond de la fenêtre (réduire, agrandir, fermer) : 30 px, rouge au survol pour fermer.
 component BoutonFenetre inherits Rectangle {
@@ -338,16 +338,17 @@ export component MainWindow inherits Window {
             }
         }
 
-        // ═══ Accueil Java : une capture du jeu sur toute la fenêtre (barre du haut comprise),
-        // voilée vers la gauche (le texte) ═══
+        // ═══ Accueil Mistly Client, Java et Bedrock : une capture du jeu sur toute la fenêtre
+        // (barre du haut comprise), voilée vers la gauche (le texte). Horizon garde son paysage. ═══
         Rectangle {
-            opacity: AppState.page == 0 && SkinState.tab == 0 && HomeState.edition == 1 && !HomeState.picker-open && !SettingsState.open ? Theme.bg-visibility / 10 : 0;
+            property <int> ed: HomeState.edition;
+            opacity: AppState.page == 0 && SkinState.tab == 0 && self.ed != 3 && !HomeState.picker-open && !SettingsState.open ? Theme.bg-visibility / 10 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: 260ms; easing: ease-out; }
             Image {
                 width: parent.width;
                 height: parent.height;
-                source: Assets.fond-java;
+                source: parent.ed == 1 ? (Theme.dark ? Assets.fond-java : Assets.fond-java-clair) : parent.ed == 2 ? Assets.fond-bedrock : Assets.fond-mistly;
                 image-fit: cover;
             }
             Rectangle {
@@ -391,7 +392,7 @@ export component MainWindow inherits Window {
                         width: parent.width - 2 * root.marge;
                         height: parent.height - root.marge;
                         Onglet { actif: AppState.page == 1; ProfilesPage { } }
-                        Onglet { actif: AppState.page == 3; ChangelogPage { } }
+                        Onglet { actif: AppState.page == 3; GaleriePage { } }
                         Onglet { actif: AppState.page == 8; FriendsPage { } }
                         Onglet { actif: AppState.page == 10; ServersPage { } }
                         // Le détail d'un profil et l'éditeur sont recréés à chaque ouverture.

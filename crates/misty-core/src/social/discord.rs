@@ -45,7 +45,7 @@ fn cle(page: Page) -> &'static str {
         Page::Skin => "Discord_Skin",
         Page::Profils => "Discord_Profils",
         Page::Decouvrir => "Discord_Decouvrir",
-        Page::Notes => "Discord_Notes",
+        Page::Galerie => "Discord_Galerie",
         Page::Options => "Discord_Options",
         Page::Amis => "Discord_Amis",
         Page::Serveurs => "Discord_Serveurs",
