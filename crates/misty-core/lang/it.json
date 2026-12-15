@@ -431,8 +431,8 @@
   "Param_Debug_Bouton": "Esporta info",
   "Param_MiseAJour": "Aggiornamenti",
   "Param_Saison": "Temi stagionali",
-  "Param_Saison_Texte": "Halloween (28 ott. – 3 nov.) e Natale (22 – 28 dic.) si attivano da soli.",
-  "Param_Saison_Halloween": "Il tema di Halloween è attivo fino al 3 novembre.",
+  "Param_Saison_Texte": "Halloween, Natale, Capodanno e Pasqua si attivano da soli, da una settimana prima a una settimana dopo il giorno.",
+  "Param_Saison_Halloween": "Il tema di Halloween è attivo fino al 7 novembre.",
   "Param_Saison_Noel": "Il tema di Natale è attivo fino al 28 dicembre.",
   "Home_News": "ULTIME NOTIZIE",
   "Home_LireNews": "LEGGI",
@@ -1240,5 +1240,11 @@
   "Debug_Saison_Aucune": "Nessuno",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Natale",
-  "Debug_Saison_Date": "oggi"
+  "Debug_Saison_Date": "oggi",
+  "Param_Saison_Paques": "Il tema di Pasqua è attivo fino a una settimana dopo la domenica di Pasqua.",
+  "Param_Saison_NouvelAn": "Il tema di Capodanno è attivo fino all'8 gennaio.",
+  "Debug_Saison_Paques": "Pasqua",
+  "Debug_Saison_NouvelAn": "Capodanno",
+  "Param_ImagesFond": "Immagini di sfondo",
+  "Param_ImagesFond_Texte": "Screenshot del gioco dietro la home e le impostazioni. Disattivato: uno sfondo uniforme. Crediti: made by EnderMythex."
 }

@@ -1,0 +1,175 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Décorations des thèmes de saison : cadeaux (Noël), citrouilles (Halloween), œufs (Pâques),
+// feux d'artifice (Nouvel An), et la neige ou les confettis qui tombent.
+
+import { Theme } from "theme.slint";
+import { AppState } from "state.slint";
+
+/// Cadeau de Noël en pixels (boîte, ruban, nœud).
+component Cadeau inherits Rectangle {
+    in property <length> pixel: 5px;
+    in property <color> boite: #E5484D;
+    in property <color> ombre: #B3262B;
+    in property <color> ruban: #F6C27A;
+    width: 12 * root.pixel;
+    height: 12 * root.pixel;
+    // nœud
+    Rectangle { x: 3 * root.pixel; y: 0; width: 2 * root.pixel; height: 2 * root.pixel; background: root.ruban; }
+    Rectangle { x: 7 * root.pixel; y: 0; width: 2 * root.pixel; height: 2 * root.pixel; background: root.ruban; }
+    Rectangle { x: 5 * root.pixel; y: 1 * root.pixel; width: 2 * root.pixel; height: 2 * root.pixel; background: root.ruban; }
+    // couvercle et boîte
+    Rectangle { x: 0; y: 3 * root.pixel; width: 12 * root.pixel; height: 2 * root.pixel; background: root.boite; }
+    Rectangle { x: 0; y: 5 * root.pixel; width: 12 * root.pixel; height: 1 * root.pixel; background: root.ruban; }
+    Rectangle { x: 1 * root.pixel; y: 6 * root.pixel; width: 10 * root.pixel; height: 6 * root.pixel; background: root.boite; }
+    Rectangle { x: 1 * root.pixel; y: 11 * root.pixel; width: 10 * root.pixel; height: 1 * root.pixel; background: root.ombre; }
+    Rectangle { x: 5 * root.pixel; y: 3 * root.pixel; width: 2 * root.pixel; height: 9 * root.pixel; background: root.ruban; }
+}
+
+/// Citrouille d'Halloween en pixels (yeux et sourire allumés).
+component Citrouille inherits Rectangle {
+    in property <length> pixel: 5px;
+    in property <color> peau: #F07A2A;
+    in property <color> lumiere: #FFC14A;
+    width: 12 * root.pixel;
+    height: 12 * root.pixel;
+    Rectangle { x: 5 * root.pixel; y: 0; width: 2 * root.pixel; height: 2 * root.pixel; background: #4E9A3E; }
+    Rectangle { x: 2 * root.pixel; y: 2 * root.pixel; width: 8 * root.pixel; height: 1 * root.pixel; background: root.peau; }
+    Rectangle { x: 1 * root.pixel; y: 3 * root.pixel; width: 10 * root.pixel; height: 1 * root.pixel; background: root.peau; }
+    Rectangle { x: 0; y: 4 * root.pixel; width: 12 * root.pixel; height: 6 * root.pixel; background: root.peau; }
+    Rectangle { x: 1 * root.pixel; y: 10 * root.pixel; width: 10 * root.pixel; height: 1 * root.pixel; background: root.peau; }
+    Rectangle { x: 2 * root.pixel; y: 11 * root.pixel; width: 8 * root.pixel; height: 1 * root.pixel; background: #C2571A; }
+    Rectangle { x: 2 * root.pixel; y: 4 * root.pixel; width: 2 * root.pixel; height: 2 * root.pixel; background: root.lumiere; }
+    Rectangle { x: 8 * root.pixel; y: 4 * root.pixel; width: 2 * root.pixel; height: 2 * root.pixel; background: root.lumiere; }
+    Rectangle { x: 5 * root.pixel; y: 6 * root.pixel; width: 2 * root.pixel; height: 1 * root.pixel; background: root.lumiere; }
+    Rectangle { x: 2 * root.pixel; y: 8 * root.pixel; width: 8 * root.pixel; height: 1 * root.pixel; background: root.lumiere; }
+    Rectangle { x: 3 * root.pixel; y: 9 * root.pixel; width: 6 * root.pixel; height: 1 * root.pixel; background: root.lumiere; }
+}
+
+/// Œuf de Pâques en pixels (coquille, une bande, des points).
+component Oeuf inherits Rectangle {
+    in property <length> pixel: 5px;
+    in property <color> coquille: #F2A0C4;
+    in property <color> bande: #9FD8F5;
+    in property <color> points: #FFFFFF;
+    width: 12 * root.pixel;
+    height: 12 * root.pixel;
+    // la forme, ligne par ligne (début, largeur), centrée sur 12 pixels
+    for l[i] in [{ d: 4, w: 4 }, { d: 3, w: 6 }, { d: 2, w: 8 }, { d: 2, w: 8 }, { d: 1, w: 10 }, { d: 1, w: 10 },
+        { d: 1, w: 10 }, { d: 1, w: 10 }, { d: 1, w: 10 }, { d: 2, w: 8 }, { d: 2, w: 8 }, { d: 3, w: 6 }]: Rectangle {
+        x: l.d * root.pixel;
+        y: i * root.pixel;
+        width: l.w * root.pixel;
+        height: root.pixel;
+        background: i == 5 || i == 6 ? root.bande : root.coquille;
+    }
+    for p in [{ x: 3, y: 3 }, { x: 7, y: 2 }, { x: 5, y: 8 }, { x: 2, y: 9 }, { x: 8, y: 8 }]: Rectangle {
+        x: p.x * root.pixel;
+        y: p.y * root.pixel;
+        width: root.pixel;
+        height: root.pixel;
+        background: root.points;
+    }
+}
+
+/// Feu d'artifice du Nouvel An en pixels (rayons et pointes, qui scintillent).
+component Feu inherits Rectangle {
+    in property <length> pixel: 5px;
+    in property <color> rayon: #E8B64C;
+    in property <color> pointe: #F7E3A6;
+    width: 12 * root.pixel;
+    height: 12 * root.pixel;
+    for r in [
+        { x: 5, y: 5, w: 2, h: 2, c: 2 },
+        { x: 5, y: 1, w: 2, h: 3, c: 0 }, { x: 5, y: 8, w: 2, h: 3, c: 0 },
+        { x: 1, y: 5, w: 3, h: 2, c: 0 }, { x: 8, y: 5, w: 3, h: 2, c: 0 },
+        { x: 3, y: 3, w: 1, h: 1, c: 0 }, { x: 8, y: 3, w: 1, h: 1, c: 0 },
+        { x: 3, y: 8, w: 1, h: 1, c: 0 }, { x: 8, y: 8, w: 1, h: 1, c: 0 },
+        { x: 1, y: 1, w: 1, h: 1, c: 1 }, { x: 10, y: 1, w: 1, h: 1, c: 1 },
+        { x: 1, y: 10, w: 1, h: 1, c: 1 }, { x: 10, y: 10, w: 1, h: 1, c: 1 },
+        { x: 5, y: 0, w: 2, h: 1, c: 1 }, { x: 5, y: 11, w: 2, h: 1, c: 1 },
+        { x: 0, y: 5, w: 1, h: 2, c: 1 }, { x: 11, y: 5, w: 1, h: 2, c: 1 },
+    ]: Rectangle {
+        x: r.x * root.pixel;
+        y: r.y * root.pixel;
+        width: r.w * root.pixel;
+        height: r.h * root.pixel;
+        background: r.c == 2 ? #FFFFFF : r.c == 1 ? root.pointe : root.rayon;
+        opacity: r.c == 1 ? 0.4 + 0.6 * (0.5 + 0.5 * sin((AppState.temps / 900ms) * 360deg + r.x * 40deg)) : 1;
+    }
+}
+
+/// Décoration de saison posée sur une carte (Noël : cadeau ; Halloween : citrouille ; Pâques :
+/// œuf ; Nouvel An : feu d'artifice).
+export component Saison inherits Rectangle {
+    in property <length> pixel: 4px;
+    in property <int> variante: 0;
+    width: 12 * root.pixel;
+    height: 12 * root.pixel;
+    if Theme.noel: Cadeau {
+        pixel: root.pixel;
+        boite: root.variante == 1 ? #3E8E5A : root.variante == 2 ? #4F74A6 : #E5484D;
+        ombre: root.variante == 1 ? #2C6B42 : root.variante == 2 ? #3A5788 : #B3262B;
+        ruban: root.variante == 1 ? #F1F2F4 : #F6C27A;
+    }
+    if Theme.paques: Oeuf {
+        pixel: root.pixel;
+        coquille: root.variante == 1 ? #9FD8F5 : root.variante == 2 ? #B8E6A0 : #F2A0C4;
+        bande: root.variante == 1 ? #F6E27A : root.variante == 2 ? #F2A0C4 : #9FD8F5;
+        points: #FFFFFF;
+    }
+    if Theme.nouvel-an: Feu {
+        pixel: root.pixel;
+        rayon: root.variante == 1 ? #F2A0C4 : root.variante == 2 ? #9FD8F5 : #E8B64C;
+        pointe: root.variante == 1 ? #E8B64C : #F7E3A6;
+    }
+    if Theme.halloween: Citrouille {
+        pixel: root.pixel;
+        peau: root.variante == 1 ? #E0A055 : #F07A2A;
+        lumiere: root.variante == 1 ? #FFE08A : #FFC14A;
+    }
+}
+
+/// Neige (Noël) ou confettis (Nouvel An) qui tombent doucement sur tout le cadre. Suit l'horloge
+/// du décor (AppState.temps) : arrêtée quand la fenêtre n'a pas le focus ou qu'une partie tourne.
+export component Chute inherits Rectangle {
+    // x : place (fraction de la largeur), v : vitesse (px/s), s : taille, d : décalage de départ,
+    // o : amplitude du balancement
+    for f in [
+        { x: 0.03, v: 38, s: 4, d: 0.10, o: 14 }, { x: 0.09, v: 52, s: 3, d: 0.55, o: 10 },
+        { x: 0.14, v: 30, s: 5, d: 0.80, o: 18 }, { x: 0.20, v: 46, s: 3, d: 0.30, o: 12 },
+        { x: 0.26, v: 34, s: 4, d: 0.65, o: 16 }, { x: 0.31, v: 58, s: 2, d: 0.05, o: 8 },
+        { x: 0.37, v: 41, s: 4, d: 0.42, o: 14 }, { x: 0.43, v: 28, s: 5, d: 0.90, o: 20 },
+        { x: 0.48, v: 50, s: 3, d: 0.22, o: 10 }, { x: 0.53, v: 36, s: 4, d: 0.71, o: 15 },
+        { x: 0.58, v: 62, s: 2, d: 0.48, o: 8 }, { x: 0.63, v: 33, s: 5, d: 0.15, o: 18 },
+        { x: 0.68, v: 44, s: 3, d: 0.60, o: 12 }, { x: 0.73, v: 39, s: 4, d: 0.35, o: 14 },
+        { x: 0.78, v: 55, s: 3, d: 0.85, o: 10 }, { x: 0.83, v: 31, s: 5, d: 0.52, o: 18 },
+        { x: 0.88, v: 47, s: 3, d: 0.02, o: 12 }, { x: 0.93, v: 35, s: 4, d: 0.76, o: 16 },
+        { x: 0.97, v: 57, s: 2, d: 0.38, o: 8 }, { x: 0.06, v: 43, s: 3, d: 0.93, o: 12 },
+        { x: 0.17, v: 60, s: 2, d: 0.18, o: 8 }, { x: 0.34, v: 32, s: 4, d: 0.27, o: 16 },
+        { x: 0.51, v: 54, s: 3, d: 0.97, o: 10 }, { x: 0.66, v: 29, s: 5, d: 0.08, o: 20 },
+        { x: 0.81, v: 49, s: 3, d: 0.63, o: 12 }, { x: 0.91, v: 37, s: 4, d: 0.45, o: 14 },
+    ]: Rectangle {
+        property <float> hauteur: (root.height + 20px) / 1px;
+        property <float> secondes: AppState.temps / 1s;
+        x: root.width * f.x + f.o * 1px * sin((self.secondes * 40 + f.d * 360) * 1deg);
+        y: mod(self.secondes * f.v + f.d * self.hauteur, self.hauteur) * 1px - 10px;
+        width: f.s * 1px;
+        height: f.s * 1px;
+        background: Theme.noel ? #FFFFFF : f.d < 0.25 ? #E8B64C : f.d < 0.5 ? #F2A0C4 : f.d < 0.75 ? #9FD8F5 : #F7E3A6;
+        opacity: Theme.noel ? 0.35 + f.s * 0.1 : 0.85;
+        transform-rotation: Theme.nouvel-an ? (self.secondes * f.v * 3 + f.d * 360) * 1deg : 0deg;
+    }
+}
+

@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "Експортувати дані налагодження",
   "Param_MiseAJour": "Оновлення",
   "Param_Saison": "Сезонні теми",
-  "Param_Saison_Texte": "Гелловін (28 жовт. – 3 лист.) і Різдво (22 – 28 груд.) вмикаються самі.",
-  "Param_Saison_Halloween": "Тема Гелловіну ввімкнена до 3 листопада.",
+  "Param_Saison_Texte": "Гелловін, Різдво, Новий рік і Великдень вмикаються самі — за тиждень до і тиждень після свята.",
+  "Param_Saison_Halloween": "Тема Гелловіна увімкнена до 7 листопада.",
   "Param_Saison_Noel": "Різдвяна тема ввімкнена до 28 грудня.",
   "Home_News": "ОСТАННІ НОВИНИ",
   "Home_LireNews": "ЧИТАТИ",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "Немає",
   "Debug_Saison_Halloween": "Гелловін",
   "Debug_Saison_Noel": "Різдво",
-  "Debug_Saison_Date": "сьогодні"
+  "Debug_Saison_Date": "сьогодні",
+  "Param_Saison_Paques": "Великодня тема увімкнена до тижня після Великодня.",
+  "Param_Saison_NouvelAn": "Новорічна тема увімкнена до 8 січня.",
+  "Debug_Saison_Paques": "Великдень",
+  "Debug_Saison_NouvelAn": "Новий рік",
+  "Param_ImagesFond": "Фонові зображення",
+  "Param_ImagesFond_Texte": "Знімки гри за головною сторінкою та налаштуваннями. Вимк.: однотонний фон. Автор: made by EnderMythex."
 }

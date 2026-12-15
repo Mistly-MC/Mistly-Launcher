@@ -431,8 +431,8 @@
   "Param_Debug_Bouton": "Exporter les infos",
   "Param_MiseAJour": "Mises à jour",
   "Param_Saison": "Thèmes de saison",
-  "Param_Saison_Texte": "Halloween (28 oct. – 3 nov.) et Noël (22 – 28 déc.) s'activent tout seuls.",
-  "Param_Saison_Halloween": "Le thème Halloween est actif jusqu'au 3 novembre.",
+  "Param_Saison_Texte": "Halloween, Noël, le Nouvel An et Pâques s'activent tout seuls, d'une semaine avant à une semaine après le jour J.",
+  "Param_Saison_Halloween": "Le thème Halloween est actif jusqu'au 7 novembre.",
   "Param_Saison_Noel": "Le thème de Noël est actif jusqu'au 28 décembre.",
   "Home_News": "DERNIÈRES NEWS",
   "Home_LireNews": "LIRE",
@@ -1240,5 +1240,11 @@
   "Debug_Saison_Aucune": "Aucun",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Noël",
-  "Debug_Saison_Date": "aujourd'hui"
+  "Debug_Saison_Date": "aujourd'hui",
+  "Param_Saison_Paques": "Le thème de Pâques est actif jusqu'à une semaine après le dimanche de Pâques.",
+  "Param_Saison_NouvelAn": "Le thème du Nouvel An est actif jusqu'au 8 janvier.",
+  "Debug_Saison_Paques": "Pâques",
+  "Debug_Saison_NouvelAn": "Nouvel An",
+  "Param_ImagesFond": "Images de fond",
+  "Param_ImagesFond_Texte": "Captures du jeu derrière l'accueil et les options. Désactivé : un fond uni. Crédit : made by EnderMythex."
 }

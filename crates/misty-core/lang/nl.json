@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "Debuginfo exporteren",
   "Param_MiseAJour": "Updates",
   "Param_Saison": "Seizoensthema's",
-  "Param_Saison_Texte": "Halloween (28 okt – 3 nov) en Kerstmis (22 – 28 dec) gaan vanzelf aan.",
-  "Param_Saison_Halloween": "Het Halloween-thema staat aan tot 3 november.",
+  "Param_Saison_Texte": "Halloween, Kerstmis, Nieuwjaar en Pasen gaan vanzelf aan, van een week ervoor tot een week erna.",
+  "Param_Saison_Halloween": "Het Halloween-thema is actief tot 7 november.",
   "Param_Saison_Noel": "Het kerstthema staat aan tot 28 december.",
   "Home_News": "LAATSTE NIEUWS",
   "Home_LireNews": "LEZEN",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "Geen",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Kerstmis",
-  "Debug_Saison_Date": "vandaag"
+  "Debug_Saison_Date": "vandaag",
+  "Param_Saison_Paques": "Het Paasthema is actief tot een week na Paaszondag.",
+  "Param_Saison_NouvelAn": "Het Nieuwjaarsthema is actief tot 8 januari.",
+  "Debug_Saison_Paques": "Pasen",
+  "Debug_Saison_NouvelAn": "Nieuwjaar",
+  "Param_ImagesFond": "Achtergrondafbeeldingen",
+  "Param_ImagesFond_Texte": "Screenshots van het spel achter Home en Instellingen. Uit: een effen achtergrond. Credits: made by EnderMythex."
 }

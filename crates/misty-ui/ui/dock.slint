@@ -20,6 +20,7 @@ import { Theme, Tr, Assets, Bulle } from "theme.slint";
 import { HomeState, AppState, SettingsState, FriendsState } from "state.slint";
 import { SkinState } from "skin.slint";
 import { Icon, Thumb, IconeNuit, BoutonRond } from "widgets.slint";
+import { Saison } from "saison.slint";
 
 /// Tuile : la brique des anciennes pages (même rayon, même fond, même bord partout).
 export component Tuile inherits Rectangle {
@@ -196,6 +197,13 @@ component SelecteurEdition inherits Rectangle {
             actif: HomeState.edition == 3;
             clicked => { HomeState.edition-selected(3); }
         }
+    }
+    // décoration de saison posée sur « Mistly Client »
+    if Theme.event != 0: Saison {
+        x: e0.x + e0.width - self.width - 16px;
+        y: -self.height + 9px;
+        pixel: 1.5px;
+        variante: 1;
     }
 }
 

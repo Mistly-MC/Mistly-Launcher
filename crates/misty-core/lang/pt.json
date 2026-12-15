@@ -431,8 +431,8 @@
   "Param_Debug_Bouton": "Exportar informações",
   "Param_MiseAJour": "Atualizações",
   "Param_Saison": "Temas sazonais",
-  "Param_Saison_Texte": "O Halloween (28 out – 3 nov) e o Natal (22 – 28 dez) ativam-se sozinhos.",
-  "Param_Saison_Halloween": "O tema de Halloween está ativo até 3 de novembro.",
+  "Param_Saison_Texte": "Halloween, Natal, Ano Novo e Páscoa ativam-se sozinhos, de uma semana antes a uma semana depois do dia.",
+  "Param_Saison_Halloween": "O tema de Halloween fica ativo até 7 de novembro.",
   "Param_Saison_Noel": "O tema de Natal está ativo até 28 de dezembro.",
   "Home_News": "ÚLTIMAS NOTÍCIAS",
   "Home_LireNews": "LER",
@@ -1240,5 +1240,11 @@
   "Debug_Saison_Aucune": "Nenhum",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Natal",
-  "Debug_Saison_Date": "hoje"
+  "Debug_Saison_Date": "hoje",
+  "Param_Saison_Paques": "O tema de Páscoa fica ativo até uma semana depois do domingo de Páscoa.",
+  "Param_Saison_NouvelAn": "O tema de Ano Novo fica ativo até 8 de janeiro.",
+  "Debug_Saison_Paques": "Páscoa",
+  "Debug_Saison_NouvelAn": "Ano Novo",
+  "Param_ImagesFond": "Imagens de fundo",
+  "Param_ImagesFond_Texte": "Capturas do jogo atrás do início e das configurações. Desativado: um fundo liso. Crédito: made by EnderMythex."
 }

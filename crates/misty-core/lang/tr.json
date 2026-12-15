@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "Hata ayıklama bilgisini dışa aktar",
   "Param_MiseAJour": "Güncellemeler",
   "Param_Saison": "Mevsimsel temalar",
-  "Param_Saison_Texte": "Cadılar Bayramı (28 Eki – 3 Kas) ve Noel (22 – 28 Ara) kendiliğinden açılır.",
-  "Param_Saison_Halloween": "Cadılar Bayramı teması 3 Kasım'a kadar açık.",
+  "Param_Saison_Texte": "Cadılar Bayramı, Noel, Yılbaşı ve Paskalya, günden bir hafta önce ile bir hafta sonra arasında kendiliğinden açılır.",
+  "Param_Saison_Halloween": "Cadılar Bayramı teması 7 Kasım'a kadar açık.",
   "Param_Saison_Noel": "Noel teması 28 Aralık'a kadar açık.",
   "Home_News": "SON HABERLER",
   "Home_LireNews": "OKU",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "Yok",
   "Debug_Saison_Halloween": "Cadılar Bayramı",
   "Debug_Saison_Noel": "Noel",
-  "Debug_Saison_Date": "bugün"
+  "Debug_Saison_Date": "bugün",
+  "Param_Saison_Paques": "Paskalya teması Paskalya Pazarı'ndan bir hafta sonrasına kadar açık.",
+  "Param_Saison_NouvelAn": "Yılbaşı teması 8 Ocak'a kadar açık.",
+  "Debug_Saison_Paques": "Paskalya",
+  "Debug_Saison_NouvelAn": "Yılbaşı",
+  "Param_ImagesFond": "Arka plan görselleri",
+  "Param_ImagesFond_Texte": "Ana sayfa ve ayarların arkasındaki oyun ekran görüntüleri. Kapalı: düz bir arka plan. Emeği geçen: made by EnderMythex."
 }

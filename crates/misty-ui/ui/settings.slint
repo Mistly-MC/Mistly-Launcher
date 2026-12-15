@@ -346,22 +346,51 @@ component Radio inherits Rectangle {
     }
 }
 
-/// Choix d'un canal de mise à jour : titre, explication et bouton radio à droite.
-component LigneCanal inherits Rectangle {
+/// Choix d'un canal de mises à jour en tuile (les trois tiennent sur une ligne).
+component TuileCanal inherits Rectangle {
     in property <string> titre;
     in property <string> texte;
     in property <bool> checked;
     callback clicked();
-    min-height: ligne.min-height;
-    preferred-height: ligne.min-height;
-    ligne := Ligne {
-        width: 100%;
-        height: 100%;
-        titre: root.titre;
-        texte: root.texte;
-        Radio { checked: root.checked; }
+    // même largeur pour les trois, quel que soit leur texte
+    min-width: 120px;
+    preferred-width: 120px;
+    min-height: tuile.preferred-height;
+    border-radius: 16px;
+    background: root.checked ? Theme.surface-2 : touch.has-hover ? Theme.surface-2.with-alpha(0.6) : transparent;
+    border-width: 1.5px;
+    border-color: root.checked ? Theme.active : touch.has-hover ? Theme.border-strong : Theme.border;
+    animate background, border-color { duration: Theme.normal; }
+    tuile := VerticalLayout {
+        padding: 16px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Radio { checked: root.checked; }
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.titre;
+                font-family: Theme.sans-font;
+                font-size: 14px;
+                font-weight: 500;
+                color: Theme.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.texte;
+            font-family: Theme.sans-font;
+            font-size: 12px;
+            color: Theme.ink-3;
+            wrap: word-wrap;
+            vertical-stretch: 1;
+        }
     }
-    TouchArea {
+    touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -1593,7 +1622,7 @@ export component SettingsModal inherits Rectangle {
                                 color: Theme.ink;
                             }
                             if Theme.event != 0: Text {
-                                text: Theme.halloween ? Tr.t("Param_Saison_Halloween") : Tr.t("Param_Saison_Noel");
+                                text: Theme.halloween ? Tr.t("Param_Saison_Halloween") : Theme.noel ? Tr.t("Param_Saison_Noel") : Theme.paques ? Tr.t("Param_Saison_Paques") : Tr.t("Param_Saison_NouvelAn");
                                 font-family: Theme.sans-font;
                                 font-size: 12.5px;
                                 color: Theme.ink-3;
@@ -1851,7 +1880,13 @@ export component SettingsModal inherits Rectangle {
                                 checked <=> SettingsState.gpu;
                                 toggled(v) => { SettingsState.gpu-toggled(v); }
                             }
-                            Ligne {
+                            LigneInterrupteur {
+                                titre: Tr.t("Param_ImagesFond");
+                                texte: Tr.t("Param_ImagesFond_Texte");
+                                checked <=> SettingsState.bg-images;
+                                toggled(v) => { SettingsState.bg-images-toggled(v); }
+                            }
+                            if SettingsState.bg-images: Ligne {
                                 titre: Tr.t("Param_FondVisible");
                                 texte: Tr.t("Param_FondVisible_Texte");
                                 VerticalLayout {
@@ -1944,19 +1979,39 @@ export component SettingsModal inherits Rectangle {
                             border-color: Theme.border;
                             min-height: langues.preferred-height;
                             langues := VerticalLayout {
-                                padding: 24px;
-                                padding-top: 14px;
-                                padding-bottom: 14px;
-                                for l[i] in SettingsState.langs: LigneLangue {
-                                    trait: i > 0;
-                                    drapeau: l.flag;
-                                    nom: l.name;
-                                    anglais: l.english;
-                                    code: l.code;
-                                    checked: i == SettingsState.lang-index;
-                                    clicked => {
-                                        SettingsState.lang-index = i;
-                                        SettingsState.lang-selected(i);
+                                padding: 18px;
+                                // plusieurs langues par ligne : la liste tient sans défiler
+                                grille := Rectangle {
+                                    property <int> colonnes: self.width > 760px ? 3 : 2;
+                                    property <length> ecart: 10px;
+                                    property <length> case-l: (self.width - (self.colonnes - 1) * self.ecart) / self.colonnes;
+                                    property <length> case-h: 64px;
+                                    height: ceil(SettingsState.langs.length / self.colonnes) * (self.case-h + self.ecart) - self.ecart;
+                                    for l[i] in SettingsState.langs: Rectangle {
+                                        x: mod(i, grille.colonnes) * (grille.case-l + grille.ecart);
+                                        y: floor(i / grille.colonnes) * (grille.case-h + grille.ecart);
+                                        width: grille.case-l;
+                                        height: grille.case-h;
+                                        border-radius: 14px;
+                                        clip: true;
+                                        background: i == SettingsState.lang-index ? Theme.surface-2 : transparent;
+                                        border-width: 1.5px;
+                                        border-color: i == SettingsState.lang-index ? Theme.active : Theme.border;
+                                        animate border-color { duration: Theme.normal; }
+                                        LigneLangue {
+                                            width: 100%;
+                                            height: 100%;
+                                            trait: false;
+                                            drapeau: l.flag;
+                                            nom: l.name;
+                                            anglais: l.english;
+                                            code: l.code;
+                                            checked: i == SettingsState.lang-index;
+                                            clicked => {
+                                                SettingsState.lang-index = i;
+                                                SettingsState.lang-selected(i);
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -2396,23 +2451,32 @@ export component SettingsModal inherits Rectangle {
                                 titre: Tr.t("Param_CanalClient");
                                 texte: Tr.t("Param_CanalClient_Texte");
                             }
-                            LigneCanal {
-                                titre: Tr.t("Param_Canal_Principal");
-                                texte: Tr.t("Param_Canal_Principal_Texte");
-                                checked: SettingsState.client-channel == 0;
-                                clicked => { SettingsState.client-channel-changed(0); }
-                            }
-                            LigneCanal {
-                                titre: Tr.t("Param_Canal_Beta");
-                                texte: Tr.t("Param_Canal_Beta_Texte");
-                                checked: SettingsState.client-channel == 1;
-                                clicked => { SettingsState.client-channel-changed(1); }
-                            }
-                            LigneCanal {
-                                titre: Tr.t("Param_Canal_Dev");
-                                texte: Tr.t("Param_CanalClient_Dev_Texte");
-                                checked: SettingsState.client-channel == 2;
-                                clicked => { SettingsState.client-channel-changed(2); }
+                            HorizontalLayout {
+                                padding-left: 24px;
+                                padding-right: 24px;
+                                padding-bottom: 18px;
+                                spacing: 10px;
+                                TuileCanal {
+                                    horizontal-stretch: 1;
+                                    titre: Tr.t("Param_Canal_Principal");
+                                    texte: Tr.t("Param_Canal_Principal_Texte");
+                                    checked: SettingsState.client-channel == 0;
+                                    clicked => { SettingsState.client-channel-changed(0); }
+                                }
+                                TuileCanal {
+                                    horizontal-stretch: 1;
+                                    titre: Tr.t("Param_Canal_Beta");
+                                    texte: Tr.t("Param_Canal_Beta_Texte");
+                                    checked: SettingsState.client-channel == 1;
+                                    clicked => { SettingsState.client-channel-changed(1); }
+                                }
+                                TuileCanal {
+                                    horizontal-stretch: 1;
+                                    titre: Tr.t("Param_Canal_Dev");
+                                    texte: Tr.t("Param_CanalClient_Dev_Texte");
+                                    checked: SettingsState.client-channel == 2;
+                                    clicked => { SettingsState.client-channel-changed(2); }
+                                }
                             }
                         }
                         // canal des mises à jour, puis dépannage
@@ -2422,23 +2486,32 @@ export component SettingsModal inherits Rectangle {
                                 titre: Tr.t("Param_Canal");
                                 texte: Tr.t("Param_Canal_Texte");
                             }
-                            LigneCanal {
-                                titre: Tr.t("Param_Canal_Principal");
-                                texte: Tr.t("Param_Canal_Principal_Texte");
-                                checked: SettingsState.update-channel == 0;
-                                clicked => { SettingsState.update-channel-changed(0); }
-                            }
-                            LigneCanal {
-                                titre: Tr.t("Param_Canal_Beta");
-                                texte: Tr.t("Param_Canal_Beta_Texte");
-                                checked: SettingsState.update-channel == 1;
-                                clicked => { SettingsState.update-channel-changed(1); }
-                            }
-                            LigneCanal {
-                                titre: Tr.t("Param_Canal_Dev");
-                                texte: Tr.t("Param_Canal_Dev_Texte");
-                                checked: SettingsState.update-channel == 2;
-                                clicked => { SettingsState.update-channel-changed(2); }
+                            HorizontalLayout {
+                                padding-left: 24px;
+                                padding-right: 24px;
+                                padding-bottom: 18px;
+                                spacing: 10px;
+                                TuileCanal {
+                                    horizontal-stretch: 1;
+                                    titre: Tr.t("Param_Canal_Principal");
+                                    texte: Tr.t("Param_Canal_Principal_Texte");
+                                    checked: SettingsState.update-channel == 0;
+                                    clicked => { SettingsState.update-channel-changed(0); }
+                                }
+                                TuileCanal {
+                                    horizontal-stretch: 1;
+                                    titre: Tr.t("Param_Canal_Beta");
+                                    texte: Tr.t("Param_Canal_Beta_Texte");
+                                    checked: SettingsState.update-channel == 1;
+                                    clicked => { SettingsState.update-channel-changed(1); }
+                                }
+                                TuileCanal {
+                                    horizontal-stretch: 1;
+                                    titre: Tr.t("Param_Canal_Dev");
+                                    texte: Tr.t("Param_Canal_Dev_Texte");
+                                    checked: SettingsState.update-channel == 2;
+                                    clicked => { SettingsState.update-channel-changed(2); }
+                                }
                             }
                             LigneInterrupteur {
                                 titre: Tr.t("Param_MajAuto");

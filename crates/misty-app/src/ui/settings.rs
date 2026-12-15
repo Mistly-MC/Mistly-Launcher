@@ -582,6 +582,11 @@ pub fn installer(app: &Rc<App>) {
 
     let a = app.clone();
     st.on_gpu_toggled(|actif| reglages::modifier(|r| r.acceleration_gpu = actif));
+    let a2 = app.clone();
+    st.on_bg_images_toggled(move |actif| {
+        reglages::modifier(|r| r.images_fond = actif);
+        a2.ui.global::<crate::Theme>().set_images_fond(actif);
+    });
     st.on_seasonal_toggled(move |actif| {
         reglages::modifier(|r| r.saison = actif);
         super::appliquer_saison(&a);
@@ -921,6 +926,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_downloads(reglages::lire().telechargements as f32);
     st.set_seasonal(reglages::lire().saison);
     st.set_gpu(reglages::lire().acceleration_gpu);
+    st.set_bg_images(reglages::lire().images_fond);
     st.set_console_auto(reglages::lire().console);
     st.set_patch_notes_startup(reglages::lire().nouveautes_demarrage);
     st.set_auto_update(reglages::lire().maj_auto);

@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "디버그 정보 내보내기",
   "Param_MiseAJour": "업데이트",
   "Param_Saison": "계절 테마",
-  "Param_Saison_Texte": "핼러윈(10월 28일 – 11월 3일)과 크리스마스(12월 22 – 28일)는 저절로 켜집니다.",
-  "Param_Saison_Halloween": "핼러윈 테마가 11월 3일까지 켜져 있습니다.",
+  "Param_Saison_Texte": "핼러윈, 크리스마스, 새해, 부활절 테마는 해당 날짜 일주일 전부터 일주일 후까지 자동으로 켜집니다.",
+  "Param_Saison_Halloween": "핼러윈 테마는 11월 7일까지 켜져 있습니다.",
   "Param_Saison_Noel": "크리스마스 테마가 12월 28일까지 켜져 있습니다.",
   "Home_News": "최신 소식",
   "Home_LireNews": "읽기",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "없음",
   "Debug_Saison_Halloween": "핼러윈",
   "Debug_Saison_Noel": "크리스마스",
-  "Debug_Saison_Date": "오늘"
+  "Debug_Saison_Date": "오늘",
+  "Param_Saison_Paques": "부활절 테마는 부활절 일요일 일주일 후까지 켜져 있습니다.",
+  "Param_Saison_NouvelAn": "새해 테마는 1월 8일까지 켜져 있습니다.",
+  "Debug_Saison_Paques": "부활절",
+  "Debug_Saison_NouvelAn": "새해",
+  "Param_ImagesFond": "배경 이미지",
+  "Param_ImagesFond_Texte": "홈과 설정 뒤에 표시되는 게임 스크린샷입니다. 끄면 단색 배경이 됩니다. 제작: made by EnderMythex."
 }

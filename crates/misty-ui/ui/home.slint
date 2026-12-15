@@ -19,6 +19,7 @@
 import { Theme, Tr, Assets } from "theme.slint";
 import { HomeState, AppState, FriendsState, FriendCard, ProfileItem } from "state.slint";
 import { Icon, PixelLabel, PlayButton, IconeNuit, BoutonRond, Puce, CarteNuit, Thumb, Lune, MButton } from "widgets.slint";
+import { Saison, Chute } from "saison.slint";
 import { SkinState, SkinPanel } from "skin.slint";
 import { ConsoleState } from "console.slint";
 
@@ -43,65 +44,6 @@ component Engrenage inherits Rectangle {
         width: root.pixel;
         height: root.pixel;
         background: self.d < 4.8 ? #E9E4DC : #CFC8BD;
-    }
-}
-
-/// Cadeau de Noël en pixels (boîte, ruban, nœud).
-component Cadeau inherits Rectangle {
-    in property <length> pixel: 5px;
-    in property <color> boite: #E5484D;
-    in property <color> ombre: #B3262B;
-    in property <color> ruban: #F6C27A;
-    width: 12 * root.pixel;
-    height: 12 * root.pixel;
-    // nœud
-    Rectangle { x: 3 * root.pixel; y: 0; width: 2 * root.pixel; height: 2 * root.pixel; background: root.ruban; }
-    Rectangle { x: 7 * root.pixel; y: 0; width: 2 * root.pixel; height: 2 * root.pixel; background: root.ruban; }
-    Rectangle { x: 5 * root.pixel; y: 1 * root.pixel; width: 2 * root.pixel; height: 2 * root.pixel; background: root.ruban; }
-    // couvercle et boîte
-    Rectangle { x: 0; y: 3 * root.pixel; width: 12 * root.pixel; height: 2 * root.pixel; background: root.boite; }
-    Rectangle { x: 0; y: 5 * root.pixel; width: 12 * root.pixel; height: 1 * root.pixel; background: root.ruban; }
-    Rectangle { x: 1 * root.pixel; y: 6 * root.pixel; width: 10 * root.pixel; height: 6 * root.pixel; background: root.boite; }
-    Rectangle { x: 1 * root.pixel; y: 11 * root.pixel; width: 10 * root.pixel; height: 1 * root.pixel; background: root.ombre; }
-    Rectangle { x: 5 * root.pixel; y: 3 * root.pixel; width: 2 * root.pixel; height: 9 * root.pixel; background: root.ruban; }
-}
-
-/// Citrouille d'Halloween en pixels (yeux et sourire allumés).
-component Citrouille inherits Rectangle {
-    in property <length> pixel: 5px;
-    in property <color> peau: #F07A2A;
-    in property <color> lumiere: #FFC14A;
-    width: 12 * root.pixel;
-    height: 12 * root.pixel;
-    Rectangle { x: 5 * root.pixel; y: 0; width: 2 * root.pixel; height: 2 * root.pixel; background: #4E9A3E; }
-    Rectangle { x: 2 * root.pixel; y: 2 * root.pixel; width: 8 * root.pixel; height: 1 * root.pixel; background: root.peau; }
-    Rectangle { x: 1 * root.pixel; y: 3 * root.pixel; width: 10 * root.pixel; height: 1 * root.pixel; background: root.peau; }
-    Rectangle { x: 0; y: 4 * root.pixel; width: 12 * root.pixel; height: 6 * root.pixel; background: root.peau; }
-    Rectangle { x: 1 * root.pixel; y: 10 * root.pixel; width: 10 * root.pixel; height: 1 * root.pixel; background: root.peau; }
-    Rectangle { x: 2 * root.pixel; y: 11 * root.pixel; width: 8 * root.pixel; height: 1 * root.pixel; background: #C2571A; }
-    Rectangle { x: 2 * root.pixel; y: 4 * root.pixel; width: 2 * root.pixel; height: 2 * root.pixel; background: root.lumiere; }
-    Rectangle { x: 8 * root.pixel; y: 4 * root.pixel; width: 2 * root.pixel; height: 2 * root.pixel; background: root.lumiere; }
-    Rectangle { x: 5 * root.pixel; y: 6 * root.pixel; width: 2 * root.pixel; height: 1 * root.pixel; background: root.lumiere; }
-    Rectangle { x: 2 * root.pixel; y: 8 * root.pixel; width: 8 * root.pixel; height: 1 * root.pixel; background: root.lumiere; }
-    Rectangle { x: 3 * root.pixel; y: 9 * root.pixel; width: 6 * root.pixel; height: 1 * root.pixel; background: root.lumiere; }
-}
-
-/// Décoration de saison posée sur une carte (Noël : cadeau ; Halloween : citrouille).
-component Saison inherits Rectangle {
-    in property <length> pixel: 4px;
-    in property <int> variante: 0;
-    width: 12 * root.pixel;
-    height: 12 * root.pixel;
-    if Theme.noel: Cadeau {
-        pixel: root.pixel;
-        boite: root.variante == 1 ? #3E8E5A : root.variante == 2 ? #4F74A6 : #E5484D;
-        ombre: root.variante == 1 ? #2C6B42 : root.variante == 2 ? #3A5788 : #B3262B;
-        ruban: root.variante == 1 ? #F1F2F4 : #F6C27A;
-    }
-    if Theme.halloween: Citrouille {
-        pixel: root.pixel;
-        peau: root.variante == 1 ? #E0A055 : #F07A2A;
-        lumiere: root.variante == 1 ? #FFE08A : #FFC14A;
     }
 }
 
@@ -753,6 +695,8 @@ export component HomePage inherits Rectangle {
             background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.96) 12%, Theme.bg.with-alpha(0.78) 30%, Theme.bg.with-alpha(0.45) 50%, Theme.bg.with-alpha(0.18) 70%, Theme.bg.with-alpha(0.04) 88%, Theme.bg.with-alpha(0) 100%);
         }
         Etoiles { }
+        // neige à Noël, confettis au Nouvel An
+        if Theme.noel || Theme.nouvel-an: Chute { }
         // ── Tout en bas, derrière les cartes des profils : « MISTLY » en lettres de pixels très
         // espacées, à peine plus clair que le fond (maquette « Flipped cartridge ») ──
         nom := Text {
@@ -829,12 +773,23 @@ export component HomePage inherits Rectangle {
                         HorizontalLayout {
                             alignment: start;
                             spacing: 14px;
-                            if HomeState.edition != 2: PlayButton {
+                            if HomeState.edition != 2: Rectangle {
                                 width: 232px;
                                 height: 68px;
-                                text: HomeState.play-text;
-                                enabled: HomeState.play-enabled;
-                                clicked => { HomeState.play(); }
+                                PlayButton {
+                                    width: parent.width;
+                                    height: parent.height;
+                                    text: HomeState.play-text;
+                                    enabled: HomeState.play-enabled;
+                                    clicked => { HomeState.play(); }
+                                }
+                                // décoration de saison posée sur JOUER
+                                if Theme.event != 0: Saison {
+                                    x: parent.width - self.width - 30px;
+                                    y: -self.height + 3px;
+                                    pixel: 2px;
+                                    variante: 2;
+                                }
                             }
                             if HomeState.edition == 2: PlayButton {
                                 width: 232px;
@@ -861,8 +816,12 @@ export component HomePage inherits Rectangle {
                                 icone: "console";
                                 tooltip: Tr.t("Home_Console");
                                 clicked => {
-                                    ConsoleState.focused = -1;
-                                    ConsoleState.open = !ConsoleState.open;
+                                    if ConsoleState.open {
+                                        ConsoleState.close();
+                                    } else {
+                                        ConsoleState.focused = -1;
+                                        ConsoleState.open = true;
+                                    }
                                 }
                             }
                         }
@@ -889,7 +848,7 @@ export component HomePage inherits Rectangle {
                         amis := CarteAmis {
                             width: parent.width;
                         }
-                        if Theme.noel || Theme.halloween: Saison {
+                        if Theme.event != 0: Saison {
                             x: parent.width - self.width - 26px;
                             y: -self.height + 3px;
                             pixel: 5px;
@@ -900,7 +859,7 @@ export component HomePage inherits Rectangle {
                         news := CarteNews {
                             width: parent.width;
                         }
-                        if Theme.noel || Theme.halloween: Saison {
+                        if Theme.event != 0: Saison {
                             x: 22px;
                             y: -self.height + 2px;
                             pixel: 3px;
@@ -967,7 +926,7 @@ export component HomePage inherits Rectangle {
                             horizontal-stretch: 1;
                         }
                     }
-                    if (Theme.noel || Theme.halloween) && HomeState.home-slots.length > 1: Saison {
+                    if Theme.event != 0 && HomeState.home-slots.length > 1: Saison {
                         x: parent.width - self.width - 22px;
                         y: -self.height + 2px;
                         pixel: 4px;

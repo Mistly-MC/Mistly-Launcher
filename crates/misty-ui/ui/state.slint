@@ -116,7 +116,7 @@ export global AvisState {
 /// enregistré : au prochain lancement, le thème suit de nouveau la date.
 export global DebugState {
     in-out property <bool> visible;
-    /// -1 automatique (la date et l'option) · 0 aucune · 1 Halloween · 2 Noël
+    /// -1 automatique (la date et l'option) · 0 aucune · 1 Halloween · 2 Noël · 3 Pâques · 4 Nouvel An
     in-out property <int> saison: -1;
     /// La saison que donnerait la date aujourd'hui (même valeurs)
     in property <int> saison-du-jour;
@@ -853,6 +853,9 @@ export global SettingsState {
     /// Accélération matérielle (prise en compte au prochain démarrage)
     in-out property <bool> gpu;
     callback gpu-toggled(bool);
+    /// Captures du jeu en fond de l'accueil et des options
+    in-out property <bool> bg-images: true;
+    callback bg-images-toggled(bool);
     callback downloads-changed(float);
     callback clear-cache();
     callback open-logs();

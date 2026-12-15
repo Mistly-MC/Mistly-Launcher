@@ -218,6 +218,8 @@ pub fn installer(app: &Rc<App>) {
         .set_bg_visibility(reglages::lire().fond_visible as i32);
     ui.global::<crate::Theme>()
         .set_opacite_menus(reglages::lire().opacite_menus as i32);
+    ui.global::<crate::Theme>()
+        .set_images_fond(reglages::lire().images_fond);
 
     // Fenêtre
     let a = app.clone();
@@ -490,20 +492,49 @@ thread_local! {
     static SAISON_FORCEE: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
 }
 
-/// Menu de debug : forcer une saison (0 aucune, 1 Halloween, 2 Noël) ou revenir à la date (-1).
+/// Menu de debug : forcer une saison (0 aucune, 1 Halloween, 2 Noël, 3 Pâques, 4 Nouvel An) ou
+/// revenir à la date (-1).
 fn installer_debug(app: &Rc<App>) {
     let d = app.ui.global::<crate::DebugState>();
     d.set_saison_du_jour(reglages::saison_du_jour());
     let a = app.clone();
     d.on_choisir_saison(move |v| {
-        SAISON_FORCEE.with(|c| c.set((0..=2).contains(&v).then_some(v)));
+        SAISON_FORCEE.with(|c| c.set((0..=4).contains(&v).then_some(v)));
         a.ui.global::<crate::DebugState>()
-            .set_saison(if (0..=2).contains(&v) { v } else { -1 });
+            .set_saison(if (0..=4).contains(&v) { v } else { -1 });
         appliquer_saison(&a);
     });
+    // Ctrl+Shift+F12, lu sur la fenêtre : marche quel que soit l'élément qui a le focus
+    use slint::winit_030::winit::event::{ElementState, WindowEvent};
+    use slint::winit_030::winit::keyboard::{Key, ModifiersState, NamedKey};
+    use slint::winit_030::{EventResult, WinitWindowAccessor};
+    let faible = app.ui.as_weak();
+    let mut touches = ModifiersState::empty();
+    app.ui
+        .window()
+        .on_winit_window_event(move |_, evenement| match evenement {
+            WindowEvent::ModifiersChanged(m) => {
+                touches = m.state();
+                EventResult::Propagate
+            }
+            WindowEvent::KeyboardInput { event, .. }
+                if event.logical_key == Key::Named(NamedKey::F12)
+                    && touches.control_key()
+                    && touches.shift_key() =>
+            {
+                if event.state == ElementState::Pressed && !event.repeat {
+                    if let Some(ui) = faible.upgrade() {
+                        let d = ui.global::<crate::DebugState>();
+                        d.set_visible(!d.get_visible());
+                    }
+                }
+                EventResult::PreventDefault
+            }
+            _ => EventResult::Propagate,
+        });
 }
 
-/// Thème de saison (Halloween, Noël) si on est à ±3 jours de la fête et que l'option est active,
+/// Thème de saison (Halloween, Noël, Pâques, Nouvel An) si on est à ±7 jours de la fête et que l'option est active,
 /// sauf si le menu de debug en force une. En développement, MISTY_EVENT=1 ou 2 en force une aussi.
 pub fn appliquer_saison(app: &App) {
     if let Some(forcee) = SAISON_FORCEE.with(|c| c.get()) {

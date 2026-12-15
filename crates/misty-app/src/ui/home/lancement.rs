@@ -368,9 +368,7 @@ pub(super) async fn lancer_jeu(
     misty_core::contenu::partage::avant_partie(&options.dossier_jeu);
     let dossier_partie = options.dossier_jeu.clone();
     let partie = journal::nouvelle_partie(&titre);
-    if crate::ui::console::auto() {
-        crate::ui::console::ouvrir(app);
-    }
+    crate::ui::console::partie_lancee(app);
     let resultat = app
         .bloquant(move || launch::lancer(&McDirs::misty(), &installee, &options))
         .await;

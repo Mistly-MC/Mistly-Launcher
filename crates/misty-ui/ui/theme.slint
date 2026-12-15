@@ -41,15 +41,19 @@ export global Theme {
     /// Carrés flottants animés sur le fond
     /// Visibilité du paysage en bas de l'accueil (0 = caché, 10 = entier)
     in-out property <int> bg-visibility: 10;
+    /// Captures du jeu en fond (accueil, options) : désactivables dans Apparence
+    in-out property <bool> images-fond: true;
     /// Opacité des menus (cartes, tuiles, panneaux de toutes les pages) : 10 = opaques, 2 = le fond se voit à travers
     in-out property <int> opacite-menus: 10;
     /// Fond flouté derrière les fenêtres (options…)
     in-out property <bool> blur: true;
-    /// Thème de saison, choisi par Rust selon la date : 0 aucun · 1 Halloween · 2 Noël
-    /// (3 jours avant et après la fête ; désactivable dans les options)
+    /// Thème de saison, choisi par Rust selon la date : 0 aucun · 1 Halloween · 2 Noël ·
+    /// 3 Pâques · 4 Nouvel An (une semaine avant et après la fête ; désactivable dans les options)
     in-out property <int> event: 0;
     out property <bool> halloween: event == 1;
     out property <bool> noel: event == 2;
+    out property <bool> paques: event == 3;
+    out property <bool> nouvel-an: event == 4;
     /// Les thèmes de saison sont des thèmes de nuit
     /// Windows en mode sombre (lu dans le registre par Rust) : le thème « Comme Windows » le suit.
     /// (Pas Palette.color-scheme : c'est Misty qui le règle, pour que les barres de défilement
@@ -60,24 +64,24 @@ export global Theme {
     // ── Thème « Nuit » 0.4.1 (Figma « Mistly Launcher – Nuit ») ──
     // Quatre jeux de couleurs : Night (sombre), Mist (clair), Christmas, Halloween.
     // Les nouveaux écrans n'utilisent que ces jetons.
-    out property <color> bg: halloween ? #0C0812 : noel ? #080C12 : dark ? #07090C : #F3F6FB;
-    out property <color> surface: halloween ? #150D22 : noel ? #0E1520 : dark ? #0E1014 : #FFFFFF;
+    out property <color> bg: halloween ? #0C0812 : noel ? #080C12 : paques ? #08120C : nouvel-an ? #0F0C0A : dark ? #07090C : #F3F6FB;
+    out property <color> surface: halloween ? #150D22 : noel ? #0E1520 : paques ? #0E2015 : nouvel-an ? #1B1612 : dark ? #0E1014 : #FFFFFF;
     /// Fond des cartes et des panneaux : `surface` avec l’opacité choisie (les fenêtres modales gardent `surface`)
     out property <color> menu: surface.with-alpha(clamp(opacite-menus, 2, 10) / 10);
-    out property <color> surface-2: halloween ? #1A1029 : noel ? #111A27 : dark ? #111317 : #EAF0F8;
-    out property <color> control: halloween ? #21142F : noel ? #16202E : dark ? #16181C : #E3EAF4;
-    out property <color> border: halloween ? #2A1A3C : noel ? #1B2636 : dark ? #1A1C21 : #DCE4EF;
-    out property <color> border-field: halloween ? #301E44 : noel ? #202C3D : dark ? #1F2126 : #D3DCE9;
-    out property <color> border-strong: halloween ? #3A2550 : noel ? #283546 : dark ? #24262B : #C5D0E0;
-    out property <color> star: halloween ? #4A2F66 : noel ? #D9E2EE : dark ? #2A2D33 : #C4D2E6;
-    out property <color> icon: halloween ? #D3C0E5 : noel ? #D2D9E4 : dark ? #C4C7D0 : #3E526A;
-    out property <color> ink: halloween ? #F1EAF8 : noel ? #EEF2F8 : dark ? #ECEDEF : #1C2335;
-    out property <color> ink-strong: halloween ? #FAF5FF : noel ? #F7F9FC : dark ? #F4F4F5 : #11151F;
-    out property <color> ink-2: halloween ? #A893BD : noel ? #93A0B4 : dark ? #8A8E98 : #55667D;
-    out property <color> ink-3: halloween ? #9C88B1 : noel ? #8592A6 : dark ? #7C808A : #5F6F85;
-    out property <color> ink-4: halloween ? #B9A6CD : noel ? #A9B5C6 : dark ? #A5A9B3 : #4E5E75;
-    out property <color> active: accent-choisi ? accent-couleur : halloween ? #F07A2A : noel ? #E5484D : dark ? #F1F2F4 : #1C2335;
-    out property <color> on-active: accent-choisi ? on-accent : halloween ? #1A0E05 : noel ? #FFFFFF : dark ? #0A0B0E : #FFFFFF;
+    out property <color> surface-2: halloween ? #1A1029 : noel ? #111A27 : paques ? #11271A : nouvel-an ? #211B16 : dark ? #111317 : #EAF0F8;
+    out property <color> control: halloween ? #21142F : noel ? #16202E : paques ? #162E20 : nouvel-an ? #28211C : dark ? #16181C : #E3EAF4;
+    out property <color> border: halloween ? #2A1A3C : noel ? #1B2636 : paques ? #1B3626 : nouvel-an ? #2F2721 : dark ? #1A1C21 : #DCE4EF;
+    out property <color> border-field: halloween ? #301E44 : noel ? #202C3D : paques ? #203D2C : nouvel-an ? #352D27 : dark ? #1F2126 : #D3DCE9;
+    out property <color> border-strong: halloween ? #3A2550 : noel ? #283546 : paques ? #284635 : nouvel-an ? #3E362F : dark ? #24262B : #C5D0E0;
+    out property <color> star: halloween ? #4A2F66 : noel ? #D9E2EE : paques ? #D9EEE2 : nouvel-an ? #E8E2DE : dark ? #2A2D33 : #C4D2E6;
+    out property <color> icon: halloween ? #D3C0E5 : noel ? #D2D9E4 : paques ? #D2E4D9 : nouvel-an ? #DFDAD6 : dark ? #C4C7D0 : #3E526A;
+    out property <color> ink: halloween ? #F1EAF8 : noel ? #EEF2F8 : paques ? #EEF8F2 : nouvel-an ? #F5F2F0 : dark ? #ECEDEF : #1C2335;
+    out property <color> ink-strong: halloween ? #FAF5FF : noel ? #F7F9FC : paques ? #F7FCF9 : nouvel-an ? #FBF9F8 : dark ? #F4F4F5 : #11151F;
+    out property <color> ink-2: halloween ? #A893BD : noel ? #93A0B4 : paques ? #93B4A0 : nouvel-an ? #ABA19B : dark ? #8A8E98 : #55667D;
+    out property <color> ink-3: halloween ? #9C88B1 : noel ? #8592A6 : paques ? #85A692 : nouvel-an ? #9D938D : dark ? #7C808A : #5F6F85;
+    out property <color> ink-4: halloween ? #B9A6CD : noel ? #A9B5C6 : paques ? #A9C6B5 : nouvel-an ? #BEB6B0 : dark ? #A5A9B3 : #4E5E75;
+    out property <color> active: accent-choisi ? accent-couleur : halloween ? #F07A2A : noel ? #E5484D : paques ? #F2A0C4 : nouvel-an ? #E8B64C : dark ? #F1F2F4 : #1C2335;
+    out property <color> on-active: accent-choisi ? on-accent : halloween ? #1A0E05 : noel ? #FFFFFF : paques ? #2A0F1C : nouvel-an ? #1A1204 : dark ? #0A0B0E : #FFFFFF;
     out property <color> online: dark ? #4ADE80 : #16A34A;
     out property <color> online-text: dark ? #7FE3A6 : #15803D;
     out property <color> online-bg: dark ? #12241A : #DCFCE7;
@@ -93,7 +97,7 @@ export global Theme {
     out property <color> sky-light: dark ? #2A2D33 : #C4DFF8;
     out property <color> sky: bg;
     out property <color> steel: ink-2;
-    out property <color> deep: halloween ? #F07A2A : noel ? #E5484D : #4F74A6;
+    out property <color> deep: halloween ? #F07A2A : noel ? #E5484D : paques ? #F2A0C4 : nouvel-an ? #E8B64C : #4F74A6;
     /// Contour et ombre des grands titres pixel (fondus dans le fond : le titre reste net)
     out property <color> slate: border-strong;
     out property <color> slate-dark: bg;
@@ -105,13 +109,13 @@ export global Theme {
     out property <color> green-dark: online-text;
     out property <color> green-edge: #0E7F37;
     /// Pastilles d'icône des dialogues (icône blanche par-dessus)
-    out property <color> blue: halloween ? #F07A2A : noel ? #E5484D : dark ? #4F74A6 : #2F6FD6;
+    out property <color> blue: halloween ? #F07A2A : noel ? #E5484D : paques ? #F2A0C4 : nouvel-an ? #E8B64C : dark ? #4F74A6 : #2F6FD6;
     out property <color> danger: #E5484D;
     out property <color> accent: active;
     out property <color> accent-soft: active.with-alpha(0.10);
     out property <color> fill: active;
     // survol de JOUER : la couleur d'accent choisie un peu plus claire (le texte reste lisible)
-    out property <color> fill-hover: accent-choisi ? accent-couleur.brighter(0.15) : halloween ? #FF8F45 : noel ? #EE5E63 : dark ? #FFFFFF : #2A3347;
+    out property <color> fill-hover: accent-choisi ? accent-couleur.brighter(0.15) : halloween ? #FF8F45 : noel ? #EE5E63 : paques ? #F7B9D5 : nouvel-an ? #F2C866 : dark ? #FFFFFF : #2A3347;
     out property <color> on-fill: on-active;
     out property <color> lip: bg;
     out property <color> fill-lip: border-strong;
@@ -120,7 +124,7 @@ export global Theme {
     out property <color> text-dim: ink-3;
     out property <color> glass: menu;
     out property <color> glass-strong: control;
-    out property <color> glass-hover: halloween ? #2A1A3C : noel ? #1C2838 : dark ? #1D1F24 : #D8E1EE;
+    out property <color> glass-hover: halloween ? #2A1A3C : noel ? #1C2838 : paques ? #1C3828 : nouvel-an ? #312923 : dark ? #1D1F24 : #D8E1EE;
     out property <color> glass-border: border;
     out property <color> panel: surface;
     out property <color> panel-strong: control;

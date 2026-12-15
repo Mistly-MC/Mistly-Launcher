@@ -1,7 +1,12 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
-- Debug menu (Ctrl+Shift+F12) to try the Halloween and Christmas themes outside their dates (not saved)
+- Debug menu (Ctrl+Shift+F12) to try the seasonal themes outside their dates (not saved)
+- New seasonal themes: New Year and Easter. Every seasonal theme now lasts from a week before to a week after the day
+- Christmas: snow falls on Home (confetti for New Year), and the seasonal decorations also sit on Play and on the Mistly Client button
+- Appearance: "Background images" switch to turn off the game screenshots behind Home and Settings (credit: made by EnderMythex)
+- Settings: languages and update channels are laid out side by side, no more scrolling
+- Console: no more stripes on the sides, and closing it removes finished games (they no longer come back with the next game)
 - Horizon: the new Nightly builds show up again (Horizon now publishes one "nightly" release replaced every night)
 - Appearance: new "Menu opacity" slider, to see the background through the menus (cards and panels of every page)
 - The Settings background and the Java Home background now cover the whole window, top bar included
