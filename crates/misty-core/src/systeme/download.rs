@@ -40,7 +40,7 @@ pub async fn fichier(url: &str, destination: &Path, sha1: Option<&str>) -> anyho
     let reponse = http::client().get(url).send().await?.error_for_status()?;
     let mut flux = reponse.bytes_stream();
     let mut hasher = Sha1::new();
-    {
+    let ecrit: anyhow::Result<()> = async {
         let mut sortie = tokio::fs::File::create(&temporaire).await?;
         while let Some(morceau) = flux.next().await {
             let morceau = morceau?;
@@ -49,6 +49,16 @@ pub async fn fichier(url: &str, destination: &Path, sha1: Option<&str>) -> anyho
             sortie.write_all(&morceau).await?;
         }
         sortie.flush().await?;
+        Ok(())
+    }
+    .await;
+    if let Err(e) = ecrit {
+        // un .part à moitié écrit ne garde pas la place (disque plein)
+        let _ = tokio::fs::remove_file(&temporaire).await;
+        if disque_plein(&e) {
+            anyhow::bail!(loc::t("Erreur_DisquePlein"));
+        }
+        return Err(e);
     }
 
     if let Some(attendu) = sha1.filter(|s| !s.is_empty()) {
@@ -67,6 +77,22 @@ pub async fn fichier(url: &str, destination: &Path, sha1: Option<&str>) -> anyho
     let _ = tokio::fs::remove_file(destination).await;
     tokio::fs::rename(&temporaire, destination).await?;
     Ok(())
+}
+
+/// L'erreur vient-elle d'un disque plein ? (`StorageFull`, ou les codes de Windows et Linux)
+pub fn disque_plein(e: &anyhow::Error) -> bool {
+    e.chain()
+        .filter_map(|c| c.downcast_ref::<std::io::Error>())
+        .any(|io| {
+            let code = io.raw_os_error();
+            io.kind() == std::io::ErrorKind::StorageFull
+                // ERROR_DISK_FULL, ERROR_HANDLE_DISK_FULL (Windows) ; ENOSPC (Linux)
+                || if cfg!(windows) {
+                    matches!(code, Some(112) | Some(39))
+                } else {
+                    code == Some(28)
+                }
+        })
 }
 
 /// SHA-1 d'un fichier, en hexadécimal minuscule.

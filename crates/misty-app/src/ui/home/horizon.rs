@@ -414,7 +414,7 @@ pub(super) async fn horizon_jouer(app: &Rc<App>) {
             telemetry::plantage(partie, &pseudo);
         }
         if diagnostic.is_some() {
-            crate::ui::console::signaler_plantage(app, diagnostic, false, None);
+            crate::ui::console::signaler_plantage(app, diagnostic, Default::default());
         }
         let reste = {
             let mut e = app.home.borrow_mut();

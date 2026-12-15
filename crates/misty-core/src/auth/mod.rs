@@ -16,6 +16,7 @@
 pub mod account;
 pub mod coffre;
 pub mod erreur;
+pub mod lien_jeu;
 pub mod mistid;
 pub mod synchro;
 

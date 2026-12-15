@@ -268,3 +268,123 @@ async fn majs_et_environnement() {
         }
     }
 }
+
+/// Démarre vraiment le jeu (Fabric + pack d'optimisation + Mistly Client) dans un dossier de
+/// données temporaire, sous Linux avec xvfb-run, et vérifie que Fabric charge les mods (la
+/// résolution des mods se fait avant la fenêtre : c'est là que 26.1 refusait Sodium 0.9.2).
+/// `MISTY_VERSIONS="26.1 26.1.1"` choisit les versions (26.1 par défaut).
+#[cfg(not(windows))]
+#[tokio::test]
+#[ignore]
+async fn demarre_avec_le_pack() {
+    use crate::minecraft::{client, java, optimisation};
+    use crate::systeme::contexte;
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+
+    loc::initialiser();
+    let racine = std::env::temp_dir().join("misty-demarrage");
+    let _garde = contexte::pour_test(&racine);
+    let versions = std::env::var("MISTY_VERSIONS").unwrap_or_else(|_| "26.1".into());
+    client::actualiser().await.unwrap();
+    let mut ratees = Vec::new();
+    for version in versions.split_whitespace() {
+        let dirs = McDirs::misty();
+        let (prog, _) = compteur();
+        let id = loaders::installer(&dirs, version, loaders::FABRIC, None, prog)
+            .await
+            .unwrap_or_else(|e| panic!("{version} : {e:#}"));
+        let (prog, _) = compteur();
+        let v = install::installer(&dirs, &id, prog).await.unwrap();
+        let (_, majeure) = crate::minecraft::version::java_requis(&v.json);
+        let (prog, _) = compteur();
+        let _ = java::assurer(&dirs, java::composant_pour(majeure), majeure, &prog).await;
+        let jeu = racine.join(format!("jeu-{version}"));
+        let mods = jeu.join("mods");
+        let _ = std::fs::remove_dir_all(&mods);
+        std::fs::create_dir_all(&mods).unwrap();
+        let mut jars = optimisation::telecharger(version, loaders::FABRIC)
+            .await
+            .unwrap();
+        jars.push(client::telecharger(version).await.unwrap());
+        for jar in &jars {
+            std::fs::copy(jar, mods.join(jar.file_name().unwrap())).unwrap();
+        }
+        let options = launch::Options {
+            joueur: launch::Joueur {
+                pseudo: "Test".into(),
+                uuid: account::uuid_hors_ligne("Test"),
+                jeton: "0".into(),
+                xuid: String::new(),
+                type_compte: "legacy".into(),
+            },
+            ram_mo: 2048,
+            dossier_jeu: jeu,
+            fenetre: None,
+            plein_ecran: false,
+            serveur: None,
+        };
+        let cmd = launch::preparer(&dirs, &v, &options).unwrap();
+        let mut xvfb = std::process::Command::new("xvfb-run");
+        xvfb.arg("-a")
+            .arg(cmd.get_program())
+            .args(cmd.get_args())
+            .current_dir(cmd.get_current_dir().unwrap())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut enfant = xvfb.spawn().unwrap();
+        let sortie = enfant.stdout.take().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for ligne in BufReader::new(sortie).lines().map_while(Result::ok) {
+                if tx.send(ligne).is_err() {
+                    break;
+                }
+            }
+        });
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(240);
+        let mut verdict = None;
+        while verdict.is_none() && std::time::Instant::now() < fin {
+            match rx.recv_timeout(std::time::Duration::from_secs(5)) {
+                Ok(l) => {
+                    if l.contains("Incompatible mods") || l.contains("Mod resolution failed") {
+                        // la raison suit : quelques lignes de plus
+                        let mut raison = l;
+                        while let Ok(suite) = rx.recv_timeout(std::time::Duration::from_secs(3)) {
+                            if suite.contains("CDATA") || suite.contains(" - ") {
+                                raison.push('\n');
+                                raison.push_str(suite.trim());
+                            }
+                            if raison.len() > 3000 {
+                                break;
+                            }
+                        }
+                        verdict = Some(Err(raison));
+                    } else if l.contains("Loading") && l.contains("mods:") {
+                        println!("{version} : {l}");
+                    } else if l.contains("Mistly") || l.contains("Misty Client") {
+                        println!("{version} : {l}");
+                        if l.contains("Backend library") || l.contains("Setting user") {
+                            verdict = Some(Ok(()));
+                        }
+                    } else if l.contains("Setting user") || l.contains("Backend library") {
+                        verdict = Some(Ok(()));
+                    }
+                }
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(_) => break,
+            }
+        }
+        let _ = std::process::Command::new("pkill")
+            .args(["-f", "misty-demarrage"])
+            .status();
+        let _ = enfant.kill();
+        let _ = enfant.wait();
+        match verdict {
+            Some(Ok(())) => println!("{version} : démarre"),
+            Some(Err(l)) => ratees.push(format!("{version} : {l}")),
+            None => ratees.push(format!("{version} : pas de verdict en 4 minutes")),
+        }
+    }
+    assert!(ratees.is_empty(), "{ratees:#?}");
+}

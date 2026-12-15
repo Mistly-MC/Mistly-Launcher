@@ -17,7 +17,7 @@ use super::{browser, dialogs, images, lancer, maj_ligne, modele, modele_textes, 
 use crate::{AppState, PackVersion, ProfileCard, ProfilesState};
 use misty_core::contenu::catalogue::ProjetDistant;
 use misty_core::minecraft::instances::{self, Instance};
-use misty_core::minecraft::{install, loaders};
+use misty_core::minecraft::{client, install, loaders};
 use misty_core::{contenu::modpack, systeme::loc, systeme::reglages, systeme::system_info};
 use slint::{ComponentHandle, ModelRc, SharedString};
 use std::rc::Rc;
@@ -206,8 +206,9 @@ pub fn rafraichir_liste(app: &Rc<App>) {
 
 /// Lance un profil : on revient sur l'accueil, qui affiche la progression.
 pub fn jouer(app: &Rc<App>, instance: Instance) {
-    app.ui.global::<AppState>().set_nav(super::page::ACCUEIL);
-    super::naviguer(app, super::page::ACCUEIL);
+    // comme l'onglet Accueil : l'accueil revient sur la carte de version (pas sur la garde-robe,
+    // restée ouverte d'une visite précédente) et l'onglet allumé est le bon
+    super::nav_clicked(app, super::page::ACCUEIL);
     super::home::selectionner_et_jouer(app, instance);
 }
 
@@ -397,6 +398,7 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
     s.set_pack_installing(false);
     s.set_pack_update(false);
     s.set_pack_progress(-1.0);
+    s.set_pack_misty(true);
     s.set_pack_loading(true);
     s.set_pack_open(true);
 
@@ -433,6 +435,7 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
             date: v.date.clone().into(),
             kind: v.type_.clone().into(),
             current: false,
+            misty: client::compatible(&v.mc, &v.loader),
         })
         .collect();
     s.set_pack_versions(modele(items));
@@ -476,7 +479,12 @@ pub async fn installer_modpack(app: &Rc<App>, projet: ProjetDistant) -> bool {
     s.set_pack_open(false);
 
     match resultat {
-        Ok(r) => {
+        Ok(mut r) => {
+            // la case « Ajouter Mistly Client » de la fenêtre
+            if client::compatible(&r.instance.version_mc, &r.instance.loader) {
+                r.instance.misty_client = Some(s.get_pack_misty());
+                let _ = instances::sauver(&r.instance);
+            }
             super::instance::ouvrir(app, r.instance.clone());
             apres_import(app, &r).await;
             true
@@ -570,6 +578,7 @@ pub async fn mettre_a_jour_modpack(app: &Rc<App>, inst: Instance) {
             date: v.date.clone().into(),
             kind: v.type_.clone().into(),
             current: actuelle.as_deref() == Some(v.id.as_str()),
+            misty: client::compatible(&v.mc, &v.loader),
         })
         .collect();
     s.set_pack_versions(modele(items));

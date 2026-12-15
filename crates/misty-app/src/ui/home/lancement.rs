@@ -119,6 +119,8 @@ pub(super) async fn jouer(app: &Rc<App>) {
         }
         Err(e) => {
             statut(app, &loc::t("Home_EchecTelechargement"));
+            // l'écran « Launching » se ferme (sinon il resterait affiché, sans bouton Annuler)
+            h(app).set_progress(0.0);
             dialogs::erreur(
                 app,
                 &loc::t("Home_TelechargementImpossible"),
@@ -130,6 +132,7 @@ pub(super) async fn jouer(app: &Rc<App>) {
 
     app.home.borrow_mut().installation_en_cours = false;
     let s = h(app);
+    s.set_preparing_mods(false);
     s.set_play_text(loc::t("Home_Bouton_Jouer").into());
     s.set_play_enabled(true);
     s.set_selectors_enabled(true);
@@ -154,7 +157,11 @@ fn mods_poses(instance: Option<&Instance>, version: &str, mode: &str, misty: boo
             .map(client::voulu)
             .unwrap_or_else(|| client::voulu_de_base(version, mode));
     let client = voulu && client::compatible(version, mode);
-    let pack = client && reglages::lire().pack_optimisation && optimisation::existe(mode);
+    // pas dans un modpack, sauf si le joueur coche sa case dans le profil
+    let pack = client
+        && reglages::lire().pack_optimisation
+        && instance.is_none_or(Instance::pack_optimisation_voulu)
+        && optimisation::existe(mode);
     ModsPoses {
         voulu,
         client,
@@ -214,7 +221,7 @@ pub(super) async fn lancer_jeu(
         dossier_jeu: instance
             .as_ref()
             .map(|i| i.dossier())
-            .unwrap_or_else(misty_core::systeme::paths::data_dir),
+            .unwrap_or_else(misty_core::systeme::paths::dossier_jeu),
     };
 
     let titre = match &instance {
@@ -229,6 +236,8 @@ pub(super) async fn lancer_jeu(
     if poses.client {
         passer_a(app, install::ETAPE_CLIENT);
     }
+    // les téléchargements de cette étape (Mistly Client, pack, Java) s'annulent aussi
+    let an = debut_annulable(app);
     // le jar de cette version, téléchargé depuis le site la première fois
     // une nouvelle release du mod a pu sortir depuis le démarrage du launcher
     if voulu && app.bg(client::actualiser_si_ancien()).await {
@@ -237,12 +246,13 @@ pub(super) async fn lancer_jeu(
     let jar = if poses.client {
         statut(app, &loc::t("Home_TelechargementClient"));
         let v = version.to_string();
-        match app
-            .bg(async move { client::telecharger(&v).await })
+        match an
+            .tache(app, async move { client::telecharger(&v).await })
             .await
             .and_then(|chemin| Ok(std::fs::read(chemin)?))
         {
             Ok(octets) => Some(octets),
+            Err(e) if est_annule(&e) => return abandon(app),
             Err(e) => {
                 journal::info(&format!("Mistly Client non téléchargé ({e:#}) : la partie démarre sans le mettre à jour"));
                 None
@@ -274,11 +284,12 @@ pub(super) async fn lancer_jeu(
     let dependances = if connecteur {
         statut(app, &loc::t("Home_TelechargementClient"));
         let v = version.to_string();
-        match app
-            .bg(async move { connecteur::telecharger(&v).await })
+        match an
+            .tache(app, async move { connecteur::telecharger(&v).await })
             .await
         {
             Ok(jars) => Some(jars),
+            Err(e) if est_annule(&e) => return abandon(app),
             Err(e) => {
                 journal::info(&format!(
                     "Sinytra Connector non téléchargé ({e:#}) : la partie démarre sans le poser"
@@ -301,11 +312,12 @@ pub(super) async fn lancer_jeu(
     let pack = if optimise {
         statut(app, &loc::t("Home_TelechargementOptimisation"));
         let (v, m) = (version.to_string(), mode.to_string());
-        match app
-            .bg(async move { optimisation::telecharger(&v, &m).await })
+        match an
+            .tache(app, async move { optimisation::telecharger(&v, &m).await })
             .await
         {
             Ok(jars) => Some(jars),
+            Err(e) if est_annule(&e) => return abandon(app),
             Err(e) => {
                 journal::info(&format!(
                     "Pack d'optimisation non téléchargé ({e:#}) : la partie démarre sans lui"
@@ -326,8 +338,8 @@ pub(super) async fn lancer_jeu(
     // le mod peut demander un Java plus récent que celui de Mojang (1.16.5 : Java 17)
     if let Some(majeure) = client::java_requis(version, mode).filter(|_| voulu) {
         let progression = progression_fichiers(app);
-        let java = app
-            .bg(async move {
+        let java = an
+            .tache(app, async move {
                 java::assurer(
                     &McDirs::misty(),
                     java::composant_pour(majeure),
@@ -339,11 +351,17 @@ pub(super) async fn lancer_jeu(
             .await;
         match java {
             Ok(java) => installee.java = java,
+            Err(e) if est_annule(&e) => return abandon(app),
             Err(e) => journal::info(&format!(
                 "Java {majeure} pour Mistly Client indisponible ({e:#}) : la partie démarre avec le Java de Mojang"
             )),
         }
     }
+    // annulé entre deux téléchargements
+    if an.annulee() {
+        return abandon(app);
+    }
+    fin_annulable(app);
     client::ecrire_lien();
     h(app).set_preparing_mods(false);
     // serveurs et barres d'objets : les mêmes dans toutes les versions et tous les profils
@@ -372,6 +390,7 @@ pub(super) async fn lancer_jeu(
         serde_json::json!({ "minecraft": version, "loader": mode, "profile": instance.is_some() }),
     );
     let (v_tel, m_tel, pseudo_tel) = (version.to_string(), mode.to_string(), pseudo_joueur.clone());
+    let v_plantage = version.to_string();
     // Mistly Client était dans la partie : conseillé de l'enlever si elle plante
     let sans_misty = misty_core::systeme::diagnostic::conseiller_sans_misty(
         mode,
@@ -423,16 +442,33 @@ pub(super) async fn lancer_jeu(
             serde_json::json!({ "minecraft": v_tel, "loader": m_tel, "code": code, "seconds": etat.duree.as_secs(), "crashed": plante, "stopped": etat.arretee, "errors": etat.erreurs }),
         );
         // cause connue (mods incompatibles…) : expliquée au joueur, rien d'envoyé
+        let lignes = if plante {
+            journal::dernieres(partie, 2000)
+        } else {
+            Vec::new()
+        };
         let diagnostic = plante
-            .then(|| misty_core::systeme::diagnostic::analyser(&journal::dernieres(partie, 2000)))
+            .then(|| misty_core::systeme::diagnostic::analyser(&lignes))
             .flatten();
+        let version_proposee = misty_core::systeme::diagnostic::version_proposee(&lignes);
         if plante && diagnostic.is_none() {
             telemetry::plantage(partie, &pseudo_tel);
         }
         let _ = faible.upgrade_in_event_loop(move |_| {
             if let Some(a) = crate::APP.with(|a| a.borrow().clone()) {
                 if plante {
-                    crate::ui::console::signaler_plantage(&a, diagnostic, sans_misty, profil);
+                    crate::ui::console::signaler_plantage(
+                        &a,
+                        diagnostic,
+                        crate::ui::console::ContextePlantage {
+                            sans_misty,
+                            instance: profil,
+                            misty,
+                            version: v_plantage,
+                            pack: poses_pack > 0,
+                            version_proposee,
+                        },
+                    );
                 }
                 let reste = {
                     let mut e = a.home.borrow_mut();
@@ -451,6 +487,15 @@ pub(super) async fn lancer_jeu(
             }
         });
     });
+}
+
+/// Partie annulée pendant la préparation des mods : l'écran « Launching » se ferme.
+fn abandon(app: &App) {
+    fin_annulable(app);
+    let s = h(app);
+    s.set_preparing_mods(false);
+    s.set_progress(0.0);
+    statut(app, &loc::t("Home_Annule"));
 }
 
 // ───────────────────────── Affichage ─────────────────────────

@@ -465,6 +465,38 @@ pub async fn session_pour_jouer() -> Option<Session> {
     }
 }
 
+/// Pour le jeu (changement de compte en jeu, `lien_jeu`) : la session d'un compte Microsoft déjà
+/// ajouté, avec un jeton qui tiendra la partie, sans fenêtre de connexion. Le compte actif du
+/// launcher ne change pas. None : compte inconnu, ou jeton qui ne se renouvelle plus.
+pub async fn session_du_compte(uuid: &str) -> Option<Session> {
+    const MARGE: i64 = 12 * 3600;
+    let f = lire_fichier();
+    let actif = f.actif.clone();
+    let cache = avec_jetons(
+        f.comptes.iter().find(|c| c.uuid == uuid)?.clone(),
+        coffre::coffre(),
+    );
+    if !cache.mc_token.is_empty() && cache.mc_expire > chrono::Utc::now().timestamp() + MARGE {
+        return Some(Session {
+            pseudo: cache.pseudo,
+            uuid: cache.uuid,
+            jeton: cache.mc_token,
+            xuid: cache.xuid,
+        });
+    }
+    if cache.refresh_token.is_empty() {
+        return None;
+    }
+    let session = renouveler(&cache.refresh_token, &cache.client).await.ok()?;
+    // le renouvellement range le compte comme actif : le launcher garde le sien
+    let mut f = lire_fichier();
+    if f.actif != actif {
+        f.actif = actif;
+        ecrire_fichier(&f);
+    }
+    (session.uuid == uuid).then_some(session)
+}
+
 /// Déconnexion rapide : le compte reste en cache pour la prochaine connexion.
 pub fn deconnecter() {
     *SESSION.write().unwrap() = None;

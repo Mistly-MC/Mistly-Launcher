@@ -403,7 +403,18 @@ pub fn installer(app: &Rc<App>) {
                     .map(|l| l.to_string())
                     .collect();
                     let d = misty_core::systeme::diagnostic::analyser(&lignes);
-                    console::signaler_plantage(&a, d, true, None);
+                    console::signaler_plantage(
+                        &a,
+                        d,
+                        console::ContextePlantage {
+                            sans_misty: true,
+                            misty: true,
+                            version: "26.1".into(),
+                            pack: true,
+                            version_proposee: Some("26.1.2".into()),
+                            ..Default::default()
+                        },
+                    );
                 } else if n == 98 {
                     // le choix de version (Java)
                     let h = a.ui.global::<crate::HomeState>();

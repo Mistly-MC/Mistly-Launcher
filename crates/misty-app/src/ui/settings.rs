@@ -432,6 +432,15 @@ pub fn installer(app: &Rc<App>) {
         misty_core::systeme::journal::info(&format!("Canal des mises à jour : {canal:?}"));
         s(&a).set_update_channel(canal.index());
     });
+    let a = app.clone();
+    st.on_client_channel_changed(move |i| {
+        let canal = reglages::CanalMaj::depuis_index(i);
+        reglages::modifier(|r| r.canal_client = Some(canal.index() as u8));
+        misty_core::systeme::journal::info(&format!("Canal de Mistly Client : {canal:?}"));
+        s(&a).set_client_channel(canal.index());
+        // la release du nouveau canal, tout de suite (comme le bouton « Mettre à jour »)
+        s(&a).invoke_misty_client_update();
+    });
     st.on_telemetry_toggled(misty_core::systeme::telemetry::activer);
     st.on_open_launcher_log(|| {
         let f = misty_core::systeme::journal::dossier().join("launcher.log");
@@ -920,6 +929,7 @@ pub fn rafraichir(app: &Rc<App>) {
         st.set_misty_client_status(texte_client().into());
     }
     st.set_update_channel(reglages::lire().canal_maj().index());
+    st.set_client_channel(reglages::lire().canal_client().index());
     st.set_telemetry(misty_core::systeme::telemetry::active());
     st.set_bg_visibility(reglages::lire().fond_visible as f32);
     let taille = ((reglages::lire().taille_interface.clamp(70, 100) - 70) / 5) as f32;
@@ -1176,7 +1186,7 @@ fn stock_afficher(app: &Rc<App>) {
                 if l.reste {
                     loc::t("Stock_Reste")
                 } else {
-                    String::new()
+                    l.info.clone()
                 },
             )
         };
@@ -1261,6 +1271,7 @@ async fn stock_supprimer_selection(app: &Rc<App>) {
         })
         .await;
     app.settings.borrow_mut().stock_coches.clear();
+    profils_supprimes(app);
     if !erreurs.is_empty() {
         dialogs::erreur(
             app,
@@ -1307,6 +1318,9 @@ async fn stock_supprimer(app: &Rc<App>, cle: String) {
     s(app).set_storage_busy(true);
     let c = cle.clone();
     let resultat = app.bloquant(move || storage::supprimer(&c)).await;
+    if cle.starts_with("instances/") {
+        profils_supprimes(app);
+    }
     if let Err(e) = resultat {
         dialogs::erreur(
             app,
@@ -1316,6 +1330,13 @@ async fn stock_supprimer(app: &Rc<App>, cle: String) {
         .await;
     }
     stock_analyser(app);
+}
+
+/// Un profil a pu être supprimé depuis le stockage : la page Profils et l'accueil (son profil
+/// choisi) se relisent.
+fn profils_supprimes(app: &Rc<App>) {
+    super::profiles::rafraichir(app);
+    super::home::rafraichir(app, false);
 }
 
 async fn tout_supprimer(app: &Rc<App>) {

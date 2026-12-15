@@ -17,8 +17,23 @@
 - Minecraft 1.7.10, 1.8.9 and 1.12.2 with Mistly Client: the optimization pack now adds OptiFine (downloaded from optifine.net), plus EntityCulling, Phosphor and Ksyxis where they exist, for more FPS like Lunar
 - Fixed: the optimization pack could pair Sodium and Iris versions that refuse each other ("Incompatible mods found!" on 26.1.2 and 26.2): a mod of the pack that needs an exact version of another now gets it
 - Fixed: Mistly Client could stay on an old version with "Can't reach GitHub" when the site gave an outdated list of jars: the launcher now reads the list on GitHub instead
+- Fixed: Mistly Client 26.1 and 26.1.1 would not start with the optimization pack ("Sodium 0.9.2+mc26.1.2 requires minecraft 26.1.2"): Iris 1.11 is listed for 26.1 on Modrinth but asks for a Sodium made for 26.1.2 only. The pack now only takes a mod whose required versions are made for your version of the game (Iris 1.10.9 and Sodium 0.8.9 on 26.1), and packs already downloaded are checked again
+- Fixed: Mistly Client 1.20 and 1.20.5 would not start with the optimization pack ("Iris requires version 0.5.3 of mod Sodium"): the launcher now reads what each mod of the pack requires of the others and takes the matching version, or leaves a mod out rather than crash. Checked by starting every Mistly Client version from 1.18.2 to 26.4
+- The crash window has more ways out: "Switch to Minecraft …" when Fabric says which version a mod needs, "Disable the optimization pack" and "Disable Mistly Client" (for the profile, or for quick play)
+- Fixed: when the disk was full, the launcher stayed on the download screen and had to be restarted. It now says "Not enough disk space", removes the half-written file and goes back to Home; downloads of Mistly Client, the optimization pack and Java can also be cancelled
+- Modpacks no longer get the Mistly optimization pack (they bring their own optimizations); a profile page switch turns it on or off for each profile
+- Installing a modpack: a "Add Mistly Client" box in the summary (when the modpack's version and loader support it)
+- Mistly Client updates have their own channel, like the launcher: Release, Beta or Dev build (Settings → About)
+- Change account in game without restarting (Mistly Client, Minecraft 26.1 and later): the game asks the launcher for the Microsoft accounts you added. Only this PC can ask, with a secret given to the game the launcher started; only the Minecraft token (24 h) goes to the game, never your Microsoft sign-in
+- Storage: "Other" and "Personal data" can now be opened in Manage, with what each folder is; your profiles are listed there and can be deleted
+- The data folder is tidier: the game's own files (worlds, screenshots, options, mods and config of quick play…) move into a "game" folder at the first start, instead of sitting next to the launcher's files. The folder keeps its name "Misty" (%LOCALAPPDATA%\Misty): renaming it would break the installer and the automatic updates of every installed launcher
+- New backgrounds: Settings show a dark corridor, and the Java home a red and blue Nether scene instead of the grass strip
+- Fixed: a dark line across the moon of the Home page
+- Fixed: Play on a profile opened the Wardrobe while the top bar showed Home
 ### Mistly Client (in game)
 - Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
+- Change account without restarting (Minecraft 26.1 and later): "Change account" above your head on the Mistly menu
+- Fixed: the Mistly conversations sometimes never loaded (some modpacks, slow connection), and "No Mistly friends yet" was drawn over their title
 
 ## 0.5.3-beta.2
 ### Launcher

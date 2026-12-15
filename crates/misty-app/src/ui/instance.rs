@@ -96,6 +96,14 @@ pub fn installer(app: &Rc<App>) {
         }
     });
     let a = app.clone();
+    st.on_pack_toggled(move |on| {
+        let mut e = a.instance.borrow_mut();
+        if let Some(inst) = e.instance.as_mut() {
+            inst.pack_optimisation = Some(on);
+            let _ = instances::sauver(inst);
+        }
+    });
+    let a = app.clone();
     st.on_export(move || {
         let a = a.clone();
         lancer(async move { exporter(&a).await });
@@ -738,6 +746,8 @@ fn maj_en_tete(app: &Rc<App>) {
     st.set_is_modpack(i.est_modpack());
     st.set_misty_available(client::compatible(&i.version_mc, &i.loader));
     st.set_misty_on(client::voulu(&i));
+    st.set_pack_available(misty_core::minecraft::optimisation::existe(&i.loader));
+    st.set_pack_on(i.pack_optimisation_voulu());
 
     st.set_has_icon(false);
     let (fichier, url, id) = (i.chemin_icone(), i.icone_url.clone(), i.id.clone());

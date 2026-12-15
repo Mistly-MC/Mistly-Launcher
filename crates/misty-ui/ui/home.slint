@@ -731,7 +731,24 @@ export component HomePage inherits Rectangle {
         property <image> scene: Theme.dark ? (self.ed == 1 ? Assets.scene-java : self.ed == 2 ? Assets.scene-bedrock : self.ed == 3 ? Assets.scene-horizon : Assets.scene-mistly) : (self.ed == 1 ? Assets.scene-java-clair : self.ed == 2 ? Assets.scene-bedrock-clair : self.ed == 3 ? Assets.scene-horizon-clair : Assets.scene-mistly-clair);
         // paysage en bas, sur toute la largeur, fondu dans le fond vers le haut
         property <length> hauteur-scene: self.width * 256 / 1180;
-        Image {
+        // Java : une capture du jeu en fond de toute la page, voilée vers la gauche (le texte)
+        if self.ed == 1: Rectangle {
+            opacity: Theme.bg-visibility / 10;
+            animate opacity { duration: 200ms; }
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: Assets.fond-java;
+                image-fit: cover;
+            }
+            Rectangle {
+                background: @linear-gradient(90deg, Theme.bg.with-alpha(0.9) 0%, Theme.bg.with-alpha(0.66) 42%, Theme.bg.with-alpha(0.3) 100%);
+            }
+            Rectangle {
+                background: @linear-gradient(180deg, Theme.bg.with-alpha(0.55) 0%, Theme.bg.with-alpha(0) 30%, Theme.bg.with-alpha(0) 70%, Theme.bg.with-alpha(0.75) 100%);
+            }
+        }
+        if self.ed != 1: Image {
             x: 0;
             y: parent.height - parent.hauteur-scene;
             width: parent.width;
@@ -743,7 +760,7 @@ export component HomePage inherits Rectangle {
             opacity: Theme.bg-visibility / 10;
             animate opacity { duration: 200ms; }
         }
-        Rectangle {
+        if self.ed != 1: Rectangle {
             x: 0;
             y: parent.height - parent.hauteur-scene;
             width: parent.width;
@@ -787,7 +804,7 @@ export component HomePage inherits Rectangle {
                         height: 168px;
                         // flotte doucement
                         property <length> flotte: 4px * sin((AppState.temps / 6000ms) * 360deg);
-                        if HomeState.edition == 0 || HomeState.edition == 1: Lune {
+                        if HomeState.edition == 0: Lune {
                             y: parent.flotte;
                             pixel: 12px;
                         }

@@ -1220,11 +1220,16 @@ export component Lune inherits Rectangle {
         property <int> py: Math.floor(i / 14);
         property <float> d: Math.sqrt((self.px - 6.5) * (self.px - 6.5) + (self.py - 6.5) * (self.py - 6.5));
         property <bool> cratere: i == 60 || i == 61 || i == 74 || i == 120 || i == 121 || i == 135 || i == 50 || i == 129;
-        visible: self.d <= 6.6;
+        // demi-largeur de chaque ligne : un disque bien rond (le seuil sur la distance laissait
+        // dépasser un pixel de chaque côté au milieu)
+        property <int> demi: self.py == 0 || self.py == 13 ? 2 : self.py == 1 || self.py == 12 ? 4 : self.py == 2 || self.py == 11 ? 5 : self.py <= 4 || self.py >= 9 ? 6 : 7;
+        visible: self.px >= 7 - self.demi && self.px < 7 + self.demi;
         x: self.px * root.pixel;
         y: self.py * root.pixel;
-        width: root.pixel;
-        height: root.pixel;
+        // un demi-pixel de plus : à une taille d'interface qui n'est pas entière, les pixels
+        // voisins se recouvrent au lieu de laisser une fine ligne sombre entre deux rangées
+        width: root.pixel + (self.px < 13 ? 0.5px : 0);
+        height: root.pixel + (self.py < 13 ? 0.5px : 0);
         background: self.cratere ? #C3C8D2 : self.d > 5.4 && self.px + self.py > 14 ? #D4D8E0 : #ECEFF4;
     }
 }

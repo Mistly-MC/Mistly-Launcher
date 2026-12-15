@@ -47,9 +47,9 @@ pub fn active() -> bool {
     reglages::lire().partage
 }
 
-/// Dossier qui garde la copie de référence.
+/// Dossier qui garde la copie de référence : celui du jeu rapide.
 fn reference() -> PathBuf {
-    paths::data_dir()
+    paths::dossier_jeu()
 }
 
 /// Le .minecraft du launcher officiel (%APPDATA%\.minecraft, ~/.minecraft sous Linux).
@@ -67,6 +67,7 @@ pub fn avant_partie(dossier_jeu: &Path) {
         return;
     }
     let reference = reference();
+    let _ = fs::create_dir_all(&reference);
     let officiel = minecraft_officiel();
     if !reference.join(MARQUE).exists() {
         if let Some(officiel) = &officiel {
