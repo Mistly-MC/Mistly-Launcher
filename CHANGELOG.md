@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
+- Debug menu (Ctrl+Shift+F12) to try the Halloween and Christmas themes outside their dates (not saved)
 - Horizon: the new Nightly builds show up again (Horizon now publishes one "nightly" release replaced every night)
 - Appearance: new "Menu opacity" slider, to see the background through the menus (cards and panels of every page)
 - The Settings background and the Java Home background now cover the whole window, top bar included

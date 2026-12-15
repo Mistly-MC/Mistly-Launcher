@@ -1202,5 +1202,13 @@
   "Stock_D_reglages": "Başlatıcı ayarları ve hesaplar",
   "Param_CanalClient": "Mistly Client güncellemeleri",
   "Param_CanalClient_Texte": "Başlatıcının oyun içi modun hangi sürümlerini kuracağını seç. Bir sonraki oyununda geçerli olur.",
-  "Param_CanalClient_Dev_Texte": "Her değişiklikte oluşturulan en yeni Mistly Client sürümü. Test edenler için: kararsız olabilir."
+  "Param_CanalClient_Dev_Texte": "Her değişiklikte oluşturulan en yeni Mistly Client sürümü. Test edenler için: kararsız olabilir.",
+
+  "Debug_Titre": "Hata ayıklama menüsü",
+  "Debug_Saison_Texte": "Test etmek için bir sezon temasını zorlar. Hiçbir şey kaydedilmez: bir sonraki açılışta tema yine tarihe göre seçilir.",
+  "Debug_Saison_Auto": "Otomatik (tarih)",
+  "Debug_Saison_Aucune": "Yok",
+  "Debug_Saison_Halloween": "Cadılar Bayramı",
+  "Debug_Saison_Noel": "Noel",
+  "Debug_Saison_Date": "bugün"
 }

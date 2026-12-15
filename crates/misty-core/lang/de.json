@@ -1202,5 +1202,13 @@
   "Stock_D_reglages": "Launcher-Einstellungen und Konten",
   "Param_CanalClient": "Mistly-Client-Updates",
   "Param_CanalClient_Texte": "Wähle, welche Versionen der Mod im Spiel der Launcher installiert. Gilt ab deinem nächsten Spiel.",
-  "Param_CanalClient_Dev_Texte": "Der neueste Mistly-Client-Build, bei jeder Änderung erstellt. Für Tester: kann instabil sein."
+  "Param_CanalClient_Dev_Texte": "Der neueste Mistly-Client-Build, bei jeder Änderung erstellt. Für Tester: kann instabil sein.",
+
+  "Debug_Titre": "Debug-Menü",
+  "Debug_Saison_Texte": "Erzwingt ein saisonales Design zum Testen. Nichts wird gespeichert: Beim nächsten Start folgt das Design wieder dem Datum.",
+  "Debug_Saison_Auto": "Automatisch (Datum)",
+  "Debug_Saison_Aucune": "Keins",
+  "Debug_Saison_Halloween": "Halloween",
+  "Debug_Saison_Noel": "Weihnachten",
+  "Debug_Saison_Date": "heute"
 }

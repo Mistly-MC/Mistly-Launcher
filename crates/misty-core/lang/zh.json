@@ -1202,5 +1202,13 @@
   "Stock_D_reglages": "启动器设置和账户",
   "Param_CanalClient": "Mistly Client 更新",
   "Param_CanalClient_Texte": "选择启动器安装哪些游戏内模组版本。下次游戏时生效。",
-  "Param_CanalClient_Dev_Texte": "每次改动都会构建的最新 Mistly Client。供测试者使用：可能不稳定。"
+  "Param_CanalClient_Dev_Texte": "每次改动都会构建的最新 Mistly Client。供测试者使用：可能不稳定。",
+
+  "Debug_Titre": "调试菜单",
+  "Debug_Saison_Texte": "强制启用节日主题以便测试。不会保存：下次启动时主题将重新按日期显示。",
+  "Debug_Saison_Auto": "自动（日期）",
+  "Debug_Saison_Aucune": "无",
+  "Debug_Saison_Halloween": "万圣节",
+  "Debug_Saison_Noel": "圣诞节",
+  "Debug_Saison_Date": "今天"
 }

@@ -1202,5 +1202,13 @@
   "Stock_D_reglages": "Launcherinstellingen en accounts",
   "Param_CanalClient": "Updates van Mistly Client",
   "Param_CanalClient_Texte": "Kies welke versies van de mod in het spel de launcher installeert. Dit geldt vanaf je volgende spel.",
-  "Param_CanalClient_Dev_Texte": "De nieuwste build van Mistly Client, bij elke wijziging gemaakt. Voor testers: kan instabiel zijn."
+  "Param_CanalClient_Dev_Texte": "De nieuwste build van Mistly Client, bij elke wijziging gemaakt. Voor testers: kan instabiel zijn.",
+
+  "Debug_Titre": "Debugmenu",
+  "Debug_Saison_Texte": "Forceer een seizoensthema om het te testen. Er wordt niets opgeslagen: bij de volgende start volgt het thema weer de datum.",
+  "Debug_Saison_Auto": "Automatisch (datum)",
+  "Debug_Saison_Aucune": "Geen",
+  "Debug_Saison_Halloween": "Halloween",
+  "Debug_Saison_Noel": "Kerstmis",
+  "Debug_Saison_Date": "vandaag"
 }

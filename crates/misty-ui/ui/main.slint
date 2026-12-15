@@ -15,7 +15,7 @@
 // dialogue et les boutons de la fenêtre.
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, FriendsState, ServersState } from "state.slint";
+import { AppState, AvisState, DebugState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, FriendsState, ServersState } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, ChromeButton, MButton, SlimProgress, Spinner, OutlinedText, IconeNuit, IconeAuto } from "widgets.slint";
 import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
@@ -36,7 +36,7 @@ import { ConsoleOverlay, ConsoleState, LogLine, LogPane } from "console.slint";
 
 export { ConsoleState, LogLine, LogPane }
 export { BienvenueState, ConnexionState }
-export { Theme, Tr, Assets, Bulle, AppState, AvisState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, SkinState, FriendsState, ServersState }
+export { Theme, Tr, Assets, Bulle, AppState, AvisState, DebugState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, SkinState, FriendsState, ServersState }
 
 /// Bouton rond de la fenêtre (réduire, agrandir, fermer) : 30 px, rouge au survol pour fermer.
 component BoutonFenetre inherits Rectangle {
@@ -302,7 +302,17 @@ export component MainWindow inherits Window {
     }
 
     clavier := FocusScope {
+        // sans élément actif, les touches arrivent ici (raccourci du menu de debug)
+        init => { self.focus(); }
         key-pressed(e) => {
+            if (e.modifiers.control && e.modifiers.shift && e.text == Key.F12) {
+                DebugState.visible = !DebugState.visible;
+                return accept;
+            }
+            if (DebugState.visible && e.text == Key.Escape) {
+                DebugState.visible = false;
+                return accept;
+            }
             if (DialogState.visible && e.text == Key.Escape) {
                 DialogState.cancel();
                 return accept;
@@ -715,6 +725,86 @@ export component MainWindow inherits Window {
                             kind: DialogState.danger && DialogState.cancel-text != "" ? 2 : 1;
                             text: DialogState.ok-text;
                             clicked => { DialogState.ok(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ═══ Menu de debug (Ctrl+Shift+F12) : forcer un thème de saison ═══
+        if DebugState.visible: Rectangle {
+            background: Theme.scrim;
+            TouchArea { clicked => { DebugState.visible = false; } }
+            Rectangle {
+                width: min(420px, parent.width - 80px);
+                height: debug-contenu.preferred-height;
+                border-radius: 24px;
+                background: Theme.surface;
+                border-width: 1.5px;
+                border-color: Theme.border-strong;
+                drop-shadow-blur: 48px;
+                drop-shadow-color: #00000099;
+                TouchArea { }
+                debug-contenu := VerticalLayout {
+                    padding: 26px;
+                    spacing: 12px;
+                    Text {
+                        text: Tr.t("Debug_Titre");
+                        font-family: Theme.sans-font;
+                        font-size: 20px;
+                        font-weight: 600;
+                        color: Theme.ink-strong;
+                    }
+                    Text {
+                        text: Tr.t("Debug_Saison_Texte");
+                        font-family: Theme.sans-font;
+                        font-size: 13px;
+                        color: Theme.ink-3;
+                        wrap: word-wrap;
+                    }
+                    for choix in [
+                        { v: -1, nom: Tr.t("Debug_Saison_Auto") },
+                        { v: 0, nom: Tr.t("Debug_Saison_Aucune") },
+                        { v: 1, nom: Tr.t("Debug_Saison_Halloween") },
+                        { v: 2, nom: Tr.t("Debug_Saison_Noel") },
+                    ]: ligne := Rectangle {
+                        property <bool> actif: DebugState.saison == choix.v;
+                        height: 42px;
+                        border-radius: 12px;
+                        background: self.actif ? Theme.active : zone.has-hover ? Theme.glass-hover : Theme.control;
+                        animate background { duration: Theme.normal; }
+                        HorizontalLayout {
+                            padding-left: 16px;
+                            padding-right: 16px;
+                            Text {
+                                horizontal-stretch: 1;
+                                text: choix.nom;
+                                font-family: Theme.sans-font;
+                                font-size: 14px;
+                                font-weight: 500;
+                                color: ligne.actif ? Theme.on-active : Theme.ink;
+                                vertical-alignment: center;
+                            }
+                            // la saison que donne la date aujourd'hui
+                            if choix.v == DebugState.saison-du-jour && choix.v >= 0: Text {
+                                text: Tr.t("Debug_Saison_Date");
+                                font-family: Theme.sans-font;
+                                font-size: 12px;
+                                color: ligne.actif ? Theme.on-active : Theme.ink-3;
+                                vertical-alignment: center;
+                            }
+                        }
+                        zone := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { DebugState.choisir-saison(choix.v); }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        padding-top: 6px;
+                        MButton {
+                            text: Tr.t("Commun_Fermer");
+                            clicked => { DebugState.visible = false; }
                         }
                     }
                 }

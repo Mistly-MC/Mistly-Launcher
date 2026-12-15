@@ -1232,5 +1232,13 @@
   "Stock_D_reglages": "Настройки лаунчера и аккаунты",
   "Param_CanalClient": "Обновления Mistly Client",
   "Param_CanalClient_Texte": "Выберите, какие версии внутриигрового мода устанавливает лаунчер. Применится при следующем запуске игры.",
-  "Param_CanalClient_Dev_Texte": "Последняя сборка Mistly Client, собирается при каждом изменении. Для тестеров: может быть нестабильной."
+  "Param_CanalClient_Dev_Texte": "Последняя сборка Mistly Client, собирается при каждом изменении. Для тестеров: может быть нестабильной.",
+
+  "Debug_Titre": "Меню отладки",
+  "Debug_Saison_Texte": "Включает сезонную тему для проверки. Ничего не сохраняется: при следующем запуске тема снова зависит от даты.",
+  "Debug_Saison_Auto": "Автоматически (дата)",
+  "Debug_Saison_Aucune": "Нет",
+  "Debug_Saison_Halloween": "Хэллоуин",
+  "Debug_Saison_Noel": "Рождество",
+  "Debug_Saison_Date": "сегодня"
 }
