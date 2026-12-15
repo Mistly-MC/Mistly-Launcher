@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "デバッグ情報を書き出す",
   "Param_MiseAJour": "アップデート",
   "Param_Saison": "季節のテーマ",
-  "Param_Saison_Texte": "ハロウィン（10月28日〜11月3日）とクリスマス（12月22日〜28日）は自動でオンになります。",
-  "Param_Saison_Halloween": "ハロウィンテーマは11月3日まで有効です。",
+  "Param_Saison_Texte": "ハロウィン、クリスマス、お正月、イースターのテーマは、その日の1週間前から1週間後まで自動でオンになります。",
+  "Param_Saison_Halloween": "ハロウィンテーマは11月7日まで有効です。",
   "Param_Saison_Noel": "クリスマステーマは12月28日まで有効です。",
   "Home_News": "最新ニュース",
   "Home_LireNews": "読む",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "なし",
   "Debug_Saison_Halloween": "ハロウィン",
   "Debug_Saison_Noel": "クリスマス",
-  "Debug_Saison_Date": "今日"
+  "Debug_Saison_Date": "今日",
+  "Param_Saison_Paques": "イースターテーマはイースターの日曜日から1週間後まで有効です。",
+  "Param_Saison_NouvelAn": "お正月テーマは1月8日まで有効です。",
+  "Debug_Saison_Paques": "イースター",
+  "Debug_Saison_NouvelAn": "お正月",
+  "Param_ImagesFond": "背景画像",
+  "Param_ImagesFond_Texte": "ホームと設定の背後に表示されるゲームのスクリーンショットです。オフにすると無地の背景になります。クレジット：made by EnderMythex。"
 }

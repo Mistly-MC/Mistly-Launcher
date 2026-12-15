@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "Ekspor info debug",
   "Param_MiseAJour": "Pembaruan",
   "Param_Saison": "Tema musiman",
-  "Param_Saison_Texte": "Halloween (28 Okt – 3 Nov) dan Natal (22 – 28 Des) aktif dengan sendirinya.",
-  "Param_Saison_Halloween": "Tema Halloween aktif sampai 3 November.",
+  "Param_Saison_Texte": "Halloween, Natal, Tahun Baru, dan Paskah aktif sendiri, dari seminggu sebelum hingga seminggu setelah harinya.",
+  "Param_Saison_Halloween": "Tema Halloween aktif hingga 7 November.",
   "Param_Saison_Noel": "Tema Natal aktif sampai 28 Desember.",
   "Home_News": "BERITA TERBARU",
   "Home_LireNews": "BACA",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "Tidak ada",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Natal",
-  "Debug_Saison_Date": "hari ini"
+  "Debug_Saison_Date": "hari ini",
+  "Param_Saison_Paques": "Tema Paskah aktif hingga seminggu setelah Minggu Paskah.",
+  "Param_Saison_NouvelAn": "Tema Tahun Baru aktif hingga 8 Januari.",
+  "Debug_Saison_Paques": "Paskah",
+  "Debug_Saison_NouvelAn": "Tahun Baru",
+  "Param_ImagesFond": "Gambar latar",
+  "Param_ImagesFond_Texte": "Tangkapan layar game di belakang Beranda dan Pengaturan. Mati: latar polos. Kredit: made by EnderMythex."
 }

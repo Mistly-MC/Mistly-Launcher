@@ -169,7 +169,10 @@ pub struct Reglages {
     /// le processeur utilise environ 150 Mo de mémoire de moins, pour la même image.
     #[serde(default)]
     pub acceleration_gpu: bool,
-    /// Thèmes de saison automatiques : Halloween, Noël (saison)
+    /// Captures du jeu en fond de l'accueil et des options (désactivables : fond uni)
+    #[serde(default = "vrai")]
+    pub images_fond: bool,
+    /// Thèmes de saison automatiques : Halloween, Noël, Nouvel An, Pâques (saison)
     #[serde(default = "vrai")]
     pub saison: bool,
     /// Ancien flou du paysage en fond (fondflou) : plus utilisé, gardé pour relire les réglages
@@ -613,19 +616,49 @@ pub fn initialiser() {
     }
 }
 
-/// Fête en cours, 3 jours avant et après : 1 Halloween (31 octobre), 2 Noël (25 décembre), 0 sinon.
+/// Fête en cours, une semaine avant et après : 1 Halloween (31 octobre), 2 Noël (25 décembre),
+/// 3 Pâques, 4 Nouvel An (1er janvier), 0 sinon. Quand deux fêtes se chevauchent (Noël et le
+/// Nouvel An), la plus proche l'emporte.
 pub fn saison_du_jour() -> i32 {
-    use chrono::Datelike;
-    let jour = chrono::Local::now().date_naive();
-    saison(jour.month(), jour.day())
+    saison(chrono::Local::now().date_naive())
 }
 
-fn saison(mois: u32, jour: u32) -> i32 {
-    match (mois, jour) {
-        (10, 28..=31) | (11, 1..=3) => 1,
-        (12, 22..=28) => 2,
-        _ => 0,
-    }
+/// Nombre de jours autour d'une fête pendant lesquels son thème est actif.
+const JOURS_SAISON: i64 = 7;
+
+fn saison(jour: chrono::NaiveDate) -> i32 {
+    use chrono::Datelike;
+    let a = jour.year();
+    let date = |annee: i32, mois: u32, j: u32| chrono::NaiveDate::from_ymd_opt(annee, mois, j);
+    let fetes = [
+        (1, date(a, 10, 31)),
+        (2, date(a, 12, 25)),
+        (3, paques(a)),
+        (4, date(a, 1, 1)),
+        (4, date(a + 1, 1, 1)),
+    ];
+    fetes
+        .into_iter()
+        .filter_map(|(id, d)| Some((id, (jour - d?).num_days().abs())))
+        .filter(|(_, ecart)| *ecart <= JOURS_SAISON)
+        .min_by_key(|(_, ecart)| *ecart)
+        .map_or(0, |(id, _)| id)
+}
+
+/// Dimanche de Pâques (calendrier grégorien, algorithme de Meeus/Jones/Butcher).
+fn paques(annee: i32) -> Option<chrono::NaiveDate> {
+    let a = annee % 19;
+    let (b, c) = (annee / 100, annee % 100);
+    let (d, e) = (b / 4, b % 4);
+    let f = (b + 8) / 25;
+    let g = (b - f + 1) / 3;
+    let h = (19 * a + b - d - g + 15) % 30;
+    let (i, k) = (c / 4, c % 4);
+    let l = (32 + 2 * e + 2 * i - h - k) % 7;
+    let m = (a + 11 * h + 22 * l) / 451;
+    let mois = (h + l - 7 * m + 114) / 31;
+    let jour = (h + l - 7 * m + 114) % 31 + 1;
+    chrono::NaiveDate::from_ymd_opt(annee, mois as u32, jour as u32)
 }
 
 #[cfg(test)]
@@ -806,14 +839,26 @@ tag=arc-en-ciel\r\n";
 
     #[test]
     fn dates_des_saisons() {
-        assert_eq!(saison(10, 27), 0);
-        assert_eq!(saison(10, 28), 1);
-        assert_eq!(saison(10, 31), 1);
-        assert_eq!(saison(11, 3), 1);
-        assert_eq!(saison(11, 4), 0);
-        assert_eq!(saison(12, 21), 0);
-        assert_eq!(saison(12, 22), 2);
-        assert_eq!(saison(12, 28), 2);
-        assert_eq!(saison(12, 29), 0);
+        let j = |a, m, d| saison(chrono::NaiveDate::from_ymd_opt(a, m, d).unwrap());
+        // Halloween : du 24 octobre au 7 novembre
+        assert_eq!(j(2026, 10, 23), 0);
+        assert_eq!(j(2026, 10, 24), 1);
+        assert_eq!(j(2026, 11, 7), 1);
+        assert_eq!(j(2026, 11, 8), 0);
+        // Noël du 18 au 28 décembre, puis le Nouvel An (plus proche) jusqu'au 8 janvier
+        assert_eq!(j(2026, 12, 17), 0);
+        assert_eq!(j(2026, 12, 18), 2);
+        assert_eq!(j(2026, 12, 28), 2);
+        assert_eq!(j(2026, 12, 29), 4);
+        assert_eq!(j(2027, 1, 8), 4);
+        assert_eq!(j(2027, 1, 9), 0);
+        // Pâques : 5 avril 2026, 28 mars 2027
+        assert_eq!(paques(2026), chrono::NaiveDate::from_ymd_opt(2026, 4, 5));
+        assert_eq!(paques(2027), chrono::NaiveDate::from_ymd_opt(2027, 3, 28));
+        assert_eq!(paques(2024), chrono::NaiveDate::from_ymd_opt(2024, 3, 31));
+        assert_eq!(j(2026, 3, 29), 3);
+        assert_eq!(j(2026, 4, 12), 3);
+        assert_eq!(j(2026, 4, 13), 0);
+        assert_eq!(j(2026, 3, 28), 0);
     }
 }

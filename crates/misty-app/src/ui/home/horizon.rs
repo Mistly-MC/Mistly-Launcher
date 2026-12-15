@@ -391,9 +391,7 @@ pub(super) async fn horizon_jouer(app: &Rc<App>) {
         let ex = exigences.clone();
         let p = pseudo.clone();
         let partie = journal::nouvelle_partie(&format!("Horizon {tag} · Minecraft {}", exigences.minecraft));
-        if crate::ui::console::auto() {
-            crate::ui::console::ouvrir(app);
-        }
+        crate::ui::console::partie_lancee(app);
         telemetry::evenement("game_start", serde_json::json!({ "minecraft": exigences.minecraft, "loader": "horizon", "build": tag }));
         // une autre partie peut être lancée pendant que celle-ci tourne
         app.home.borrow_mut().installation_en_cours = false;

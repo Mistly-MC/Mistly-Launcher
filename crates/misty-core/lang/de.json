@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "Debug-Infos exportieren",
   "Param_MiseAJour": "Updates",
   "Param_Saison": "Saisonale Designs",
-  "Param_Saison_Texte": "Halloween (28. Okt. – 3. Nov.) und Weihnachten (22. – 28. Dez.) schalten sich von selbst ein.",
-  "Param_Saison_Halloween": "Das Halloween-Design ist bis zum 3. November aktiv.",
+  "Param_Saison_Texte": "Halloween, Weihnachten, Neujahr und Ostern schalten sich von selbst ein, von einer Woche vor bis eine Woche nach dem Tag.",
+  "Param_Saison_Halloween": "Das Halloween-Design ist bis zum 7. November aktiv.",
   "Param_Saison_Noel": "Das Weihnachts-Design ist bis zum 28. Dezember aktiv.",
   "Home_News": "NEUIGKEITEN",
   "Home_LireNews": "LESEN",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "Keins",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Weihnachten",
-  "Debug_Saison_Date": "heute"
+  "Debug_Saison_Date": "heute",
+  "Param_Saison_Paques": "Das Oster-Design ist bis eine Woche nach dem Ostersonntag aktiv.",
+  "Param_Saison_NouvelAn": "Das Neujahrs-Design ist bis zum 8. Januar aktiv.",
+  "Debug_Saison_Paques": "Ostern",
+  "Debug_Saison_NouvelAn": "Neujahr",
+  "Param_ImagesFond": "Hintergrundbilder",
+  "Param_ImagesFond_Texte": "Spiel-Screenshots hinter Startseite und Einstellungen. Aus: ein einfarbiger Hintergrund. Credits: made by EnderMythex."
 }

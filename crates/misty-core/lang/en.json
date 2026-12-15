@@ -431,8 +431,8 @@
   "Param_Debug_Bouton": "Export debug info",
   "Param_MiseAJour": "Updates",
   "Param_Saison": "Seasonal themes",
-  "Param_Saison_Texte": "Halloween (Oct 28 – Nov 3) and Christmas (Dec 22 – 28) switch on by themselves.",
-  "Param_Saison_Halloween": "Halloween theme is on until November 3.",
+  "Param_Saison_Texte": "Halloween, Christmas, New Year and Easter switch on by themselves, from a week before to a week after the day.",
+  "Param_Saison_Halloween": "Halloween theme is on until November 7.",
   "Param_Saison_Noel": "Christmas theme is on until December 28.",
   "Home_News": "LATEST NEWS",
   "Home_LireNews": "READ",
@@ -1240,5 +1240,11 @@
   "Debug_Saison_Aucune": "None",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Christmas",
-  "Debug_Saison_Date": "today"
+  "Debug_Saison_Date": "today",
+  "Param_Saison_Paques": "Easter theme is on until a week after Easter Sunday.",
+  "Param_Saison_NouvelAn": "New Year theme is on until January 8.",
+  "Debug_Saison_Paques": "Easter",
+  "Debug_Saison_NouvelAn": "New Year",
+  "Param_ImagesFond": "Background images",
+  "Param_ImagesFond_Texte": "Game screenshots behind Home and Settings. Off: a plain background. Credit: made by EnderMythex."
 }

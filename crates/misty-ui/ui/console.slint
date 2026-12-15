@@ -69,6 +69,8 @@ export global ConsoleState {
     callback send-report(int);
     callback kill(int);
     callback close-pane(int);
+    /// Fermer la console (les parties finies en sont retirées)
+    callback close();
 }
 
 /// Couleurs de la console : claires avec le thème clair, sombres avec le thème sombre.
@@ -525,11 +527,15 @@ component PanneauLogs inherits Rectangle {
 /// La console : une grande tuile sous la rangée du haut de la fenêtre (logo, onglets, Console,
 /// boutons de la fenêtre), qui reste visible et utilisable. main.slint la place.
 export component ConsoleOverlay inherits Rectangle {
+    /// Marge des côtés (celle de la fenêtre) : le fond couvre toute la largeur, le contenu non
+    in property <length> marge;
     // rien ne passe au launcher derrière
     TouchArea { }
     background: Theme.bg;
 
     Rectangle {
+        x: root.marge;
+        width: root.width - 2 * root.marge;
         VerticalLayout {
             padding-bottom: 40px;
             // ── en-tête (Figma) : titre, état de la partie, filtres, dossier, fermer ──
@@ -660,7 +666,7 @@ export component ConsoleOverlay inherits Rectangle {
                     icone: "fermer";
                     taille: 44px;
                     tooltip: Tr.t("Console_Fermer");
-                    clicked => { ConsoleState.open = false; }
+                    clicked => { ConsoleState.close(); }
                 }
                 if ConsoleState.panes.length == 1: VerticalLayout {
                     alignment: center;

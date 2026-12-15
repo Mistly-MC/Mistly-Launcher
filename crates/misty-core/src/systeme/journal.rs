@@ -489,6 +489,13 @@ pub fn fermer(id: u64) {
     c.parties.retain(|p| p.etat.id != id || p.etat.en_cours);
 }
 
+/// Retire de la console toutes les parties finies (leurs fichiers restent) : quand le joueur ferme
+/// la console, ou lance une partie alors qu'elle est fermée.
+pub fn fermer_finies() {
+    let mut c = CONSOLE.lock().unwrap();
+    c.parties.retain(|p| p.etat.en_cours);
+}
+
 /// Arrête une partie de force (et ses sous-processus).
 pub fn arreter(id: u64) {
     let Some(Some(pid)) = avec(id, |p| p.pid) else {

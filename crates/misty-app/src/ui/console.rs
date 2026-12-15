@@ -106,6 +106,14 @@ pub fn installer(app: &Rc<App>) {
         c(&a).set_focused(-1);
         rafraichir(&a);
     });
+    // fermer la console oublie les parties finies (leurs journaux restent dans le dossier)
+    let a = app.clone();
+    c(app).on_close(move || {
+        c(&a).set_open(false);
+        c(&a).set_focused(-1);
+        journal::fermer_finies();
+        rafraichir(&a);
+    });
     let a = app.clone();
     c(app).on_send_report(move |id| {
         let a = a.clone();
@@ -138,6 +146,17 @@ pub fn ouvrir(app: &App) {
     c(app).set_focused(-1);
     c(app).set_open(true);
     rafraichir(app); // les lignes tout de suite, sans attendre la minuterie
+}
+
+/// Une partie vient d'être lancée : si la console était fermée, les parties déjà finies n'y
+/// reviennent pas ; puis elle s'ouvre si l'option est active.
+pub fn partie_lancee(app: &App) {
+    if !c(app).get_open() {
+        journal::fermer_finies();
+    }
+    if auto() {
+        ouvrir(app);
+    }
 }
 
 /// La console s'ouvre-t-elle toute seule au lancement du jeu ?

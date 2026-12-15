@@ -411,8 +411,8 @@
   "Param_Debug_Bouton": "Eksportuj informacje debugowania",
   "Param_MiseAJour": "Aktualizacje",
   "Param_Saison": "Motywy sezonowe",
-  "Param_Saison_Texte": "Halloween (28 paź – 3 lis) i Boże Narodzenie (22 – 28 gru) włączają się same.",
-  "Param_Saison_Halloween": "Motyw Halloween jest włączony do 3 listopada.",
+  "Param_Saison_Texte": "Halloween, Boże Narodzenie, Nowy Rok i Wielkanoc włączają się same, od tygodnia przed do tygodnia po święcie.",
+  "Param_Saison_Halloween": "Motyw Halloween jest aktywny do 7 listopada.",
   "Param_Saison_Noel": "Motyw świąteczny jest włączony do 28 grudnia.",
   "Home_News": "NAJNOWSZE WIADOMOŚCI",
   "Home_LireNews": "CZYTAJ",
@@ -1210,5 +1210,11 @@
   "Debug_Saison_Aucune": "Brak",
   "Debug_Saison_Halloween": "Halloween",
   "Debug_Saison_Noel": "Boże Narodzenie",
-  "Debug_Saison_Date": "dziś"
+  "Debug_Saison_Date": "dziś",
+  "Param_Saison_Paques": "Motyw wielkanocny jest aktywny do tygodnia po Niedzieli Wielkanocnej.",
+  "Param_Saison_NouvelAn": "Motyw noworoczny jest aktywny do 8 stycznia.",
+  "Debug_Saison_Paques": "Wielkanoc",
+  "Debug_Saison_NouvelAn": "Nowy Rok",
+  "Param_ImagesFond": "Obrazy tła",
+  "Param_ImagesFond_Texte": "Zrzuty ekranu z gry za ekranem głównym i ustawieniami. Wył.: jednolite tło. Autor: made by EnderMythex."
 }

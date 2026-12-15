@@ -302,13 +302,7 @@ export component MainWindow inherits Window {
     }
 
     clavier := FocusScope {
-        // sans élément actif, les touches arrivent ici (raccourci du menu de debug)
-        init => { self.focus(); }
         key-pressed(e) => {
-            if (e.modifiers.control && e.modifiers.shift && e.text == Key.F12) {
-                DebugState.visible = !DebugState.visible;
-                return accept;
-            }
             if (DebugState.visible && e.text == Key.Escape) {
                 DebugState.visible = false;
                 return accept;
@@ -334,7 +328,7 @@ export component MainWindow inherits Window {
         // ═══ Fond des options : une capture du jeu sur toute la fenêtre (barre du haut comprise),
         // voilée pour garder les réglages lisibles ═══
         Rectangle {
-            opacity: SettingsState.open ? Theme.bg-visibility / 10 : 0;
+            opacity: SettingsState.open && !ConsoleState.open && Theme.images-fond ? Theme.bg-visibility / 10 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: 260ms; easing: ease-out; }
             Image {
@@ -352,7 +346,7 @@ export component MainWindow inherits Window {
         // (barre du haut comprise), voilée vers la gauche (le texte). Horizon garde son paysage. ═══
         Rectangle {
             property <int> ed: HomeState.edition;
-            opacity: AppState.page == 0 && SkinState.tab == 0 && self.ed != 3 && !HomeState.picker-open && !SettingsState.open ? Theme.bg-visibility / 10 : 0;
+            opacity: AppState.page == 0 && SkinState.tab == 0 && self.ed != 3 && !HomeState.picker-open && !SettingsState.open && !ConsoleState.open && Theme.images-fond ? Theme.bg-visibility / 10 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: 260ms; easing: ease-out; }
             Image {
@@ -467,12 +461,13 @@ export component MainWindow inherits Window {
         // (gardée en mémoire : elle s'ouvre et se ferme en fondu)
         Onglet {
             actif: ConsoleState.open;
-            x: root.marge;
+            // toute la largeur : son fond cache la page jusqu'aux bords (sans bandes sur les côtés)
+            x: 0;
             y: root.barre;
-            width: parent.width - 2 * root.marge;
+            width: parent.width;
             // jusqu'en bas (son fond cache la page) ; sa marge du bas est à l'intérieur
             height: parent.height - self.y;
-            ConsoleOverlay { }
+            ConsoleOverlay { marge: root.marge; }
         }
 
         // ═══ Mise à jour : avancement (bloque la fenêtre jusqu'au redémarrage) ═══
@@ -731,9 +726,10 @@ export component MainWindow inherits Window {
             }
         }
 
-        // ═══ Menu de debug (Ctrl+Shift+F12) : forcer un thème de saison ═══
+        // ═══ Menu de debug (Ctrl+Shift+F12, lu par Rust sur la fenêtre) : forcer un thème de saison ═══
         if DebugState.visible: Rectangle {
             background: Theme.scrim;
+            init => { clavier.focus(); }
             TouchArea { clicked => { DebugState.visible = false; } }
             Rectangle {
                 width: min(420px, parent.width - 80px);
@@ -767,6 +763,8 @@ export component MainWindow inherits Window {
                         { v: 0, nom: Tr.t("Debug_Saison_Aucune") },
                         { v: 1, nom: Tr.t("Debug_Saison_Halloween") },
                         { v: 2, nom: Tr.t("Debug_Saison_Noel") },
+                        { v: 4, nom: Tr.t("Debug_Saison_NouvelAn") },
+                        { v: 3, nom: Tr.t("Debug_Saison_Paques") },
                     ]: ligne := Rectangle {
                         property <bool> actif: DebugState.saison == choix.v;
                         height: 42px;
