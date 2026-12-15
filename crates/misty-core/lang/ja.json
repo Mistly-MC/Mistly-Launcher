@@ -1202,5 +1202,13 @@
   "Stock_D_reglages": "ランチャーの設定とアカウント",
   "Param_CanalClient": "Mistly Client のアップデート",
   "Param_CanalClient_Texte": "ランチャーがインストールするゲーム内 Mod のバージョンを選びます。次回のゲームから反映されます。",
-  "Param_CanalClient_Dev_Texte": "変更のたびに作られる最新の Mistly Client ビルドです。テスター向け：不安定な場合があります。"
+  "Param_CanalClient_Dev_Texte": "変更のたびに作られる最新の Mistly Client ビルドです。テスター向け：不安定な場合があります。",
+
+  "Debug_Titre": "デバッグメニュー",
+  "Debug_Saison_Texte": "季節のテーマを強制的に適用してテストします。保存はされず、次回起動時にはテーマは再び日付に従います。",
+  "Debug_Saison_Auto": "自動（日付）",
+  "Debug_Saison_Aucune": "なし",
+  "Debug_Saison_Halloween": "ハロウィン",
+  "Debug_Saison_Noel": "クリスマス",
+  "Debug_Saison_Date": "今日"
 }

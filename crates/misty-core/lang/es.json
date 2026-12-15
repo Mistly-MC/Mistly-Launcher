@@ -1232,5 +1232,13 @@
   "Stock_D_reglages": "Ajustes del launcher y cuentas",
   "Param_CanalClient": "Actualizaciones de Mistly Client",
   "Param_CanalClient_Texte": "Elige qué versiones del mod del juego instala el launcher. Se aplica en tu próxima partida.",
-  "Param_CanalClient_Dev_Texte": "La última compilación de Mistly Client, hecha con cada cambio. Para testers: puede ser inestable."
+  "Param_CanalClient_Dev_Texte": "La última compilación de Mistly Client, hecha con cada cambio. Para testers: puede ser inestable.",
+
+  "Debug_Titre": "Menú de depuración",
+  "Debug_Saison_Texte": "Fuerza un tema de temporada para probarlo. No se guarda nada: en el próximo inicio, el tema vuelve a seguir la fecha.",
+  "Debug_Saison_Auto": "Automático (fecha)",
+  "Debug_Saison_Aucune": "Ninguno",
+  "Debug_Saison_Halloween": "Halloween",
+  "Debug_Saison_Noel": "Navidad",
+  "Debug_Saison_Date": "hoy"
 }

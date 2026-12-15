@@ -305,6 +305,7 @@ pub fn installer(app: &Rc<App>) {
         .on_nav_clicked(move |i| nav_clicked(&a, i));
 
     dialogs::installer(app);
+    installer_debug(app);
     accueil::installer(app);
     home::installer(app);
     profiles::installer(app);
@@ -484,9 +485,31 @@ pub fn installer(app: &Rc<App>) {
     }
 }
 
-/// Thème de saison (Halloween, Noël) si on est à ±3 jours de la fête et que l'option est active.
-/// En développement, MISTY_EVENT=1 ou 2 force une saison pour la tester.
+thread_local! {
+    /// Saison forcée depuis le menu de debug (Ctrl+Shift+F12), jusqu'à la fermeture de Mistly.
+    static SAISON_FORCEE: std::cell::Cell<Option<i32>> = const { std::cell::Cell::new(None) };
+}
+
+/// Menu de debug : forcer une saison (0 aucune, 1 Halloween, 2 Noël) ou revenir à la date (-1).
+fn installer_debug(app: &Rc<App>) {
+    let d = app.ui.global::<crate::DebugState>();
+    d.set_saison_du_jour(reglages::saison_du_jour());
+    let a = app.clone();
+    d.on_choisir_saison(move |v| {
+        SAISON_FORCEE.with(|c| c.set((0..=2).contains(&v).then_some(v)));
+        a.ui.global::<crate::DebugState>()
+            .set_saison(if (0..=2).contains(&v) { v } else { -1 });
+        appliquer_saison(&a);
+    });
+}
+
+/// Thème de saison (Halloween, Noël) si on est à ±3 jours de la fête et que l'option est active,
+/// sauf si le menu de debug en force une. En développement, MISTY_EVENT=1 ou 2 en force une aussi.
 pub fn appliquer_saison(app: &App) {
+    if let Some(forcee) = SAISON_FORCEE.with(|c| c.get()) {
+        app.ui.global::<crate::Theme>().set_event(forcee);
+        return;
+    }
     #[cfg_attr(not(debug_assertions), allow(unused_mut))]
     let mut saison = if reglages::lire().saison {
         reglages::saison_du_jour()

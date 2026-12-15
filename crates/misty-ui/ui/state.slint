@@ -112,6 +112,17 @@ export global AvisState {
     callback never();
 }
 
+/// Menu de debug (Ctrl+Shift+F12) : forcer un thème de saison pour le tester. Rien n'est
+/// enregistré : au prochain lancement, le thème suit de nouveau la date.
+export global DebugState {
+    in-out property <bool> visible;
+    /// -1 automatique (la date et l'option) · 0 aucune · 1 Halloween · 2 Noël
+    in-out property <int> saison: -1;
+    /// La saison que donnerait la date aujourd'hui (même valeurs)
+    in property <int> saison-du-jour;
+    callback choisir-saison(int);
+}
+
 export global DialogState {
     in-out property <bool> visible;
     in property <string> title;

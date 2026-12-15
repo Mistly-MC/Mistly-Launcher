@@ -1202,5 +1202,13 @@
   "Stock_D_reglages": "Pengaturan launcher dan akun",
   "Param_CanalClient": "Pembaruan Mistly Client",
   "Param_CanalClient_Texte": "Pilih versi mod dalam game yang dipasang launcher. Berlaku di permainan berikutnya.",
-  "Param_CanalClient_Dev_Texte": "Build Mistly Client terbaru, dibuat di setiap perubahan. Untuk penguji: bisa tidak stabil."
+  "Param_CanalClient_Dev_Texte": "Build Mistly Client terbaru, dibuat di setiap perubahan. Untuk penguji: bisa tidak stabil.",
+
+  "Debug_Titre": "Menu debug",
+  "Debug_Saison_Texte": "Paksa tema musiman untuk mengujinya. Tidak ada yang disimpan: saat dibuka lagi, tema kembali mengikuti tanggal.",
+  "Debug_Saison_Auto": "Otomatis (tanggal)",
+  "Debug_Saison_Aucune": "Tidak ada",
+  "Debug_Saison_Halloween": "Halloween",
+  "Debug_Saison_Noel": "Natal",
+  "Debug_Saison_Date": "hari ini"
 }
