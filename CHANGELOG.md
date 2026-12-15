@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
+- Horizon: the new Nightly builds show up again (Horizon now publishes one "nightly" release replaced every night)
 - Appearance: new "Menu opacity" slider, to see the background through the menus (cards and panels of every page)
 - The Settings background and the Java Home background now cover the whole window, top bar included
 - Uses less memory: the wardrobe no longer keeps 36 pre-rendered views of your character (the live 3D view replaced them), and the launcher gives its unused memory back to the system after 20 seconds in the background (minimized, in the tray or behind another window)
