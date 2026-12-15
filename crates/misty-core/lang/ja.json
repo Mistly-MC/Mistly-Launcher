@@ -430,6 +430,8 @@
   "Mois_10": "10月",
   "Mois_11": "11月",
   "Mois_12": "12月",
+  "Param_OpaciteMenus": "メニューの不透明度",
+  "Param_OpaciteMenus_Texte": "メニューの不透明さ：下げると背景が透けて見えます（設定）。",
   "Param_FondVisible": "ホームの背景",
   "Param_FondVisible_Texte": "ホーム下部の風景の見え具合。",
   "Param_FondVisible_Off": "非表示",

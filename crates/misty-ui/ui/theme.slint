@@ -41,6 +41,8 @@ export global Theme {
     /// Carrés flottants animés sur le fond
     /// Visibilité du paysage en bas de l'accueil (0 = caché, 10 = entier)
     in-out property <int> bg-visibility: 10;
+    /// Opacité des menus (cartes des options…) : 10 = opaques, 2 = le fond se voit à travers
+    in-out property <int> opacite-menus: 10;
     /// Fond flouté derrière les fenêtres (options…)
     in-out property <bool> blur: true;
     /// Thème de saison, choisi par Rust selon la date : 0 aucun · 1 Halloween · 2 Noël
@@ -60,6 +62,8 @@ export global Theme {
     // Les nouveaux écrans n'utilisent que ces jetons.
     out property <color> bg: halloween ? #0C0812 : noel ? #080C12 : dark ? #07090C : #F3F6FB;
     out property <color> surface: halloween ? #150D22 : noel ? #0E1520 : dark ? #0E1014 : #FFFFFF;
+    /// Fond des menus posés sur une image (options) : `surface` avec l'opacité choisie
+    out property <color> menu: surface.with-alpha(clamp(opacite-menus, 2, 10) / 10);
     out property <color> surface-2: halloween ? #1A1029 : noel ? #111A27 : dark ? #111317 : #EAF0F8;
     out property <color> control: halloween ? #21142F : noel ? #16202E : dark ? #16181C : #E3EAF4;
     out property <color> border: halloween ? #2A1A3C : noel ? #1B2636 : dark ? #1A1C21 : #DCE4EF;

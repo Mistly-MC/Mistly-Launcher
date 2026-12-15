@@ -214,6 +214,8 @@ pub fn installer(app: &Rc<App>) {
     }
     ui.global::<crate::Theme>()
         .set_bg_visibility(reglages::lire().fond_visible as i32);
+    ui.global::<crate::Theme>()
+        .set_opacite_menus(reglages::lire().opacite_menus as i32);
 
     // Fenêtre
     let a = app.clone();

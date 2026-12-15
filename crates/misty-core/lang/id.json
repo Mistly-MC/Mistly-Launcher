@@ -430,6 +430,8 @@
   "Mois_10": "Okt",
   "Mois_11": "Nov",
   "Mois_12": "Des",
+  "Param_OpaciteMenus": "Opasitas menu",
+  "Param_OpaciteMenus_Texte": "Seberapa pekat menu: turunkan untuk melihat latar di baliknya (Pengaturan).",
   "Param_FondVisible": "Latar beranda",
   "Param_FondVisible_Texte": "Seberapa terlihat pemandangan di bagian bawah Beranda.",
   "Param_FondVisible_Off": "Tersembunyi",

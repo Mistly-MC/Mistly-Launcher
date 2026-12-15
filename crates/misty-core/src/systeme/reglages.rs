@@ -92,6 +92,9 @@ fn fond_flou_par_defaut() -> u32 {
 fn fond_visible_par_defaut() -> u32 {
     10
 }
+fn opacite_menus_par_defaut() -> u32 {
+    10
+}
 fn taille_interface_par_defaut() -> u32 {
     100
 }
@@ -175,6 +178,9 @@ pub struct Reglages {
     /// Visibilité du paysage en bas de l'accueil, de 0 (caché) à 10 (entier)
     #[serde(default = "fond_visible_par_defaut")]
     pub fond_visible: u32,
+    /// Opacité des menus (cartes des options…), de 2 (le fond se voit à travers) à 10 (opaques)
+    #[serde(default = "opacite_menus_par_defaut")]
+    pub opacite_menus: u32,
     /// Taille de l'interface en % (70 à 100, par pas de 5) : plus petite pour les petits écrans.
     /// Appliquée au démarrage (misty-app, ui/echelle.rs)
     #[serde(default = "taille_interface_par_defaut")]
@@ -392,6 +398,7 @@ impl Reglages {
         }
         self.fond_flou = self.fond_flou.min(10);
         self.fond_visible = self.fond_visible.min(10);
+        self.opacite_menus = self.opacite_menus.clamp(2, 10);
         self.taille_interface = self.taille_interface.clamp(70, 100);
         self.telechargements = self.telechargements.clamp(2, 32);
         // fenêtre du jeu : 0 (taille du jeu) ou une taille raisonnable
@@ -684,6 +691,7 @@ tag=arc-en-ciel\r\n";
             saison: false,
             fond_flou: 4,
             fond_visible: 10,
+            opacite_menus: 10,
             taille_interface: 100,
             horizon_build: "v0.9.2".into(),
             telechargements: 24,

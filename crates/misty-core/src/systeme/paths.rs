@@ -19,7 +19,7 @@ use std::path::PathBuf;
 /// automatique et le lanceur fixe : ne pas le renommer.
 pub const NOM_EXE: &str = if cfg!(windows) { "Misty.exe" } else { "Misty" };
 
-/// Dossier de données : %LOCALAPPDATA%\Misty (contient aussi le .minecraft), celui du contexte
+/// Dossier de données : %LOCALAPPDATA%\Mistly (contient aussi le .minecraft), celui du contexte
 /// (voir `systeme::contexte`, et `Contexte::dossier_par_defaut` pour MISTY_DATA_DIR).
 pub fn data_dir() -> PathBuf {
     crate::systeme::contexte::actuel().dossier.clone()

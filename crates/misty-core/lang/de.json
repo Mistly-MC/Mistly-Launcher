@@ -430,6 +430,8 @@
   "Mois_10": "Okt.",
   "Mois_11": "Nov.",
   "Mois_12": "Dez.",
+  "Param_OpaciteMenus": "Menü-Deckkraft",
+  "Param_OpaciteMenus_Texte": "Wie deckend die Menüs sind: verringern, um den Hintergrund durchscheinen zu lassen (Einstellungen).",
   "Param_FondVisible": "Startseiten-Hintergrund",
   "Param_FondVisible_Texte": "Wie sichtbar die Landschaft unten auf der Startseite ist.",
   "Param_FondVisible_Off": "Ausgeblendet",

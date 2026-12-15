@@ -137,10 +137,14 @@ async fn traiter(entete: &str, secret: &str, port: u16) -> (u16, serde_json::Val
     }
     match (methode, chemin) {
         ("GET", "/comptes") => {
-            let comptes: Vec<_> = account::comptes()
+            // les comptes Microsoft, puis les pseudos hors ligne du launcher
+            let mut comptes: Vec<_> = account::comptes()
                 .into_iter()
-                .map(|c| json!({ "uuid": c.uuid, "pseudo": c.pseudo }))
+                .map(|c| json!({ "uuid": c.uuid, "pseudo": c.pseudo, "type": "msa" }))
                 .collect();
+            comptes.extend(crate::social::pseudos::lire().into_iter().map(
+                |p| json!({ "uuid": account::uuid_hors_ligne(&p), "pseudo": p, "type": "offline" }),
+            ));
             (200, json!({ "comptes": comptes }))
         }
         ("POST", chemin) if chemin.starts_with("/compte/") => {
@@ -151,14 +155,28 @@ async fn traiter(entete: &str, secret: &str, port: u16) -> (u16, serde_json::Val
             {
                 return (400, json!({}));
             }
+            let uuid = uuid.replace('-', "").to_ascii_lowercase();
+            // un pseudo hors ligne : pas de jeton à donner (le jeu le joue hors ligne)
+            if let Some(p) = crate::social::pseudos::lire()
+                .into_iter()
+                .find(|p| account::uuid_hors_ligne(p) == uuid)
+            {
+                crate::systeme::journal::info(
+                    "Changement de compte demandé par le jeu (hors ligne)",
+                );
+                return (
+                    200,
+                    json!({ "pseudo": p, "uuid": uuid, "jeton": "0", "xuid": "", "type": "offline" }),
+                );
+            }
             if !jeton_permis() {
                 return (429, json!({}));
             }
             crate::systeme::journal::info("Changement de compte demandé par le jeu");
-            match account::session_du_compte(&uuid.replace('-', "")).await {
+            match account::session_du_compte(&uuid).await {
                 Some(s) => (
                     200,
-                    json!({ "pseudo": s.pseudo, "uuid": s.uuid, "jeton": s.jeton, "xuid": s.xuid }),
+                    json!({ "pseudo": s.pseudo, "uuid": s.uuid, "jeton": s.jeton, "xuid": s.xuid, "type": "msa" }),
                 ),
                 None => (404, json!({})),
             }

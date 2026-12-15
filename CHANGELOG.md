@@ -1,4 +1,12 @@
 # Changelog
+## 0.5.3-beta.4
+### Launcher
+- Appearance: new "Menu opacity" slider, to see the background through the menus (Settings cards)
+- The Settings background now covers the whole window, top bar included
+- Choose a version: the selected version no longer has a light square around it
+- The data folder is now `%LOCALAPPDATA%\Mistly` (`~/.local/share/Mistly` on Linux): the old `Misty` folder is renamed at startup, nothing is copied or lost, and a `Misty` link stays in its place for older versions. If a game is open, it is done at the next start
+- Change account in game (Mistly Client): the offline accounts of the launcher are offered too
+
 ## 0.5.3-beta.3
 ### Launcher
 - Mist ID: your Mistly account, with Google or Discord (Settings → Account → Mist ID, or the Friends page). Sign-in happens in your browser: the launcher never sees your Google or Discord password

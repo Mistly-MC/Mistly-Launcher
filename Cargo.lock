@@ -3207,7 +3207,7 @@ dependencies = [
 
 [[package]]
 name = "misty"
-version = "0.5.3-beta.3"
+version = "0.5.3-beta.4"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3230,7 +3230,7 @@ dependencies = [
 
 [[package]]
 name = "misty-core"
-version = "0.5.3-beta.3"
+version = "0.5.3-beta.4"
 dependencies = [
  "anyhow",
  "base64",
@@ -3269,7 +3269,7 @@ dependencies = [
 
 [[package]]
 name = "misty-ui"
-version = "0.5.3-beta.3"
+version = "0.5.3-beta.4"
 dependencies = [
  "slint",
  "slint-build",
