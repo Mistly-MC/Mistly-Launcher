@@ -332,6 +332,8 @@ async fn demarre_avec_le_pack() {
             .current_dir(cmd.get_current_dir().unwrap())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
+        // groupe de processus à part : xvfb-run, Xvfb et java s'arrêtent ensemble à la fin
+        std::os::unix::process::CommandExt::process_group(&mut xvfb, 0);
         let mut enfant = xvfb.spawn().unwrap();
         let sortie = enfant.stdout.take().unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -375,8 +377,16 @@ async fn demarre_avec_le_pack() {
                 Err(_) => break,
             }
         }
-        let _ = std::process::Command::new("pkill")
-            .args(["-f", "misty-demarrage"])
+        let groupe = format!("-{}", enfant.id());
+        let _ = std::process::Command::new("kill")
+            .args(["-TERM", "--", &groupe])
+            .status();
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(15);
+        while matches!(enfant.try_wait(), Ok(None)) && std::time::Instant::now() < fin {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+        let _ = std::process::Command::new("kill")
+            .args(["-KILL", "--", &groupe])
             .status();
         let _ = enfant.kill();
         let _ = enfant.wait();
