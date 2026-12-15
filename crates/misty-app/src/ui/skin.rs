@@ -17,7 +17,7 @@ use super::{dialogs, images, lancer, modele, App};
 use crate::{CapeItem, HomeState, SkinHistoryItem, SkinState};
 use misty_core::media::skins::{self, Profil};
 use misty_core::{auth::account, minecraft::client, systeme::loc};
-use slint::{ComponentHandle, Image, Model};
+use slint::{ComponentHandle, Image};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -145,13 +145,6 @@ pub fn installer(app: &Rc<App>) {
     st.on_elytra_toggled(move || changer_tenue(&a));
     let a = app.clone();
     st.on_look_changed(move || changer_tenue(&a));
-
-    let a = app.clone();
-    st.on_walk_toggled(move || {
-        if s(&a).get_walk() && s(&a).get_walk_frames().row_count() == 0 {
-            rendre_marche(&a);
-        }
-    });
 
     let a = app.clone();
     st.on_apply(move || {
@@ -459,14 +452,16 @@ fn afficher_steve(app: &Rc<App>, force: bool) {
     };
     let a = app.clone();
     lancer(async move {
-        let vues = a.bloquant(|| skins::steve_tour().cloned()).await;
+        let face = a
+            .bloquant(|| skins::rendre_vues(skins::STEVE_PNG, false, None, &[0]))
+            .await;
         if a.skin.borrow().generation != generation || (!force && account::session().is_some()) {
             return;
         }
         let st = s(&a);
-        st.set_has_figure(vues.is_some());
-        let images: Vec<Image> = vues
-            .unwrap_or_default()
+        let face = face.and_then(|mut v| v.pop());
+        st.set_has_figure(face.is_some());
+        let images: Vec<Image> = face
             .iter()
             .map(|v| Image::from_rgba8(images::tampon(v)))
             .collect();
@@ -705,38 +700,7 @@ fn charger(app: &Rc<App>) {
     });
 }
 /// Preview in 3D: the chosen skin if any, otherwise the current skin, with the equipped cape.
-/// Calcule les images de la marche (en arrière-plan) pour le skin et la cape affichés.
-fn rendre_marche(app: &Rc<App>) {
-    let fin = s(app).get_slim();
-    let (cape, elytres) = tenue(app);
-    let (png, generation) = {
-        let e = app.skin.borrow();
-        let mut png = e.fichier.clone().unwrap_or_else(|| e.skin_actuel.clone());
-        if png.is_empty() {
-            png = misty_core::media::skins::STEVE_PNG.to_vec();
-        }
-        (png, e.generation)
-    };
-    let a = app.clone();
-    lancer(async move {
-        let vues = a
-            .bloquant(move || skins::rendre_marche(&png, fin, cape.as_deref(), elytres))
-            .await;
-        if a.skin.borrow().generation != generation {
-            return;
-        }
-        if let Some(vues) = vues {
-            let images: Vec<Image> = vues
-                .iter()
-                .map(|v| Image::from_rgba8(images::tampon(v)))
-                .collect();
-            s(&a).set_walk_frames(modele(images));
-        }
-    });
-}
-
 fn afficher_personnage(app: &Rc<App>) {
-    s(app).set_walk_frames(modele(Vec::new()));
     let fin = s(app).get_slim();
     let (cape, elytres) = tenue(app);
     let (png, generation) = {
@@ -753,45 +717,21 @@ fn afficher_personnage(app: &Rc<App>) {
     super::studio::definir(&png, fin, cape.as_deref(), elytres);
     let a = app.clone();
     lancer(async move {
-        // 1. La face seule, affichée tout de suite (le personnage ne tourne pas encore)
+        // La face seule, en attendant la première image du studio en direct (qui fait tourner et
+        // marcher le personnage) : plus de tour précalculé de 36 images, ~10 Mo gardés pour rien
         let st = s(&a);
-        // Déjà un personnage affiché (changement de cape...) : on le garde jusqu'à la fin du calcul
-        if !st.get_has_figure() {
-            let (png2, cape2) = (png.clone(), cape.clone());
-            let face = a
-                .bloquant(move || skins::rendre_vues(&png2, fin, cape2.as_deref(), &[0]))
-                .await;
-            if a.skin.borrow().generation != generation {
-                return; // a newer preview was requested meanwhile
-            }
-            match face.and_then(|mut v| v.pop()) {
-                Some(v) => {
-                    let image = Image::from_rgba8(images::tampon(&v));
-                    st.set_has_figure(true);
-                    st.set_frames(modele(vec![image; skins::IMAGES_TOUR]));
-                }
-                None => {
-                    st.set_has_figure(false);
-                    return;
-                }
-            }
-        }
-        // 2. Le tour complet (calculé sur tous les cœurs)
-        let vues = a
-            .bloquant(move || skins::rendre_tour_elytres(&png, fin, cape.as_deref(), elytres))
+        let face = a
+            .bloquant(move || skins::rendre_vues(&png, fin, cape.as_deref(), &[0]))
             .await;
         if a.skin.borrow().generation != generation {
-            return;
+            return; // a newer preview was requested meanwhile
         }
-        if let Some(vues) = vues {
-            let images: Vec<Image> = vues
-                .iter()
-                .map(|v| Image::from_rgba8(images::tampon(v)))
-                .collect();
-            st.set_frames(modele(images));
-            if st.get_walk() {
-                rendre_marche(&a);
+        match face.and_then(|mut v| v.pop()) {
+            Some(v) => {
+                st.set_has_figure(true);
+                st.set_frames(modele(vec![Image::from_rgba8(images::tampon(&v))]));
             }
+            None => st.set_has_figure(false),
         }
     });
 }
