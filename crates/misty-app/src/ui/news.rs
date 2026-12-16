@@ -128,7 +128,13 @@ async fn depuis_github() -> anyhow::Result<Vec<News>> {
     ))
     .await?;
     // l'API ne les renvoie pas toujours dans l'ordre de publication (préversions) : la plus récente d'abord
-    let mut releases: Vec<&serde_json::Value> = docs.iter().collect();
+    // le build de développement (remplacé à chaque commit) n'est une news que pour le canal Dev
+    let dev = misty_core::systeme::reglages::lire().canal_maj()
+        == misty_core::systeme::reglages::CanalMaj::Dev;
+    let mut releases: Vec<&serde_json::Value> = docs
+        .iter()
+        .filter(|r| dev || r["tag_name"].as_str() != Some(misty_core::systeme::update::TAG_DEV))
+        .collect();
     releases.sort_by(|a, b| {
         b["published_at"]
             .as_str()

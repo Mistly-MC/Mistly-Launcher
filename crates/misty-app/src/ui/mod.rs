@@ -505,6 +505,8 @@ fn installer_debug(app: &Rc<App>) {
             .set_saison(if (0..=4).contains(&v) { v } else { -1 });
         appliquer_saison(&a);
     });
+    let a = app.clone();
+    d.on_rejouer_intro(move || accueil::rejouer(&a));
     // Ctrl+Shift+F12, lu sur la fenêtre : marche quel que soit l'élément qui a le focus.
     // Seulement dans un build de développement : les joueurs des releases ne l'ont pas.
     if !misty_core::systeme::app_info::build_de_dev() {

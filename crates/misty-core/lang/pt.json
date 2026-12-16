@@ -1249,8 +1249,10 @@
   "Param_ImagesFond_Texte": "Capturas do jogo atrás do início e das configurações. Desativado: um fundo liso. Crédito: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Sincronizar com o sistema",
-  "Debug_Intro": "Rever a intro",
+  "Debug_Intro": "Repetir o primeiro início",
   "Profil_Vue_Grille": "Vista em grelha",
   "Profil_Vue_Liste": "Vista em lista",
-  "Amis_SansCompte": "{0} ainda não ligou uma conta Minecraft ao seu Mist ID."
+  "Amis_SansCompte": "{0} ainda não ligou uma conta Minecraft ao seu Mist ID.",
+
+  "Debug_IntroFermer": "Fechar o primeiro início"
 }

@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "Знімки гри за головною сторінкою та налаштуваннями. Вимк.: однотонний фон. Автор: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Як у системі",
-  "Debug_Intro": "Показати інтро знову",
+  "Debug_Intro": "Повторити перший запуск",
   "Profil_Vue_Grille": "Сітка",
   "Profil_Vue_Liste": "Список",
-  "Amis_SansCompte": "{0} ще не прив'язав акаунт Minecraft до свого Mist ID."
+  "Amis_SansCompte": "{0} ще не прив'язав акаунт Minecraft до свого Mist ID.",
+
+  "Debug_IntroFermer": "Закрити перший запуск"
 }

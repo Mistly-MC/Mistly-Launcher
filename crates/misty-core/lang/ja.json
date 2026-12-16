@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "ホームと設定の背後に表示されるゲームのスクリーンショットです。オフにすると無地の背景になります。クレジット：made by EnderMythex。",
 
   "Param_Theme_Systeme_Linux": "システムに合わせる",
-  "Debug_Intro": "イントロを再生",
+  "Debug_Intro": "初回起動をもう一度",
   "Profil_Vue_Grille": "グリッド表示",
   "Profil_Vue_Liste": "リスト表示",
-  "Amis_SansCompte": "{0} はまだ Mist ID に Minecraft アカウントを連携していません。"
+  "Amis_SansCompte": "{0} はまだ Mist ID に Minecraft アカウントを連携していません。",
+
+  "Debug_IntroFermer": "初回起動を閉じる"
 }

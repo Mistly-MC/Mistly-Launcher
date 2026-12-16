@@ -1249,8 +1249,10 @@
   "Param_ImagesFond_Texte": "Screenshot del gioco dietro la home e le impostazioni. Disattivato: uno sfondo uniforme. Crediti: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Come il sistema",
-  "Debug_Intro": "Rivedi l'intro",
+  "Debug_Intro": "Rivedi il primo avvio",
   "Profil_Vue_Grille": "Vista a griglia",
   "Profil_Vue_Liste": "Vista a elenco",
-  "Amis_SansCompte": "{0} non ha ancora collegato un account Minecraft al suo Mist ID."
+  "Amis_SansCompte": "{0} non ha ancora collegato un account Minecraft al suo Mist ID.",
+
+  "Debug_IntroFermer": "Chiudi il primo avvio"
 }

@@ -289,8 +289,13 @@ pub fn extraire_natives(libs: &[FichierLib], dossier: &Path) -> anyhow::Result<(
         };
         for i in 0..zip.len() {
             let mut entree = zip.by_index(i)?;
-            let nom = entree.name()?.to_string();
-            if nom.ends_with('/')
+            // chemin nettoyé par zip (pas de "..", ni de chemin absolu, ni de "\\" sous Windows) :
+            // un jar ne peut rien écrire hors du dossier des natives
+            let Some(relatif) = entree.enclosed_name() else {
+                continue;
+            };
+            let nom = relatif.to_string_lossy().replace('\\', "/");
+            if entree.is_dir()
                 || nom.starts_with("META-INF")
                 || lib.exclure.iter().any(|e| nom.starts_with(e.as_str()))
             {
@@ -298,7 +303,7 @@ pub fn extraire_natives(libs: &[FichierLib], dossier: &Path) -> anyhow::Result<(
             }
             let destination = if lib.natif_seul {
                 // Ancien format : les fichiers sont à la racine du jar
-                dossier.join(&nom)
+                dossier.join(&relatif)
             } else {
                 // Nouveau format : seulement les natives (DLL, .so), rangées par architecture ("windows/x64/...") → on aplatit
                 let n = nom.to_lowercase();
@@ -307,7 +312,10 @@ pub fn extraire_natives(libs: &[FichierLib], dossier: &Path) -> anyhow::Result<(
                 if !n.ends_with(super::EXTENSION_NATIVE) || autre_arch {
                     continue;
                 }
-                dossier.join(nom.rsplit('/').next().unwrap_or(&nom))
+                let Some(fichier) = relatif.file_name() else {
+                    continue;
+                };
+                dossier.join(fichier)
             };
             if let Some(parent) = destination.parent() {
                 std::fs::create_dir_all(parent)?;

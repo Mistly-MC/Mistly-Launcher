@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "Spiel-Screenshots hinter Startseite und Einstellungen. Aus: ein einfarbiger Hintergrund. Credits: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Wie das System",
-  "Debug_Intro": "Intro erneut abspielen",
+  "Debug_Intro": "Ersten Start wiederholen",
   "Profil_Vue_Grille": "Rasteransicht",
   "Profil_Vue_Liste": "Listenansicht",
-  "Amis_SansCompte": "{0} hat noch kein Minecraft-Konto mit seiner Mist ID verknüpft."
+  "Amis_SansCompte": "{0} hat noch kein Minecraft-Konto mit seiner Mist ID verknüpft.",
+
+  "Debug_IntroFermer": "Ersten Start schließen"
 }

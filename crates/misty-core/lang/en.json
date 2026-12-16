@@ -1249,8 +1249,10 @@
   "Param_ImagesFond_Texte": "Game screenshots behind Home and Settings. Off: a plain background. Credit: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Sync with system",
-  "Debug_Intro": "Replay the intro",
+  "Debug_Intro": "Replay the first launch",
   "Profil_Vue_Grille": "Grid view",
   "Profil_Vue_Liste": "List view",
-  "Amis_SansCompte": "{0} hasn't linked a Minecraft account to their Mist ID yet."
+  "Amis_SansCompte": "{0} hasn't linked a Minecraft account to their Mist ID yet.",
+
+  "Debug_IntroFermer": "Close the first launch"
 }

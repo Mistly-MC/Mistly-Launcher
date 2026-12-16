@@ -1,7 +1,7 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
-- Debug menu (Ctrl+Shift+F12, dev builds only) to try the seasonal themes outside their dates (not saved) and replay the launcher intro
+- Debug menu (Ctrl+Shift+F12, dev builds only) to try the seasonal themes outside their dates (not saved) and replay the first-launch steps (language, terms, statistics, then the account choice)
 - New seasonal themes: New Year and Easter. Every seasonal theme now lasts from 3 days before to 3 days after the day
 - Christmas: snow falls on Home. Halloween: bats fly across the sky. New Year: fireworks rise with a trail and burst. The seasonal decoration also sits on the version selector next to Play
 - Friends: add a friend with their Mist ID username (@name); a Minecraft username still works
@@ -25,6 +25,9 @@
 - New Home backgrounds: a cherry tree for Java in light mode, a cave for Bedrock and a flower on the sea for Mistly Client (light and dark)
 - Profiles: the "Mistly Client" and "Optimized" checkboxes moved next to "Select all", so they no longer overflow the tabs
 - Fixed: the `Misty` → `Mistly` folder move could be skipped after an update (the old launcher still had files open): it now waits for the old launcher to close, retries, and merges a `Mistly` folder left over from an earlier try. The launcher log says what it did
+- Fixed: the automatic development build (replaced at every change) showed up as the latest news on Home for every player; it now only shows on the Dev build channel
+- Less network use during a game: new messages are checked once a minute instead of every 20 seconds (Mistly Client already shows them in game)
+- Safer install: the native libraries of a game version can no longer write outside their folder, even from a damaged or tampered archive
 - Fixed: switching back to a Microsoft account in game after playing offline could fail with "sign in to it again in the launcher" when its session needed renewing: the launcher now keeps using the session while it is still valid, and the game tells which problem happened
 
 ## 0.5.3-beta.3

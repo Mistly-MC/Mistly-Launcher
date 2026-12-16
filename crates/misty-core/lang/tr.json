@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "Ana sayfa ve ayarların arkasındaki oyun ekran görüntüleri. Kapalı: düz bir arka plan. Emeği geçen: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Sistem ile aynı",
-  "Debug_Intro": "Girişi yeniden oynat",
+  "Debug_Intro": "İlk açılışı yeniden oynat",
   "Profil_Vue_Grille": "Izgara görünümü",
   "Profil_Vue_Liste": "Liste görünümü",
-  "Amis_SansCompte": "{0} henüz Mist ID'sine bir Minecraft hesabı bağlamadı."
+  "Amis_SansCompte": "{0} henüz Mist ID'sine bir Minecraft hesabı bağlamadı.",
+
+  "Debug_IntroFermer": "İlk açılışı kapat"
 }
