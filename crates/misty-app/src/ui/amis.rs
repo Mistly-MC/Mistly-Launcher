@@ -39,6 +39,10 @@ const GROUPE: u64 = 5 * 60;
 /// Nouveaux messages (notification), demandés toutes les 20 secondes sur les autres pages et
 /// fenêtre cachée.
 const RAFRAICHIR_NOTIF: Duration = Duration::from_secs(20);
+thread_local! {
+    /// Tours de la minuterie des notifications (une partie en cours n'en garde qu'un sur trois)
+    static TOUR_NOTIF: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
 /// Longueur du texte d'un message dans sa notification.
 const APERCU: usize = 200;
 /// Messages gardés à l'écran pour la conversation ouverte (le site en garde 200).
@@ -185,6 +189,15 @@ pub fn installer(app: &Rc<App>) {
         // (`notifier` ne montre rien si les notifications sont coupées)
         // la page Amis ouverte et visible demande déjà la liste chaque minute
         if a.ui.global::<AppState>().get_page() == page::AMIS && fenetre_visible(&a) {
+            return;
+        }
+        // une partie tourne (Mistly Client montre déjà les messages en jeu) : une fois par minute
+        // au lieu de toutes les 20 secondes, comme le « mode jeu » de Discord
+        let tour = TOUR_NOTIF.with(|t| {
+            t.set(t.get().wrapping_add(1));
+            t.get()
+        });
+        if misty_core::systeme::journal::partie_en_cours() && !tour.is_multiple_of(3) {
             return;
         }
         lancer(async move {

@@ -538,7 +538,7 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         });
         for (page, nom) in [
             (1, "1-profils"),
-            (3, "3-notes"),
+            (3, "3-galerie"),
             (8, "7-amis"),
             (10, "7b-serveurs"),
         ] {
@@ -547,6 +547,9 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             }
             if page == 10 {
                 ui::serveurs::ouvrir(&app);
+            }
+            if page == 3 {
+                ui::galerie::ouvrir(&app);
             }
             etat.set_nav(page);
             etat.set_page(page);

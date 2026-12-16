@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "主页和设置后方的游戏截图。关闭后为纯色背景。作者：made by EnderMythex。",
 
   "Param_Theme_Systeme_Linux": "跟随系统",
-  "Debug_Intro": "重新播放开场动画",
+  "Debug_Intro": "重播首次启动",
   "Profil_Vue_Grille": "网格视图",
   "Profil_Vue_Liste": "列表视图",
-  "Amis_SansCompte": "{0} 尚未将 Minecraft 账号关联到其 Mist ID。"
+  "Amis_SansCompte": "{0} 尚未将 Minecraft 账号关联到其 Mist ID。",
+
+  "Debug_IntroFermer": "关闭首次启动"
 }

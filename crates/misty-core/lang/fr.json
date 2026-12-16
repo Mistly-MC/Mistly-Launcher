@@ -1249,8 +1249,10 @@
   "Param_ImagesFond_Texte": "Captures du jeu derrière l'accueil et les options. Désactivé : un fond uni. Crédit : made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Comme le système",
-  "Debug_Intro": "Rejouer l'intro",
+  "Debug_Intro": "Rejouer le premier lancement",
   "Profil_Vue_Grille": "Vue en grille",
   "Profil_Vue_Liste": "Vue en liste",
-  "Amis_SansCompte": "{0} n'a pas encore lié de compte Minecraft à son Mist ID."
+  "Amis_SansCompte": "{0} n'a pas encore lié de compte Minecraft à son Mist ID.",
+
+  "Debug_IntroFermer": "Fermer le premier lancement"
 }

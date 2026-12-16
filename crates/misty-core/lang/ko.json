@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "홈과 설정 뒤에 표시되는 게임 스크린샷입니다. 끄면 단색 배경이 됩니다. 제작: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "시스템과 동일",
-  "Debug_Intro": "인트로 다시 보기",
+  "Debug_Intro": "첫 실행 다시 보기",
   "Profil_Vue_Grille": "격자 보기",
   "Profil_Vue_Liste": "목록 보기",
-  "Amis_SansCompte": "{0}님은 아직 Mist ID에 Minecraft 계정을 연결하지 않았습니다."
+  "Amis_SansCompte": "{0}님은 아직 Mist ID에 Minecraft 계정을 연결하지 않았습니다.",
+
+  "Debug_IntroFermer": "첫 실행 닫기"
 }

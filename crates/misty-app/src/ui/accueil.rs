@@ -107,6 +107,15 @@ pub fn installer(app: &Rc<App>) {
     });
 }
 
+/// Rejoue le parcours depuis le menu de debug (Ctrl+Shift+F12), avec la télémétrie telle que le
+/// joueur l'a laissée. L'étape 4 est la vraie : le compte choisi y est gardé.
+pub fn rejouer(app: &Rc<App>) {
+    afficher(app);
+    app.ui
+        .global::<BienvenueState>()
+        .set_telemetrie(telemetry::active());
+}
+
 /// Le parcours du premier lancement doit-il s'afficher ? Seulement à une vraie première
 /// installation : un joueur qui a déjà choisi sa façon de jouer (versions avant 0.4.1) ne le
 /// voit pas.

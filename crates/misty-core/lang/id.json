@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "Tangkapan layar game di belakang Beranda dan Pengaturan. Mati: latar polos. Kredit: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Ikuti sistem",
-  "Debug_Intro": "Putar ulang intro",
+  "Debug_Intro": "Ulangi peluncuran pertama",
   "Profil_Vue_Grille": "Tampilan kisi",
   "Profil_Vue_Liste": "Tampilan daftar",
-  "Amis_SansCompte": "{0} belum menautkan akun Minecraft ke Mist ID-nya."
+  "Amis_SansCompte": "{0} belum menautkan akun Minecraft ke Mist ID-nya.",
+
+  "Debug_IntroFermer": "Tutup peluncuran pertama"
 }

@@ -123,8 +123,9 @@ export global DebugState {
     /// La saison que donnerait la date aujourd'hui (même valeurs)
     in property <int> saison-du-jour;
     callback choisir-saison(int);
-    /// L'écran de chargement du lancement, rejoué par-dessus tout
-    in-out property <bool> intro;
+    /// Rejoue le parcours du premier lancement (langue, conditions, télémétrie, puis le choix
+    /// Premium ou Hors ligne)
+    callback rejouer-intro();
 }
 
 export global DialogState {

@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "Screenshots van het spel achter Home en Instellingen. Uit: een effen achtergrond. Credits: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Zoals het systeem",
-  "Debug_Intro": "Intro opnieuw afspelen",
+  "Debug_Intro": "Eerste start opnieuw",
   "Profil_Vue_Grille": "Rasterweergave",
   "Profil_Vue_Liste": "Lijstweergave",
-  "Amis_SansCompte": "{0} heeft nog geen Minecraft-account aan zijn Mist ID gekoppeld."
+  "Amis_SansCompte": "{0} heeft nog geen Minecraft-account aan zijn Mist ID gekoppeld.",
+
+  "Debug_IntroFermer": "Eerste start sluiten"
 }

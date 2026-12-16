@@ -1219,8 +1219,10 @@
   "Param_ImagesFond_Texte": "Zrzuty ekranu z gry za ekranem głównym i ustawieniami. Wył.: jednolite tło. Autor: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Jak w systemie",
-  "Debug_Intro": "Odtwórz intro ponownie",
+  "Debug_Intro": "Powtórz pierwsze uruchomienie",
   "Profil_Vue_Grille": "Widok siatki",
   "Profil_Vue_Liste": "Widok listy",
-  "Amis_SansCompte": "{0} nie połączył jeszcze konta Minecraft ze swoim Mist ID."
+  "Amis_SansCompte": "{0} nie połączył jeszcze konta Minecraft ze swoim Mist ID.",
+
+  "Debug_IntroFermer": "Zamknij pierwsze uruchomienie"
 }

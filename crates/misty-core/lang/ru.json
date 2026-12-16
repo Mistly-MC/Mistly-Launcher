@@ -1249,8 +1249,10 @@
   "Param_ImagesFond_Texte": "Скриншоты игры за главной страницей и настройками. Выкл.: однотонный фон. Автор: made by EnderMythex.",
 
   "Param_Theme_Systeme_Linux": "Как в системе",
-  "Debug_Intro": "Показать интро снова",
+  "Debug_Intro": "Повторить первый запуск",
   "Profil_Vue_Grille": "Сетка",
   "Profil_Vue_Liste": "Список",
-  "Amis_SansCompte": "{0} ещё не привязал аккаунт Minecraft к своему Mist ID."
+  "Amis_SansCompte": "{0} ещё не привязал аккаунт Minecraft к своему Mist ID.",
+
+  "Debug_IntroFermer": "Закрыть первый запуск"
 }
