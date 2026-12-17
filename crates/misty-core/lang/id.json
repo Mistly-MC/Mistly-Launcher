@@ -757,6 +757,8 @@
   "Amis_PersonneEnLigne": "Tidak ada yang online",
   "Amis_PersonneEnLigne_Texte": "Tidak ada teman yang sedang bermain dengan Mistly Client.",
   "Amis_Retirer": "Hapus dari teman",
+  "Amis_Commun_Un": "1 teman bersama",
+  "Amis_Commun": "{0} teman bersama",
   "Amis_Actualiser": "Segarkan",
   "Amis_Vide_Texte": "Tambahkan teman dengan nama pengguna Minecraft mereka untuk melihat kapan mereka bermain dengan Mistly Client.",
   "Console_CopierSelection": "Salin pilihan",
