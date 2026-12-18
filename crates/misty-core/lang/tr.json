@@ -757,6 +757,8 @@
   "Amis_PersonneEnLigne": "Kimse çevrimiçi değil",
   "Amis_PersonneEnLigne_Texte": "Arkadaşlarından hiçbiri şu anda Mistly Client ile oynamıyor.",
   "Amis_Retirer": "Arkadaşlardan çıkar",
+  "Amis_Commun_Un": "1 ortak arkadaş",
+  "Amis_Commun": "{0} ortak arkadaş",
   "Amis_Actualiser": "Yenile",
   "Amis_Vide_Texte": "Mistly Client ile ne zaman oynadıklarını görmek için arkadaşlarını Minecraft kullanıcı adlarıyla ekle.",
   "Console_CopierSelection": "Seçimi kopyala",

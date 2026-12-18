@@ -757,6 +757,8 @@
   "Amis_PersonneEnLigne": "没有人在线",
   "Amis_PersonneEnLigne_Texte": "目前没有好友在使用 Mistly Client 游戏。",
   "Amis_Retirer": "删除好友",
+  "Amis_Commun_Un": "1 位共同好友",
+  "Amis_Commun": "{0} 位共同好友",
   "Amis_Actualiser": "刷新",
   "Amis_Vide_Texte": "通过 Minecraft 用户名添加好友，就能看到他们何时在用 Mistly Client 游戏。",
   "Console_CopierSelection": "复制所选内容",

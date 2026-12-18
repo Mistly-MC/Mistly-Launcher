@@ -757,6 +757,8 @@
   "Amis_PersonneEnLigne": "Niemand online",
   "Amis_PersonneEnLigne_Texte": "Keiner deiner Freunde spielt gerade mit Mistly Client.",
   "Amis_Retirer": "Aus Freunden entfernen",
+  "Amis_Commun_Un": "1 gemeinsamer Freund",
+  "Amis_Commun": "{0} gemeinsame Freunde",
   "Amis_Actualiser": "Aktualisieren",
   "Amis_Vide_Texte": "Füge deine Freunde über ihren Minecraft-Benutzernamen hinzu, um zu sehen, wann sie mit Mistly Client spielen.",
   "Console_CopierSelection": "Auswahl kopieren",

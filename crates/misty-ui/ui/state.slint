@@ -943,6 +943,12 @@ export struct FriendCard {
     unread: int,
     /// équipe Mistly (coche bleue, donnée depuis le tableau de bord du site)
     staff: bool,
+    /// amis que vous avez en commun : combien (et « 2 amis en commun »), leurs noms
+    /// (« Alex, Steve +2 ») et leurs têtes (3 au plus)
+    mutual-count: int,
+    mutual-label: string,
+    mutual-names: string,
+    mutual-heads: [image],
 }
 
 /// Un message de la conversation avec un ami.

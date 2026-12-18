@@ -351,6 +351,7 @@ fn afficher(app: &Rc<App>) {
                     .into(),
                 unread: non_lus(&etat, &a.uuid) as i32,
                 staff: etat.demandes.staff.contains(&a.uuid),
+                ..communs(&etat, &a.uuid)
             }
         })
         .collect();
@@ -421,6 +422,44 @@ fn afficher(app: &Rc<App>) {
     if !a_charger.is_empty() {
         charger_tetes(app, a_charger);
     }
+}
+
+/// Les amis en commun avec cet ami (ceux que la liste connaît encore), pour son en-tête.
+fn communs(etat: &Etat, uuid: &str) -> FriendCard {
+    let amis: Vec<&Ami> = etat
+        .demandes
+        .communs
+        .get(uuid)
+        .into_iter()
+        .flatten()
+        .filter_map(|c| etat.amis.iter().find(|a| &a.uuid == c))
+        .collect();
+    FriendCard {
+        mutual_count: amis.len() as i32,
+        mutual_label: if amis.len() == 1 {
+            loc::t("Amis_Commun_Un")
+        } else {
+            loc::t("Amis_Commun").replace("{0}", &amis.len().to_string())
+        }
+        .into(),
+        mutual_names: noms_communs(&amis.iter().map(|a| a.nom.as_str()).collect::<Vec<_>>()).into(),
+        mutual_heads: modele(
+            amis.iter()
+                .filter_map(|a| etat.tetes.get(&a.uuid).cloned())
+                .take(3)
+                .collect(),
+        ),
+        ..Default::default()
+    }
+}
+
+/// « Alex », « Alex, Steve », « Alex, Steve +2 » (les deux premiers noms, puis combien d'autres).
+fn noms_communs(noms: &[&str]) -> String {
+    let mut texte = noms.iter().take(2).copied().collect::<Vec<_>>().join(", ");
+    if noms.len() > 2 {
+        texte.push_str(&format!(" +{}", noms.len() - 2));
+    }
+    texte
 }
 
 /// « Joue avec Mistly Client », ou « Dans le launcher · Serveurs ».
@@ -1041,6 +1080,16 @@ async fn envoyer_message(app: &Rc<App>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn noms_des_amis_en_commun() {
+        assert_eq!(noms_communs(&["Alex"]), "Alex");
+        assert_eq!(noms_communs(&["Alex", "Steve"]), "Alex, Steve");
+        assert_eq!(
+            noms_communs(&["Alex", "Steve", "Notch", "Jeb"]),
+            "Alex, Steve +2"
+        );
+    }
 
     #[test]
     fn texte_affichable() {

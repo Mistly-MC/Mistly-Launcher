@@ -757,6 +757,8 @@
   "Amis_PersonneEnLigne": "온라인인 사람 없음",
   "Amis_PersonneEnLigne_Texte": "지금 Mistly Client로 플레이 중인 친구가 없습니다.",
   "Amis_Retirer": "친구에서 삭제",
+  "Amis_Commun_Un": "함께 아는 친구 1명",
+  "Amis_Commun": "함께 아는 친구 {0}명",
   "Amis_Actualiser": "새로고침",
   "Amis_Vide_Texte": "Minecraft 사용자 이름으로 친구를 추가하면 Mistly Client로 언제 플레이하는지 볼 수 있습니다.",
   "Console_CopierSelection": "선택 영역 복사",

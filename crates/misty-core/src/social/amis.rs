@@ -307,6 +307,8 @@ pub struct Demandes {
     pub derniers: HashMap<String, (u64, String)>,
     /// joueurs de l'équipe Mistly (coche bleue), parmi ceux de la liste et des demandes
     pub staff: HashSet<String>,
+    /// amis en commun avec chaque ami (UUID avec tirets), seulement parmi les amis du compte
+    pub communs: HashMap<String, Vec<String>>,
 }
 
 /// Les joueurs marqués `"staff": true` par le site.
@@ -318,6 +320,25 @@ fn staff_du_json(listes: &[&serde_json::Value]) -> HashSet<String> {
         .filter(|a| a.get("staff").and_then(|s| s.as_bool()) == Some(true))
         .filter_map(|a| tirets(a.get("uuid")?.as_str()?))
         .collect()
+}
+
+/// `"mutual": { uuid: [uuid, …] }` : les amis en commun avec chacun (vide sur un ancien site).
+fn communs_du_json(v: &serde_json::Value) -> HashMap<String, Vec<String>> {
+    v.as_object()
+        .map(|o| {
+            o.iter()
+                .filter_map(|(u, l)| {
+                    let communs: Vec<String> = l
+                        .as_array()?
+                        .iter()
+                        .filter_map(|c| tirets(c.as_str()?))
+                        .collect();
+                    Some((tirets(u)?, communs))
+                })
+                .filter(|(_, l)| !l.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 fn amis_du_json(v: &serde_json::Value) -> Vec<Ami> {
@@ -377,6 +398,7 @@ pub async fn demandes() -> anyhow::Result<Option<Demandes>> {
             })
             .unwrap_or_default(),
         staff: staff_du_json(&[&v["incoming"], &v["outgoing"], &v["friends"]]),
+        communs: communs_du_json(&v["mutual"]),
     }))
 }
 
@@ -735,6 +757,23 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn lit_les_amis_en_commun() {
+        let v = serde_json::json!({
+            "ec561538f3fd461daff5086b22154bce": ["8667ba71-b85a-4004-af54-457a9734eed7", "pas-un-uuid"],
+            "aaaa0000000000000000000000000001": [],
+            "pas-un-uuid": ["8667ba71b85a4004af54457a9734eed7"]
+        });
+        let c = communs_du_json(&v);
+        assert_eq!(c.len(), 1);
+        assert_eq!(
+            c["ec561538-f3fd-461d-aff5-086b22154bce"],
+            vec!["8667ba71-b85a-4004-af54-457a9734eed7".to_string()]
+        );
+        // un site qui ne les donne pas encore : aucun
+        assert!(communs_du_json(&serde_json::Value::Null).is_empty());
+    }
 
     #[test]
     fn lit_qui_est_en_ligne() {
