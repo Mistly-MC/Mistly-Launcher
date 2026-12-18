@@ -76,7 +76,7 @@ windows = { version = "0.101", features = ["Media_Control", "Foundation", "Stora
 keyring = "4"
 winresource = "0.1"
 # Tests de la mise à jour vérifiée : signe des archives avec une clé jetable
-minisign = "0.10"
+minisign = "0.11"
 
 # Développement : « cargo run » reste rapide à recompiler, mais l'interface est fluide
 # (Slint, le rendu et les images sont compilés optimisés une fois pour toutes).
