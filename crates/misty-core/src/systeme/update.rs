@@ -721,7 +721,11 @@ mod tests {
     /// Une archive signée comme le fait release.yml (clé jetable) : (zip, .sha256, .minisig, clé publique).
     fn archive_signee(octets: &[u8]) -> (Vec<u8>, String, String, String) {
         use sha2::{Digest, Sha256};
-        let paire = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        // Ed25519, comme la vraie clé : minisign-verify (launcher, installateur) ne lit que lui, et
+        // minisign 0.11 prendrait sinon par défaut son nouvel algorithme post-quantique
+        let paire =
+            minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)
+                .unwrap();
         let signature = minisign::sign(Some(&paire.pk), &paire.sk, octets, None, None)
             .unwrap()
             .into_string();

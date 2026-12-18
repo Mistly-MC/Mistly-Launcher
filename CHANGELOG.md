@@ -1,6 +1,7 @@
 # Changelog
 ## 0.5.3-beta.4
 ### Launcher
+- FPS could drop in the middle of a game (for example from 140 to 40) while the launcher was in the background: the game waited for the launcher to read its logs. The launcher now empties them right away, at high priority, whatever it is doing
 - Debug menu (Ctrl+Shift+F12, dev builds only) to try the seasonal themes outside their dates (not saved) and replay the first-launch steps (language, terms, statistics, then the account choice)
 - New seasonal themes: New Year and Easter. Every seasonal theme now lasts from 3 days before to 3 days after the day
 - Christmas: snow falls on Home. Halloween: bats fly across the sky. New Year: fireworks rise with a trail and burst. The seasonal decoration also sits on the version selector next to Play

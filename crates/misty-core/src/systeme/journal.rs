@@ -22,7 +22,7 @@
 use crate::systeme::paths;
 use std::collections::VecDeque;
 use std::fs;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
@@ -338,42 +338,64 @@ pub fn suivre(
     fils
 }
 
-/// Lit un flux ligne par ligne dans la console d'une partie, sur un fil à part.
+/// Lit un flux dans la console d'une partie. Deux fils : le premier ne fait que vider le tube
+/// (gros morceaux, priorité haute, hors mode éco), le second découpe les lignes, les analyse et
+/// les écrit. Le tube de Windows ne garde que 4 Ko : si le launcher tardait à le lire (mode éco
+/// pendant la partie, console verrouillée), le jeu, qui écrit ses logs depuis son fil de rendu,
+/// attendrait et perdrait des images. Renvoie le second fil, qui finit après le premier.
 fn lire_flux(
     id: u64,
-    flux: impl Read + Send + 'static,
+    mut flux: impl Read + Send + 'static,
     erreurs: bool,
     copie: Option<Copie>,
 ) -> std::thread::JoinHandle<()> {
+    let (envoi, reception) = std::sync::mpsc::channel::<Vec<u8>>();
     std::thread::spawn(move || {
-        let mut lecteur = BufReader::new(flux);
-        let mut analyseur = Analyseur::default();
-        let mut octets = Vec::new();
+        crate::systeme::system_info::fil_prioritaire();
+        let mut tampon = vec![0u8; 64 * 1024];
         loop {
-            octets.clear();
-            match lecteur.read_until(b'\n', &mut octets) {
+            match flux.read(&mut tampon) {
                 Ok(0) | Err(_) => break,
-                Ok(_) => {
-                    let ligne = String::from_utf8_lossy(&octets);
-                    if let Some(c) = &copie {
-                        if let Ok(mut c) = c.lock() {
-                            c.push_str(&ligne);
-                            if c.len() > 64 * 1024 {
-                                let mut coupe = c.len() - 32 * 1024;
-                                while !c.is_char_boundary(coupe) {
-                                    coupe += 1;
-                                }
-                                c.drain(..coupe);
-                            }
-                        }
-                    }
-                    for (texte, niveau) in
-                        analyseur.ligne(ligne.trim_end_matches(['\r', '\n']), erreurs)
-                    {
-                        ajouter(id, &texte, niveau);
+                Ok(n) => {
+                    if envoi.send(tampon[..n].to_vec()).is_err() {
+                        break;
                     }
                 }
             }
+        }
+    });
+    std::thread::spawn(move || {
+        let mut analyseur = Analyseur::default();
+        let mut reste: Vec<u8> = Vec::new();
+        let mut traiter = |octets: &[u8]| {
+            let ligne = String::from_utf8_lossy(octets);
+            if let Some(c) = &copie {
+                if let Ok(mut c) = c.lock() {
+                    c.push_str(&ligne);
+                    if c.len() > 64 * 1024 {
+                        let mut coupe = c.len() - 32 * 1024;
+                        while !c.is_char_boundary(coupe) {
+                            coupe += 1;
+                        }
+                        c.drain(..coupe);
+                    }
+                }
+            }
+            for (texte, niveau) in analyseur.ligne(ligne.trim_end_matches(['\r', '\n']), erreurs) {
+                ajouter(id, &texte, niveau);
+            }
+        };
+        for morceau in reception {
+            reste.extend_from_slice(&morceau);
+            let mut debut = 0;
+            while let Some(i) = reste[debut..].iter().position(|&o| o == b'\n') {
+                traiter(&reste[debut..=debut + i]);
+                debut += i + 1;
+            }
+            reste.drain(..debut);
+        }
+        if !reste.is_empty() {
+            traiter(&reste);
         }
     })
 }
@@ -674,6 +696,54 @@ fn niveau_texte(ligne: &str, erreurs: bool, precedent: i32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Un lecteur qui rend ses octets par petits morceaux, comme un tube : les lignes coupées entre
+    /// deux lectures sont recollées, et la dernière (sans retour à la ligne) n'est pas perdue.
+    #[test]
+    fn lignes_coupees_entre_deux_lectures() {
+        struct ParMorceaux(Vec<u8>, usize);
+        impl Read for ParMorceaux {
+            fn read(&mut self, tampon: &mut [u8]) -> std::io::Result<usize> {
+                let n = 3.min(tampon.len()).min(self.0.len() - self.1);
+                tampon[..n].copy_from_slice(&self.0[self.1..self.1 + n]);
+                self.1 += n;
+                Ok(n)
+            }
+        }
+        let id = {
+            let mut c = CONSOLE.lock().unwrap();
+            let id = 2_000_000 + c.prochain;
+            c.parties.push(Partie {
+                etat: Etat {
+                    id,
+                    en_cours: true,
+                    ..Default::default()
+                },
+                lignes: VecDeque::new(),
+                debut: Instant::now(),
+                fichier: None,
+                vide: Instant::now(),
+                en_attente: false,
+                pid: None,
+                seconde: Instant::now(),
+                dans_la_seconde: 0,
+                sautees: 0,
+            });
+            id
+        };
+        let sortie = "[16:25:20] [Render thread/INFO]: un\r\n[16:25:21] [Render thread/INFO]: deux\n[16:25:22] [Render thread/INFO]: trois";
+        lire_flux(id, ParMorceaux(sortie.as_bytes().to_vec(), 0), false, None)
+            .join()
+            .unwrap();
+        let lignes = dernieres(id, 10);
+        assert_eq!(lignes.len(), 3, "{lignes:?}");
+        assert!(
+            lignes[0].ends_with("un")
+                && lignes[1].ends_with("deux")
+                && lignes[2].ends_with("trois")
+        );
+        fermer(id);
+    }
 
     /// Stop de la console et fermeture normale (Alt+F4, la croix) ne sont pas des plantages.
     #[test]
