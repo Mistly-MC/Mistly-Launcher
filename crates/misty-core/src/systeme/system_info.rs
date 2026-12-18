@@ -92,6 +92,36 @@ pub fn mode_eco(actif: bool) {
     }
 }
 
+/// Pour le fil qui l'appelle : priorité au-dessus de la normale, et jamais ralenti par le mode
+/// éco du launcher (Windows le laisse à pleine vitesse). Pour les fils qui vident la sortie du jeu :
+/// le jeu attendrait s'ils tardaient. Sans effet hors Windows.
+pub fn fil_prioritaire() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{
+            GetCurrentThread, SetThreadInformation, SetThreadPriority, ThreadPowerThrottling,
+            THREAD_POWER_THROTTLING_CURRENT_VERSION, THREAD_POWER_THROTTLING_EXECUTION_SPEED,
+            THREAD_POWER_THROTTLING_STATE, THREAD_PRIORITY_ABOVE_NORMAL,
+        };
+        let etat = THREAD_POWER_THROTTLING_STATE {
+            Version: THREAD_POWER_THROTTLING_CURRENT_VERSION,
+            ControlMask: THREAD_POWER_THROTTLING_EXECUTION_SPEED,
+            StateMask: 0,
+        };
+        // SAFETY : pseudo-handle du fil courant (toujours valide) et pointeur vers une structure
+        // de la taille annoncée ; un refus de Windows est ignoré.
+        unsafe {
+            SetThreadInformation(
+                GetCurrentThread(),
+                ThreadPowerThrottling,
+                &etat as *const _ as *const core::ffi::c_void,
+                std::mem::size_of::<THREAD_POWER_THROTTLING_STATE>() as u32,
+            );
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+        }
+    }
+}
+
 /// À appeler juste avant de lancer un autre programme (le jeu, un éditeur…) : le launcher quitte
 /// le mode éco, pour que le nouveau processus ne risque pas d'en hériter.
 pub fn avant_processus() {
