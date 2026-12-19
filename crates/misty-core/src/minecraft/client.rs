@@ -601,7 +601,30 @@ fn chemin(jar: &Jar) -> PathBuf {
 }
 
 /// Le jar de cette version, téléchargé s'il ne l'est pas encore. Renvoie son chemin.
+///
+/// Le build de développement remplace ses jars à chaque push : une liste lue juste avant donne des
+/// liens qui n'existent plus. Le téléchargement raté, la release est relue et le jar demandé à
+/// nouveau, une fois.
 pub async fn telecharger(version_mc: &str) -> anyhow::Result<PathBuf> {
+    match telecharger_une_fois(version_mc).await {
+        Ok(chemin) => Ok(chemin),
+        Err(e) => {
+            let avant = index().release;
+            match tokio::time::timeout(std::time::Duration::from_secs(10), actualiser()).await {
+                Ok(Ok(_)) if index().release != avant => {
+                    journal::info(&format!(
+                        "Mistly Client : {avant} n'est plus publiée, essai avec la {}",
+                        index().release
+                    ));
+                    telecharger_une_fois(version_mc).await
+                }
+                _ => Err(e),
+            }
+        }
+    }
+}
+
+async fn telecharger_une_fois(version_mc: &str) -> anyhow::Result<PathBuf> {
     let jar = jar_pour(version_mc).ok_or_else(|| {
         crate::minecraft::InstallErreur::ClientIndisponible(version_mc.to_string())
     })?;
@@ -633,7 +656,14 @@ pub async fn telecharger(version_mc: &str) -> anyhow::Result<PathBuf> {
     ));
     if let Err(e) = download::fichier(&jar.url, &chemin, jar.sha1.as_deref()).await {
         // le site ne répond plus : le même jar chez GitHub (même SHA-1)
-        let secours = url_github(&index().release, &jar.fichier);
+        // le build de développement est sous son tag à lui, pas sous sa version (1.0.47-dev.18)
+        let release = index().release;
+        let tag = if release.contains("-dev.") {
+            TAG_DEV
+        } else {
+            release.as_str()
+        };
+        let secours = url_github(tag, &jar.fichier);
         if jar.url == secours {
             return Err(e);
         }
