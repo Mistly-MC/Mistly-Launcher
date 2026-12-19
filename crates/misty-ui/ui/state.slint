@@ -39,6 +39,7 @@ export global AppState {
     in property <bool> nav-skin: true;
     in property <bool> nav-profils: true;
     in property <bool> nav-galerie: true;
+    in property <bool> nav-decouvrir: true;
     in property <bool> nav-amis: true;
     in property <bool> nav-serveurs: true;
     in property <bool> nav-dossier: true;
@@ -803,7 +804,7 @@ export global SettingsState {
     /// Serveurs et barres d'objets partagés entre les versions et les profils
     in-out property <bool> share-game-data: true;
     callback share-game-data-toggled(bool);
-    /// Barre latérale : affiche ou masque un onglet ("skin", "profils", "notes", "amis", "dossier")
+    /// Barre latérale : affiche ou masque un onglet ("decouvrir", "skin", "profils", "galerie", "amis", "dossier"…)
     callback sidebar-toggled(string, bool);
     /// Misty Client (le mod en jeu) : dans cet exe ou non, sa version de Minecraft, et le réglage
     in property <bool> misty-client-available;

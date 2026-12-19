@@ -1,4 +1,9 @@
 # Changelog
+## 0.5.3-beta.5
+### Launcher
+- Settings → Appearance: the Discover button of the top bar can be hidden, like the other tabs
+- Friends: the mutual friends show in the middle of a friend's header
+
 ## 0.5.3-beta.4
 ### Launcher
 - FPS could drop in the middle of a game (for example from 140 to 40) while the launcher was in the background: the game waited for the launcher to read its logs. The launcher now empties them right away, at high priority, whatever it is doing
