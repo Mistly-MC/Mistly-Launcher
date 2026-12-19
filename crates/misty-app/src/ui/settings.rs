@@ -1418,7 +1418,15 @@ async fn tout_supprimer(app: &Rc<App>) {
 // ───────────────────────── Barre latérale ─────────────────────────
 
 /// Onglets de la barre latérale qu'on peut masquer (Accueil et Options restent toujours).
-const ONGLETS: &[&str] = &["skin", "profils", "serveurs", "galerie", "amis", "dossier"];
+const ONGLETS: &[&str] = &[
+    "decouvrir",
+    "skin",
+    "profils",
+    "serveurs",
+    "galerie",
+    "amis",
+    "dossier",
+];
 
 /// Onglets masqués (réglage barre_masquee), sans les noms inconnus.
 fn onglets_masques() -> Vec<String> {
@@ -1434,6 +1442,7 @@ pub fn appliquer_barre(app: &App) {
     let masques = onglets_masques();
     let visible = |o: &str| !masques.iter().any(|m| m == o);
     let etat = app.ui.global::<crate::AppState>();
+    etat.set_nav_decouvrir(visible("decouvrir"));
     etat.set_nav_skin(visible("skin"));
     etat.set_nav_profils(visible("profils"));
     etat.set_nav_galerie(visible("galerie"));
