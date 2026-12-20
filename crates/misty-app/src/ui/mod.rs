@@ -181,6 +181,7 @@ pub fn maj_ligne<T: Clone + 'static>(m: &ModelRc<T>, i: usize, f: impl FnOnce(&m
 
 pub fn installer(app: &Rc<App>) {
     let ui = &app.ui;
+    surveiller_interface();
 
     // Traductions
     ui.global::<Tr>().on_lookup(|cle| loc::t(&cle).into());
@@ -599,6 +600,59 @@ pub fn maj_discord(app: &App, force: bool) {
     }
 }
 
+/// Surveille la boucle de l'interface : un fil lui envoie un signe toutes les 500 ms. Si elle ne
+/// répond pas pendant plus de 2 secondes (la fenêtre est figée, Windows dira bientôt « ne répond
+/// pas »), le journal le note, avec la durée du blocage quand elle reprend : de quoi retrouver ce
+/// qui fige le launcher.
+fn surveiller_interface() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
+    let debut = Instant::now();
+    let vu = Arc::new(AtomicU64::new(0));
+    let _ = std::thread::Builder::new()
+        .name("surveillance".into())
+        .spawn(move || {
+            let mut bloquee_depuis: Option<u64> = None;
+            loop {
+                std::thread::sleep(Duration::from_millis(500));
+                let maintenant = debut.elapsed().as_millis() as u64;
+                let v = vu.clone();
+                if slint::invoke_from_event_loop(move || {
+                    v.store(debut.elapsed().as_millis() as u64, Ordering::SeqCst);
+                })
+                .is_err()
+                {
+                    return; // boucle de l'interface arrêtée : Mistly se ferme
+                }
+                let dernier = vu.load(Ordering::SeqCst);
+                let silence = maintenant.saturating_sub(dernier);
+                match bloquee_depuis {
+                    None if dernier > 0 && silence > 2000 => {
+                        bloquee_depuis = Some(dernier);
+                        journal::info(&format!(
+                            "Interface figée depuis {} s{}",
+                            silence / 1000,
+                            if journal::partie_en_cours() {
+                                " (une partie tourne)"
+                            } else {
+                                ""
+                            }
+                        ));
+                    }
+                    Some(depuis) if dernier > depuis => {
+                        journal::info(&format!(
+                            "Interface de nouveau fluide après {} ms figée",
+                            dernier.saturating_sub(depuis)
+                        ));
+                        bloquee_depuis = None;
+                    }
+                    _ => {}
+                }
+            }
+        });
+}
+
 /// Met à jour l’indicateur « fenêtre agrandie » (coins carrés, icône du bouton).
 fn suivre_agrandissement(app: &App) {
     let mut agrandie = false;
@@ -633,7 +687,11 @@ fn suivre_decor(app: &App) {
     // Réduit, dans la zone de notification ou derrière une autre fenêtre depuis 20 secondes :
     // il rend aussi sa mémoire inutilisée (une fois, jusqu'à ce qu'on revienne dessus)
     ARRIERE_PLAN.with(|depuis| match (regarde, depuis.get()) {
-        (true, _) => depuis.set(None),
+        // regardé : ses pages reprennent la priorité normale (sans effet si elles l'ont déjà)
+        (true, _) => {
+            depuis.set(None);
+            system_info::memoire_normale();
+        }
         (false, None) => depuis.set(Some((std::time::Instant::now(), false))),
         (false, Some((quand, false))) if quand.elapsed() >= std::time::Duration::from_secs(20) => {
             system_info::liberer_memoire();
