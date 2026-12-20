@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Microsoft-account toevoegen",
   "Compte_AjouterMs_Texte": "Wissel van account zonder opnieuw in te loggen.",
   "Compte_SeConnecterMs": "Inloggen met Microsoft",
-  "Compte_Jetons_Info": "Inlogtokens worden bewaard in Windows Referentiebeheer (op Linux in je sleutelbos), nooit in een gewoon bestand.",
   "Param_Langue_Info": "Vertalingen komen van de community. Wil je helpen? Word lid van de Discord-server.",
   "Param_Langue_Aider": "Help vertalen",
   "Param_Discord_Lien_Texte": "Hulp, nieuws en vrienden om mee te spelen",

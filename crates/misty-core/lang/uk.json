@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Додати обліковий запис Microsoft",
   "Compte_AjouterMs_Texte": "Перемикайся між обліковими записами без повторного входу.",
   "Compte_SeConnecterMs": "Увійти через Microsoft",
-  "Compte_Jetons_Info": "Токени входу зберігаються в Диспетчері облікових даних Windows (у Linux — у твоєму сховищі ключів), ніколи у звичайному файлі.",
   "Param_Langue_Info": "Переклади надходять від спільноти. Хочеш допомогти? Приєднуйся до сервера Discord.",
   "Param_Langue_Aider": "Допомогти з перекладом",
   "Param_Discord_Lien_Texte": "Допомога, новини та друзі для гри",

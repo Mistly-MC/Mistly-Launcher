@@ -1561,6 +1561,16 @@ export component SettingsModal inherits Rectangle {
                                 checked <=> SettingsState.ask-account;
                                 toggled(v) => { SettingsState.ask-account-toggled(v); }
                             }
+                            // tout déconnecter : avec les réglages de compte, pas seul sous la liste
+                            if SettingsState.ms-accounts.length > 0: Ligne {
+                                titre: Tr.t("Compte_DeconnexionTotale");
+                                texte: Tr.t("Compte_DeconnexionTotale_Info");
+                                MButton {
+                                    horizontal-stretch: 0;
+                                    text: Tr.t("Compte_DeconnexionTotale");
+                                    clicked => { SettingsState.disconnect-all(); }
+                                }
+                            }
                         }
                         // ajouter un compte : carte en pointillés (un contour discret)
                         Rectangle {
@@ -1600,14 +1610,6 @@ export component SettingsModal inherits Rectangle {
                                 }
                             }
                         }
-                        if SettingsState.ms-accounts.length > 0: HorizontalLayout {
-                            alignment: end;
-                            MButton {
-                                text: Tr.t("Compte_DeconnexionTotale");
-                                clicked => { SettingsState.disconnect-all(); }
-                            }
-                        }
-                        CarteInfo { text: Tr.t("Compte_Jetons_Info"); }
                     }
 
                     // ══════════ Appearance ══════════

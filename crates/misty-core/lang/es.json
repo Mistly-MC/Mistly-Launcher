@@ -897,7 +897,6 @@
   "Compte_AjouterMs": "Añadir una cuenta Microsoft",
   "Compte_AjouterMs_Texte": "Cambia de cuenta sin volver a iniciar sesión.",
   "Compte_SeConnecterMs": "Iniciar sesión con Microsoft",
-  "Compte_Jetons_Info": "Los tokens de inicio de sesión se guardan en el Administrador de credenciales de Windows (en Linux, en tu llavero), nunca en un archivo normal.",
   "Param_Langue_Info": "Las traducciones vienen de la comunidad. ¿Quieres ayudar? Únete al servidor de Discord.",
   "Param_Langue_Aider": "Ayudar a traducir",
   "Param_Discord_Lien_Texte": "Ayuda, novedades y amigos para jugar",

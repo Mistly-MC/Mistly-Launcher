@@ -897,7 +897,6 @@
   "Compte_AjouterMs": "Добавить аккаунт Microsoft",
   "Compte_AjouterMs_Texte": "Переключайтесь между аккаунтами без повторного входа.",
   "Compte_SeConnecterMs": "Войти через Microsoft",
-  "Compte_Jetons_Info": "Токены входа хранятся в диспетчере учётных данных Windows (в Linux — в связке ключей), а не в обычном файле.",
   "Param_Langue_Info": "Переводы делает сообщество. Хотите помочь? Заходите на наш Discord.",
   "Param_Langue_Aider": "Помочь с переводом",
   "Param_Discord_Lien_Texte": "Помощь, новости и друзья для игры",

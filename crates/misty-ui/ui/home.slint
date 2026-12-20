@@ -18,34 +18,10 @@
 
 import { Theme, Tr, Assets } from "theme.slint";
 import { HomeState, AppState, FriendsState, FriendCard, ProfileItem } from "state.slint";
-import { Icon, PixelLabel, PlayButton, IconeNuit, BoutonRond, Puce, CarteNuit, Thumb, Lune, MButton } from "widgets.slint";
+import { Icon, PixelLabel, PlayButton, IconeNuit, BoutonRond, Puce, CarteNuit, Thumb, MButton } from "widgets.slint";
 import { Saison, Chute, Chauves, Fusees } from "saison.slint";
 import { SkinState, SkinPanel } from "skin.slint";
 import { ConsoleState } from "console.slint";
-
-// ───────────────────────── Pixel art ─────────────────────────
-
-
-/// L'engrenage d'Horizon (Rust) : 14 × 14 pixels.
-component Engrenage inherits Rectangle {
-    in property <length> pixel: 12px;
-    width: 14 * root.pixel;
-    height: 14 * root.pixel;
-    for i in 196: Rectangle {
-        property <int> px: Math.mod(i, 14);
-        property <int> py: Math.floor(i / 14);
-        property <float> dx: self.px - 6.5;
-        property <float> dy: self.py - 6.5;
-        property <float> d: Math.sqrt(self.dx * self.dx + self.dy * self.dy);
-        property <bool> dent: Math.cos(Math.atan2(self.dy, self.dx) * 8) > 0.55;
-        visible: self.d >= 2.2 && (self.d < 4.8 || (self.d < 6.8 && self.dent));
-        x: self.px * root.pixel;
-        y: self.py * root.pixel;
-        width: root.pixel;
-        height: root.pixel;
-        background: self.d < 4.8 ? #E9E4DC : #CFC8BD;
-    }
-}
 
 // ───────────────────────── Morceaux de l'accueil ─────────────────────────
 
@@ -727,23 +703,6 @@ export component HomePage inherits Rectangle {
                 // ── Héros : titre, sous-titre, puces, JOUER ──
                 heros := Rectangle {
                     horizontal-stretch: 1;
-                    // le visuel en pixel art, en haut à droite du héros
-                    if root.width > 1000px: Rectangle {
-                        x: heros.width - self.width - 24px;
-                        y: 20px;
-                        width: 168px;
-                        height: 168px;
-                        // flotte doucement
-                        property <length> flotte: 4px * sin((AppState.temps / 6000ms) * 360deg);
-                        if HomeState.edition == 0: Lune {
-                            y: parent.flotte;
-                            pixel: 12px;
-                        }
-                        if HomeState.edition == 3: Engrenage {
-                            y: parent.flotte;
-                            pixel: 12px;
-                        }
-                    }
                     VerticalLayout {
                         alignment: center;
                         spacing: 22px;

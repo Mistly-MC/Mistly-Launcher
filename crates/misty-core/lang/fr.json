@@ -897,7 +897,6 @@
   "Compte_AjouterMs": "Ajouter un compte Microsoft",
   "Compte_AjouterMs_Texte": "Change de compte sans te reconnecter.",
   "Compte_SeConnecterMs": "Se connecter avec Microsoft",
-  "Compte_Jetons_Info": "Les jetons de connexion sont gardés dans le Gestionnaire d'identification Windows (sous Linux, dans ton trousseau), jamais dans un simple fichier.",
   "Param_Langue_Info": "Les traductions viennent de la communauté. Envie d'aider ? Rejoins le serveur Discord.",
   "Param_Langue_Aider": "Aider à traduire",
   "Param_Discord_Lien_Texte": "De l'aide, les nouveautés et des amis pour jouer",
