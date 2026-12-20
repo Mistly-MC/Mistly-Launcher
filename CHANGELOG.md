@@ -1,5 +1,5 @@
 # Changelog
-## 0.5.3-beta.5
+## 0.5.3
 ### Launcher
 - Settings → Appearance: the Discover button of the top bar can be hidden, like the other tabs
 - Friends: the mutual friends show in the middle of a friend's header
@@ -19,9 +19,8 @@
 - Smaller launcher: the interface code is built for size, the executable goes from 55 to 47 MB
 - Home: no more moon (Mistly Client) or gear (Horizon) in the top right corner
 - Settings → Account: "Full sign-out" is now a row under "Choose the account before each game", with its description; the note about where sign-in tokens are kept is gone
-
-## 0.5.3-beta.4
-### Launcher
+- Profiles: the list view icon is centered in its button
+- A crash in a background task no longer closes the whole launcher: it is written to the log and the rest keeps working
 - FPS could drop in the middle of a game (for example from 140 to 40) while the launcher was in the background: the game waited for the launcher to read its logs. The launcher now empties them right away, at high priority, whatever it is doing
 - Debug menu (Ctrl+Shift+F12, dev builds only) to try the seasonal themes outside their dates (not saved) and replay the first-launch steps (language, terms, statistics, then the account choice)
 - New seasonal themes: New Year and Easter. Every seasonal theme now lasts from 3 days before to 3 days after the day
@@ -51,9 +50,6 @@
 - Less network use during a game: new messages are checked once a minute instead of every 20 seconds (Mistly Client already shows them in game)
 - Safer install: the native libraries of a game version can no longer write outside their folder, even from a damaged or tampered archive
 - Fixed: switching back to a Microsoft account in game after playing offline could fail with "sign in to it again in the launcher" when its session needed renewing: the launcher now keeps using the session while it is still valid, and the game tells which problem happened
-
-## 0.5.3-beta.3
-### Launcher
 - Mist ID: your Mistly account, with Google or Discord (Settings → Account → Mist ID, or the Friends page). Sign-in happens in your browser: the launcher never sees your Google or Discord password
 - Offline accounts get the Mistly network with a Mist ID: friends, messages and online status. The offline username is linked to your Mist ID (3 at most, never the username of a premium Minecraft account), so a ban follows the Mist ID instead of a username anyone can change
 - Signing in to your Mist ID with a Microsoft account also links that premium account to it, checked with Mojang (the launcher never sends your Minecraft token to Mistly ID). Your skin and Mistly cosmetics then show on your profile at id.mistly.cc
@@ -83,13 +79,6 @@
 - New backgrounds: Settings show a dark corridor, and the Java home a red and blue Nether scene instead of the grass strip
 - Fixed: a dark line across the moon of the Home page
 - Fixed: Play on a profile opened the Wardrobe while the top bar showed Home
-### Mistly Client (in game)
-- Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
-- Change account without restarting (Minecraft 26.1 and later): "Change account" above your head on the Mistly menu
-- Fixed: the Mistly conversations sometimes never loaded (some modpacks, slow connection), and "No Mistly friends yet" was drawn over their title
-
-## 0.5.3-beta.2
-### Launcher
 - Fixed: for about ten minutes after each Mistly Client release, "Check for updates" failed and the mod could not be downloaded, while the new release did not have its files yet. The previous release now keeps serving until then
 - Mistly Client still downloads when the Mistly site is down: the launcher then takes the same file from GitHub
 - Fixed: the optimization mods were put in a profile whose Fabric Loader is too old for Mistly Client, where they could stop the game from starting too; they now go only where Mistly Client runs
@@ -116,14 +105,6 @@
 - Settings: the "Home background", "Interface size" and "Simultaneous downloads" bars are now smooth sliders with a handle; the value next to them has a fixed width, so "Hidden" no longer moves the slider
 - Settings → Appearance: "Interface size" no longer asks to restart after every change; an "Apply" button appears when the size changed and restarts the launcher
 - Choose a version: Snapshots, Betas and Alphas show their versions directly in the big middle area instead of a single row
-### Mistly Client (in game)
-- Fixed: with some modpacks (SkyBlock Enhanced, or any pack with ForceCloseLoadingScreen) the game never left the "Loading Minecraft" screen and showed "Resource reload failed"
-- A modpack's own main menu (SkyBlock Enhanced's…) now has the Mistly buttons, top left: Mistly settings, conversations, patch notes and wardrobe
-- Fixed: the Mistly menu let a modpack's own menu through for good once it had come back three times, even long after (going back to the title screen later in the game): it now only gives way to a menu that comes back again and again within a moment
-- Early cape: in elytra mode, the wings now have feathers like the Mistly cape instead of big blocks
-
-## 0.5.3-beta.1
-### Launcher
 - Modpacks: a Fabric modpack that pins an older Fabric Loader than Mistly Client needs now starts without Mistly Client instead of crashing ("requires version … of mod 'Fabric Loader'")
 - Wardrobe: the 3D character no longer freezes after the PC sleeps or locks (the launcher thought it was still in the background and stopped drawing it until restarted); it also keeps drawing whenever the mouse is over it
 - Friends chat: long messages now wrap onto new lines in the message box, which grows up to 5 lines (Enter sends, Shift+Enter starts a new line)
@@ -144,6 +125,15 @@
 - Settings → Appearance: an "Interface size" setting (70 % to 100 %) makes the launcher window and everything in it smaller for small screens; the launcher offers to restart to apply it
 - Home: the "Latest news" card no longer shows raw Markdown links (like the commit links of dev builds)
 - Security: game libraries (LiteLoader, old Forge versions) are always downloaded over HTTPS, Horizon build names are checked before being used as folder names, and on Linux the Mistly data folder and its files (accounts, sessions) are only readable by you
+
+### Mistly Client (in game)
+- Offline accounts linked to a Mist ID are on the Mistly network: their cosmetics show in game, on offline-mode servers too
+- Change account without restarting (Minecraft 26.1 and later): "Change account" above your head on the Mistly menu
+- Fixed: the Mistly conversations sometimes never loaded (some modpacks, slow connection), and "No Mistly friends yet" was drawn over their title
+- Fixed: with some modpacks (SkyBlock Enhanced, or any pack with ForceCloseLoadingScreen) the game never left the "Loading Minecraft" screen and showed "Resource reload failed"
+- A modpack's own main menu (SkyBlock Enhanced's…) now has the Mistly buttons, top left: Mistly settings, conversations, patch notes and wardrobe
+- Fixed: the Mistly menu let a modpack's own menu through for good once it had come back three times, even long after (going back to the title screen later in the game): it now only gives way to a menu that comes back again and again within a moment
+- Early cape: in elytra mode, the wings now have feathers like the Mistly cape instead of big blocks
 
 ## 0.5.2
 ### Launcher
