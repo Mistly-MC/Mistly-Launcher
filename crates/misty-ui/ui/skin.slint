@@ -1227,6 +1227,7 @@ export component SkinPanel inherits Rectangle {
                     badge-mistly: true;
                     equipe: SkinState.misty-equip == 9;
                     verrou: !SkinState.misty-team;
+                    statut: !SkinState.misty-team && SkinState.misty-equip != 9 ? Tr.t("Cos_Team_Verrou") : "";
                     clicked => { root.essayer(9); }
                 }
                 if root.voir-ailes && !SkinState.misty-wings-off: TuileCos {

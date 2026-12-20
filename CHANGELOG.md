@@ -4,6 +4,7 @@
 - Settings → Appearance: the Discover button of the top bar can be hidden, like the other tabs
 - Friends: the mutual friends show in the middle of a friend's header
 - Wardrobe: new Mistly Team cape (« Mistly » in Japanese, in blue flames, animated in game), only for the Mistly team; locked for the others
+- Wardrobe: the cosmetics given to your account are checked again once it is loaded and each time the Skin tab opens: the Mistly Team cape stayed locked for the team when the launcher started before the account
 
 ## 0.5.3-beta.4
 ### Launcher
