@@ -92,6 +92,19 @@ pub struct App {
     pub news_urls: RefCell<Vec<String>>,
 }
 
+/// Le résultat d'une tâche de fond. Si elle a planté, le plantage reste dans le journal (le
+/// crochet de `journal::capturer_paniques` l'y a déjà écrit) et l'action qui l'attendait ne se
+/// termine jamais : avant, le plantage repartait sur le fil de l'interface et fermait le launcher.
+async fn resultat_de_fond<T>(r: Result<T, tokio::task::JoinError>) -> T {
+    match r {
+        Ok(v) => v,
+        Err(e) => {
+            journal::erreur(&format!("Background task stopped: {e}"));
+            std::future::pending().await
+        }
+    }
+}
+
 impl App {
     pub fn new(
         ui: MainWindow,
@@ -126,7 +139,7 @@ impl App {
         T: Send + 'static,
     {
         let tache = self.rt.spawn(f);
-        async move { tache.await.expect("tâche de fond interrompue") }
+        async move { resultat_de_fond(tache.await).await }
     }
 
     /// Lance un calcul bloquant (fichiers, images…) hors du thread de l'interface.
@@ -136,7 +149,7 @@ impl App {
         T: Send + 'static,
     {
         let tache = self.rt.spawn_blocking(f);
-        async move { tache.await.expect("tâche de fond interrompue") }
+        async move { resultat_de_fond(tache.await).await }
     }
 
     /// Fonction de progression qui affiche le texte avec `afficher` (sur le thread de l'interface).

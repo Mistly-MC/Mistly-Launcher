@@ -849,6 +849,10 @@ fn version_du_fichier(chemin: &Path) -> Option<String> {
     }
     let version = version_du_jar(fs::File::open(chemin).ok()?);
     if let Ok(mut c) = cache.lock() {
+        // borné : des milliers de jars au plus, tous profils confondus
+        if c.len() >= 20_000 {
+            c.clear();
+        }
         c.insert(chemin.to_path_buf(), (cle.0, cle.1, version.clone()));
     }
     version
