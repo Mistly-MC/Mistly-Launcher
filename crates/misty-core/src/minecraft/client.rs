@@ -826,10 +826,32 @@ pub fn jars_presents(mods: &Path) -> Vec<(std::path::PathBuf, String)> {
         .map(|f| f.path())
         .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("jar")))
         .filter_map(|p| {
-            let version = version_du_jar(fs::File::open(&p).ok()?)?;
+            let version = version_du_fichier(&p)?;
             Some((p, version))
         })
         .collect()
+}
+
+/// `version_du_jar` d'un fichier, gardée en mémoire tant que sa taille et sa date ne changent pas :
+/// un modpack a des centaines de jars, et chaque lancement en lisait l'index plusieurs fois.
+fn version_du_fichier(chemin: &Path) -> Option<String> {
+    use std::collections::HashMap;
+    use std::sync::{Mutex, OnceLock};
+    type Cache = HashMap<PathBuf, (u64, std::time::SystemTime, Option<String>)>;
+    static CACHE: OnceLock<Mutex<Cache>> = OnceLock::new();
+    let meta = fs::metadata(chemin).ok()?;
+    let cle = (meta.len(), meta.modified().ok()?);
+    let cache = CACHE.get_or_init(Default::default);
+    if let Some((taille, date, version)) = cache.lock().ok()?.get(chemin) {
+        if (*taille, *date) == cle {
+            return version.clone();
+        }
+    }
+    let version = version_du_jar(fs::File::open(chemin).ok()?);
+    if let Ok(mut c) = cache.lock() {
+        c.insert(chemin.to_path_buf(), (cle.0, cle.1, version.clone()));
+    }
+    version
 }
 
 /// Les jars de Misty Client désactivés (`.jar.disabled`) d'un dossier `mods`.
@@ -845,7 +867,7 @@ fn jars_desactives(mods: &Path) -> Vec<std::path::PathBuf> {
                 .and_then(|n| n.to_str())
                 .is_some_and(|n| n.to_ascii_lowercase().ends_with(".jar.disabled"))
         })
-        .filter(|p| fs::File::open(p).ok().and_then(version_du_jar).is_some())
+        .filter(|p| version_du_fichier(p).is_some())
         .collect()
 }
 

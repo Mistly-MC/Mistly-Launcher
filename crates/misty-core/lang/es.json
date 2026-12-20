@@ -1258,5 +1258,11 @@
   "Profil_Vue_Liste": "Vista en lista",
   "Amis_SansCompte": "{0} aún no ha vinculado una cuenta de Minecraft a su Mist ID.",
 
-  "Debug_IntroFermer": "Cerrar el primer inicio"
+  "Debug_IntroFermer": "Cerrar el primer inicio",
+  "Galerie_Fond": "Usar como fondo del launcher",
+  "Galerie_Fond_Fait": "Fondo cambiado: se ve en Inicio y en Ajustes",
+  "Param_FondPerso": "Fondo personalizado",
+  "Param_FondPerso_Texte": "Una captura de la galería está detrás de Inicio y Ajustes",
+  "Param_FondPerso_Retirer": "Quitar",
+  "Chat_Ecrit": "está escribiendo…"
 }

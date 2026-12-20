@@ -867,6 +867,8 @@ export global SettingsState {
     /// Captures du jeu en fond de l'accueil et des options
     in-out property <bool> bg-images: true;
     callback bg-images-toggled(bool);
+    /// revenir aux images du launcher (fond choisi dans la galerie)
+    callback fond-perso-retirer();
     callback downloads-changed(float);
     callback clear-cache();
     callback open-logs();
@@ -928,6 +930,8 @@ export global GalerieState {
     callback montrer(int);
     callback supprimer(int);
     callback dossier();
+    /// la capture devient le fond de l'accueil et des options
+    callback fond(int);
 }
 
 // ───────────────────────── Amis ─────────────────────────
@@ -1024,6 +1028,10 @@ export global FriendsState {
     /// Erreur du dernier envoi (vide : rien)
     in-out property <string> chat-error;
     in-out property <string> draft;
+    /// l'ami de la conversation est en train d'écrire
+    in property <bool> friend-typing;
+    /// on tape dans le champ (Rust le dit au site, quelques secondes d'écart au moins)
+    callback typing();
     /// L'ami choisi change : sa conversation s'ouvre
     callback open-chat(string);
     callback send();

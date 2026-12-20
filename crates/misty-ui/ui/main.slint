@@ -334,7 +334,7 @@ export component MainWindow inherits Window {
             Image {
                 width: parent.width;
                 height: parent.height;
-                source: Assets.fond-parametres;
+                source: Theme.fond-perso-actif ? Theme.fond-perso : Assets.fond-parametres;
                 image-fit: cover;
             }
             Rectangle {
@@ -352,7 +352,7 @@ export component MainWindow inherits Window {
             Image {
                 width: parent.width;
                 height: parent.height;
-                source: parent.ed == 1 ? (Theme.dark ? Assets.fond-java : Assets.fond-java-clair) : parent.ed == 2 ? Assets.fond-bedrock : Assets.fond-mistly;
+                source: Theme.fond-perso-actif ? Theme.fond-perso : parent.ed == 1 ? (Theme.dark ? Assets.fond-java : Assets.fond-java-clair) : parent.ed == 2 ? Assets.fond-bedrock : Assets.fond-mistly;
                 image-fit: cover;
             }
             Rectangle {

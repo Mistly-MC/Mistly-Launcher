@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "列表视图",
   "Amis_SansCompte": "{0} 尚未将 Minecraft 账号关联到其 Mist ID。",
 
-  "Debug_IntroFermer": "关闭首次启动"
+  "Debug_IntroFermer": "关闭首次启动",
+  "Galerie_Fond": "设为启动器背景",
+  "Galerie_Fond_Fait": "背景已更换：显示在主页和设置中",
+  "Param_FondPerso": "自定义背景",
+  "Param_FondPerso_Texte": "图库中的截图显示在主页和设置后面",
+  "Param_FondPerso_Retirer": "移除",
+  "Chat_Ecrit": "正在输入…"
 }

@@ -269,16 +269,22 @@ pub(super) async fn lancer_jeu(
     };
     // la version de Fabric Loader que fixe le profil (modpack) : trop ancienne pour le mod, il est désactivé
     let loader_version = instance.as_ref().and_then(|i| i.loader_version.clone());
-    client::preparer(
-        &options.dossier_jeu,
-        version,
-        mode,
-        voulu,
-        jar.as_deref(),
-        loader_version.as_deref(),
-    );
+    // tout ce qui lit le dossier mods (des centaines de jars dans un modpack) se fait hors du
+    // thread de l'interface : sinon la fenêtre « ne répond pas » le temps de la lecture
+    let jar_recu = jar.is_some();
+    {
+        let (d, v, m) = (
+            options.dossier_jeu.clone(),
+            version.to_string(),
+            mode.to_string(),
+        );
+        app.bloquant(move || {
+            client::preparer(&d, &v, &m, voulu, jar.as_deref(), loader_version.as_deref())
+        })
+        .await;
+    }
     if poses.client {
-        let fait = if jar.is_some() {
+        let fait = if jar_recu {
             Some(client::version()).filter(|v| !v.is_empty())
         } else {
             None
@@ -306,12 +312,19 @@ pub(super) async fn lancer_jeu(
     } else {
         None
     };
-    connecteur::preparer(&options.dossier_jeu, connecteur, dependances.as_deref());
+    {
+        let d = options.dossier_jeu.clone();
+        app.bloquant(move || connecteur::preparer(&d, connecteur, dependances.as_deref()))
+            .await;
+    }
     // le pack d'optimisation (Sodium, Iris…), avec Mistly Client, si le réglage est activé
     // seulement si Mistly Client est vraiment en place : désactivé (Fabric Loader du profil trop
     // ancien), Sodium et les autres le seraient aussi, et Fabric refuserait de lancer le jeu
-    let optimise =
-        poses.pack && !client::jars_presents(&options.dossier_jeu.join("mods")).is_empty();
+    let optimise = poses.pack && {
+        let mods = options.dossier_jeu.join("mods");
+        app.bloquant(move || !client::jars_presents(&mods).is_empty())
+            .await
+    };
     if poses.pack {
         passer_a(app, install::ETAPE_OPTIMISATION);
     }
@@ -334,7 +347,11 @@ pub(super) async fn lancer_jeu(
     } else {
         None
     };
-    let poses_pack = optimisation::preparer(&options.dossier_jeu, optimise, pack.as_deref());
+    let poses_pack = {
+        let d = options.dossier_jeu.clone();
+        app.bloquant(move || optimisation::preparer(&d, optimise, pack.as_deref()))
+            .await
+    };
     if poses.pack {
         h(app).set_step_optimisation_value(
             loc::tf("Lancement_Mods", &[&poses_pack.to_string()]).into(),
@@ -368,10 +385,16 @@ pub(super) async fn lancer_jeu(
         return abandon(app);
     }
     fin_annulable(app);
-    client::ecrire_lien();
     h(app).set_preparing_mods(false);
     // serveurs et barres d'objets : les mêmes dans toutes les versions et tous les profils
-    misty_core::contenu::partage::avant_partie(&options.dossier_jeu);
+    {
+        let d = options.dossier_jeu.clone();
+        app.bloquant(move || {
+            client::ecrire_lien();
+            misty_core::contenu::partage::avant_partie(&d);
+        })
+        .await;
+    }
     let dossier_partie = options.dossier_jeu.clone();
     if let Some(clic) = CLIC_JOUER.with(|c| c.take()) {
         journal::info(&format!(

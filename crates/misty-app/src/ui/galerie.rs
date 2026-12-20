@@ -104,6 +104,11 @@ pub fn installer(app: &Rc<App>) {
         lancer(async move { supprimer(&a, i).await });
     });
     let a = app.clone();
+    g.on_fond(move |i| {
+        let a = a.clone();
+        lancer(async move { definir_fond(&a, i).await });
+    });
+    let a = app.clone();
     g.on_dossier(move || {
         let filtre = a.ui.global::<GalerieState>().get_filtre().max(0) as usize;
         let id = ETAT.with(|e| e.borrow().filtres.get(filtre).cloned().flatten());
@@ -268,6 +273,34 @@ fn ouvrir_grande(app: &Rc<App>, i: i32) {
         }
         g.set_grande_prete(true);
     });
+}
+
+/// La capture devient le fond de l'accueil et des options (images de fond rallumées).
+async fn definir_fond(app: &Rc<App>, i: i32) {
+    let Some(c) = capture(i) else {
+        return;
+    };
+    let chemin = c.chemin.clone();
+    let resultat = app
+        .bloquant(move || {
+            galerie::definir_fond(&chemin)?;
+            galerie::fond_perso().ok_or_else(|| anyhow::anyhow!("image illisible"))
+        })
+        .await;
+    match resultat {
+        Ok(img) => {
+            misty_core::systeme::reglages::modifier(|r| r.images_fond = true);
+            let theme = app.ui.global::<crate::Theme>();
+            theme.set_images_fond(true);
+            theme.set_fond_perso(Image::from_rgba8(images::tampon(&img)));
+            theme.set_fond_perso_actif(true);
+            app.ui.global::<crate::SettingsState>().set_bg_images(true);
+            super::dialogs::info(app, &loc::t("Galerie_Fond"), &loc::t("Galerie_Fond_Fait")).await;
+        }
+        Err(e) => {
+            super::dialogs::erreur(app, &loc::t("Galerie_Fond"), &e.to_string()).await;
+        }
+    }
 }
 
 fn fermer_grande(app: &App) {

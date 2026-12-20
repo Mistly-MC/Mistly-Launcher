@@ -587,6 +587,13 @@ pub fn installer(app: &Rc<App>) {
         reglages::modifier(|r| r.images_fond = actif);
         a2.ui.global::<crate::Theme>().set_images_fond(actif);
     });
+    let a3 = app.clone();
+    st.on_fond_perso_retirer(move || {
+        misty_core::media::galerie::retirer_fond();
+        let theme = a3.ui.global::<crate::Theme>();
+        theme.set_fond_perso_actif(false);
+        theme.set_fond_perso(slint::Image::default());
+    });
     st.on_seasonal_toggled(move |actif| {
         reglages::modifier(|r| r.saison = actif);
         super::appliquer_saison(&a);

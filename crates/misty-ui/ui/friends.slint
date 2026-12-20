@@ -16,7 +16,7 @@
 // Misty (voir misty-core, social/amis.rs).
 
 import { Theme, Tr } from "theme.slint";
-import { FriendsState, FriendCard, FriendRequest, ChatMessage } from "state.slint";
+import { AppState, FriendsState, FriendCard, FriendRequest, ChatMessage } from "state.slint";
 import { MButton, IconeNuit, IconeAuto, BoutonRond } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -934,6 +934,36 @@ export component FriendsPage inherits Rectangle {
                     padding: 16px;
                     padding-top: 6px;
                     spacing: 6px;
+                    // l'ami écrit : trois points qui sautillent, et son nom
+                    if FriendsState.friend-typing: HorizontalLayout {
+                        padding-left: 18px;
+                        spacing: 8px;
+                        height: 18px;
+                        HorizontalLayout {
+                            spacing: 3px;
+                            alignment: start;
+                            for k in 3: Rectangle {
+                                width: 5px;
+                                Rectangle {
+                                    x: 0;
+                                    width: 5px;
+                                    height: 5px;
+                                    border-radius: 2.5px;
+                                    background: Theme.ink-3;
+                                    // chaque point monte à son tour (le temps de l'application)
+                                    property <float> phase: Math.mod(AppState.temps / 1ms / 160 - k * 1.2 + 30, 6);
+                                    y: (parent.height - self.height) / 2 + (self.phase < 1 ? -3px * self.phase : self.phase < 2 ? -3px * (2 - self.phase) : 0px);
+                                }
+                            }
+                        }
+                        Text {
+                            text: root.ami.name + " " + Tr.t("Chat_Ecrit");
+                            font-family: Theme.sans-font;
+                            font-size: 12px;
+                            color: Theme.ink-3;
+                            vertical-alignment: center;
+                        }
+                    }
                     // erreur d'envoi : une pastille au-dessus du champ, dans la largeur du panneau
                     if FriendsState.chat-error != "": Rectangle {
                         // la hauteur de son texte (sans elle, la pastille prenait toute la place)
@@ -1015,7 +1045,12 @@ export component FriendsPage inherits Rectangle {
                                         color: Theme.ink;
                                         single-line: false;
                                         wrap: word-wrap;
-                                        edited => { FriendsState.chat-error = ""; }
+                                        edited => {
+                                            FriendsState.chat-error = "";
+                                            if (self.text != "") {
+                                                FriendsState.typing();
+                                            }
+                                        }
                                         // garde la ligne du curseur visible
                                         cursor-position-changed(pos) => {
                                             if (pos.y + defile.content-y < 0) {

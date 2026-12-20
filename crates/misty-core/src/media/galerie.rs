@@ -102,6 +102,33 @@ pub fn charger(chemin: &Path, largeur: u32, hauteur: u32) -> Option<RgbaImage> {
     Some(img.to_rgba8())
 }
 
+/// Le fond choisi dans la galerie : une copie, pour qu'il reste si la capture est supprimée.
+fn chemin_fond_perso() -> PathBuf {
+    paths::data_dir().join("fond-perso.png")
+}
+
+/// Fait de la capture `chemin` le fond du launcher (réduite à 1920 × 1080 au plus : 8 Mo en mémoire).
+pub fn definir_fond(chemin: &Path) -> anyhow::Result<()> {
+    let img = charger(chemin, 1920, 1080).ok_or_else(|| anyhow::anyhow!("image illisible"))?;
+    img.save(chemin_fond_perso())?;
+    crate::systeme::reglages::modifier(|r| r.fond_perso = true);
+    Ok(())
+}
+
+/// Revient aux images du launcher.
+pub fn retirer_fond() {
+    crate::systeme::reglages::modifier(|r| r.fond_perso = false);
+    let _ = std::fs::remove_file(chemin_fond_perso());
+}
+
+/// Le fond choisi dans la galerie, s'il y en a un (prêt pour l'interface).
+pub fn fond_perso() -> Option<RgbaImage> {
+    if !crate::systeme::reglages::lire().fond_perso {
+        return None;
+    }
+    charger(&chemin_fond_perso(), 1920, 1080)
+}
+
 /// Supprime une capture de la galerie (jamais un autre fichier : le chemin doit en être une).
 pub fn supprimer(chemin: &Path) -> std::io::Result<()> {
     let connue = lister().iter().any(|c| c.chemin == chemin);

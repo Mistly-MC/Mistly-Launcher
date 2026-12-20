@@ -107,7 +107,8 @@ lto = "fat"
 codegen-units = 1
 strip = true
 
-# L'interface générée par Slint (près de 20 Mo de Rust) : optimisée pour la taille, elle ne fait
-# que décrire les pages (le rendu, dans Slint, garde le niveau 3). Exe plus petit, même fluidité.
+# L'interface générée par Slint (près de 20 Mo de Rust) : optimisée pour la taille au plus (« z »),
+# elle ne fait que décrire les pages (le rendu, dans Slint, garde le niveau 3). Exe de 55 à 47 Mo
+# en passant de « s » à « z », même fluidité.
 [profile.release.package.misty-ui]
-opt-level = "s"
+opt-level = "z"

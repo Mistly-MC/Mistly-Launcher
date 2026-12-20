@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "목록 보기",
   "Amis_SansCompte": "{0}님은 아직 Mist ID에 Minecraft 계정을 연결하지 않았습니다.",
 
-  "Debug_IntroFermer": "첫 실행 닫기"
+  "Debug_IntroFermer": "첫 실행 닫기",
+  "Galerie_Fond": "런처 배경으로 사용",
+  "Galerie_Fond_Fait": "배경이 바뀌었습니다: 홈과 설정에 표시됩니다",
+  "Param_FondPerso": "사용자 배경",
+  "Param_FondPerso_Texte": "갤러리의 스크린샷이 홈과 설정 뒤에 표시됩니다",
+  "Param_FondPerso_Retirer": "제거",
+  "Chat_Ecrit": "{0}님이 입력 중…"
 }
