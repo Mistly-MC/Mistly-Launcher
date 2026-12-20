@@ -37,6 +37,8 @@ const BLOCAGE: std::time::Duration = std::time::Duration::from_secs(2);
 struct Modele {
     skin: Option<Arc<RgbaImage>>,
     cape: Option<Arc<RgbaImage>>,
+    /// Cape animée (celle de l'équipe Mistly) : ses images, dessinées tour à tour à la place de `cape`
+    cape_animee: Option<Arc<Vec<Arc<RgbaImage>>>>,
     fin: bool,
     elytres: bool,
     /// Cosmétiques 3D du site portés (clés de skins::modele : « cloudly »…)
@@ -48,6 +50,7 @@ struct Modele {
 static MODELE: Mutex<Modele> = Mutex::new(Modele {
     skin: None,
     cape: None,
+    cape_animee: None,
     fin: false,
     elytres: false,
     cosmetiques: Vec::new(),
@@ -113,9 +116,17 @@ pub fn installer(app: &Rc<App>) {
                 }
                 let (skin, cape, fin, elytres, cosmetiques, ailes) = {
                     let m = MODELE.lock().unwrap_or_else(|e| e.into_inner());
+                    // la cape de l'équipe change d'image au rythme du jeu
+                    let cape = match &m.cape_animee {
+                        Some(images) if !images.is_empty() => {
+                            let n = debut.elapsed().as_millis() as u64 / skins::TEAM_IMAGE_MS;
+                            Some(images[(n % images.len() as u64) as usize].clone())
+                        }
+                        _ => m.cape.clone(),
+                    };
                     (
                         m.skin.clone(),
-                        m.cape.clone(),
+                        cape,
                         m.fin,
                         m.elytres,
                         m.cosmetiques.clone(),
@@ -218,7 +229,26 @@ pub fn porter(cosmetiques: Vec<&'static str>) {
     }
 }
 
+/// Les images de la cape de l'équipe, décodées une fois pour toutes.
+fn images_team() -> Arc<Vec<Arc<RgbaImage>>> {
+    static IMAGES: OnceLock<Arc<Vec<Arc<RgbaImage>>>> = OnceLock::new();
+    IMAGES
+        .get_or_init(|| {
+            Arc::new(
+                skins::TEXTURES_TEAM
+                    .iter()
+                    .filter_map(|png| image::load_from_memory(png).ok())
+                    .map(|i| Arc::new(i.to_rgba8()))
+                    .collect(),
+            )
+        })
+        .clone()
+}
+
 pub fn definir(png: &[u8], fin: bool, cape: Option<&[u8]>, elytres: bool) {
+    let animee = cape
+        .is_some_and(|c| c == skins::texture_team())
+        .then(images_team);
     let skin = image::load_from_memory(png)
         .ok()
         .map(|i| Arc::new(i.to_rgba8()));
@@ -229,6 +259,7 @@ pub fn definir(png: &[u8], fin: bool, cape: Option<&[u8]>, elytres: bool) {
     if skin.is_some() {
         m.skin = skin;
     }
+    m.cape_animee = animee;
     m.cape = cape;
     m.fin = fin;
     m.elytres = elytres;
