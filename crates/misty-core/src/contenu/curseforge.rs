@@ -194,7 +194,35 @@ fn vrai() -> bool {
     true
 }
 
+/// Adresse du fichier sur le CDN de CurseForge, d'après son id et son nom : celle que le site
+/// donne. Elle marche aussi pour les fichiers dont l'API ne donne pas l'adresse.
+pub fn url_cdn(id: i64, nom: &str, hote: &str) -> String {
+    format!(
+        "https://{hote}/files/{}/{}/{}",
+        id / 1000,
+        id % 1000,
+        urlencoding::encode(nom)
+    )
+}
+
+/// Les deux hôtes du CDN, le second quand le premier ne répond pas.
+pub const HOTES_CDN: [&str; 2] = ["edge.forgecdn.net", "mediafilez.forgecdn.net"];
+
 impl FichierCF {
+    /// L'adresse de l'API, sinon celle du CDN (auteur qui interdit les autres applications).
+    pub fn url(&self) -> Option<String> {
+        self.download_url
+            .clone()
+            .filter(|u| !u.is_empty())
+            .or_else(|| self.url_cdn())
+    }
+
+    /// L'adresse du fichier sur le CDN, s'il a un id et un nom.
+    pub fn url_cdn(&self) -> Option<String> {
+        (self.id > 0 && !self.file_name.is_empty())
+            .then(|| url_cdn(self.id, &self.file_name, HOTES_CDN[0]))
+    }
+
     pub fn sha1(&self) -> Option<&str> {
         self.hashes
             .iter()
@@ -552,7 +580,7 @@ impl FichierCF {
             projet: mod_id.to_string(),
             nom: self.display_name.clone(),
             nom_fichier: self.file_name.clone(),
-            url: self.download_url.clone().filter(|u| !u.is_empty()),
+            url: self.url(),
             sha1: self.sha1().map(str::to_string),
             stable: self.release_type == 1,
             client_side: Some(client),
@@ -774,12 +802,13 @@ mod tests_source {
                 version: None
             }]
         );
-        // téléchargement interdit par l'auteur : pas d'adresse
-        assert!(fichier(8, &[], true, None).vers_contenu(42).url.is_none());
-        assert!(fichier(9, &[], true, Some(""))
-            .vers_contenu(42)
-            .url
-            .is_none());
+        // téléchargement interdit par l'auteur : l'adresse du CDN
+        let url = |f: FichierCF| f.vers_contenu(42).url.unwrap_or_default();
+        assert!(
+            url(fichier(8, &[], true, None)).starts_with("https://edge.forgecdn.net/files/0/8/")
+        );
+        assert!(url(fichier(9, &[], true, Some("")))
+            .starts_with("https://edge.forgecdn.net/files/0/9/"));
     }
 
     #[test]
@@ -799,6 +828,14 @@ mod tests_source {
         assert_eq!(
             CurseForge.page_version(None, "42", &v),
             "https://www.curseforge.com/projects/42"
+        );
+    }
+
+    #[test]
+    fn adresse_sur_le_cdn() {
+        assert_eq!(
+            url_cdn(4504046, "jei-1.20.1-forge 15.2+0.27.jar", HOTES_CDN[0]),
+            "https://edge.forgecdn.net/files/4504/46/jei-1.20.1-forge%2015.2%2B0.27.jar"
         );
     }
 }

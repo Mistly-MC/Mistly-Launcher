@@ -441,6 +441,20 @@ pub struct ContextePlantage {
     pub version_proposee: Option<String>,
 }
 
+/// Lignes de la console montrées au plus dans la boîte d'un plantage.
+const DETAILS_MAX: usize = 3;
+
+/// `texte` coupé à `max` caractères, avec « … ».
+fn couper(texte: &str, max: usize) -> String {
+    if texte.chars().count() <= max {
+        return texte.to_string();
+    }
+    format!(
+        "{}…",
+        texte.chars().take(max - 1).collect::<String>().trim_end()
+    )
+}
+
 /// Fin d'une partie plantée : explique la cause reconnue dans une boîte (sans lire les logs),
 /// et propose de jouer sans Mistly Client quand il était dans la partie (Fabric, NeoForge).
 /// Les mods en cause trouvés dans le profil s'y désactivent ou changent de version en un clic ;
@@ -469,7 +483,19 @@ pub fn signaler_plantage(
     if let Some(d) = &diagnostic {
         if !d.details.is_empty() {
             message.push_str("\n\n");
-            let liste: Vec<String> = d.details.iter().map(|l| format!("• {l}")).collect();
+            // la boîte reste courte : 3 lignes, coupées ; le reste est dans la console
+            let mut liste: Vec<String> = d
+                .details
+                .iter()
+                .take(DETAILS_MAX)
+                .map(|l| format!("• {}", couper(l, 110)))
+                .collect();
+            if d.details.len() > DETAILS_MAX {
+                liste.push(loc::tf(
+                    "Manuel_Autres",
+                    &[&(d.details.len() - DETAILS_MAX)],
+                ));
+            }
             message.push_str(&liste.join("\n"));
         }
     }

@@ -290,6 +290,7 @@ component CarteFamille inherits Rectangle {
                 }
             }
             Text {
+                min-width: self.preferred-width;
                 text: root.f.loader + "  ·  " + root.f.versions.length + " " + (root.f.versions.length > 1 ? Tr.t("Misty_Versions") : Tr.t("Misty_Version"));
                 font-family: Theme.mono-font;
                 font-size: 11.5px;
@@ -297,17 +298,22 @@ component CarteFamille inherits Rectangle {
                 color: Theme.dark ? #C9CCD3 : Theme.ink-2;
             }
         }
-        Rectangle { horizontal-stretch: 1; }
-        HorizontalLayout {
-            alignment: end;
-            spacing: 6px;
-            for v in root.f.versions: VerticalLayout {
-                alignment: center;
-                PuceVersionMisty {
-                    version: v;
-                    checked: v == HomeState.misty-mc;
-                    clicked => { HomeState.misty-select(v); }
-                }
+        // les puces en grille, alignées à droite : elles passent à la ligne au lieu de déborder
+        grille := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 90px;
+            property <length> pas-x: 82px;
+            property <length> pas-y: 36px;
+            property <int> colonnes: max(1, floor((self.width + 6px) / self.pas-x));
+            property <int> par-ligne: min(self.colonnes, root.f.versions.length);
+            property <int> lignes: ceil(root.f.versions.length / self.colonnes);
+            for v[i] in root.f.versions: PuceVersionMisty {
+                width: grille.pas-x - 6px;
+                x: grille.width - (grille.par-ligne - mod(i, grille.colonnes)) * grille.pas-x + 6px;
+                y: (grille.height - grille.lignes * grille.pas-y + 4px) / 2 + floor(i / grille.colonnes) * grille.pas-y;
+                version: v;
+                checked: v == HomeState.misty-mc;
+                clicked => { HomeState.misty-select(v); }
             }
         }
         if root.f.selected: VerticalLayout {
