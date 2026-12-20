@@ -9,6 +9,9 @@
 - The launcher no longer froze when you came back to it after a while, or while a game was starting ("Mistly Launcher is not responding"): it emptied all its memory to Windows in the background and then had to read everything back from the disk
 - Faster game launches on a slow connection: the Java check no longer waits for Mojang when Java is already installed (3 seconds at most instead of up to 5 minutes), and reads its list once per launcher start
 - The log notes how long the launch preparation took, and when the window stays frozen for more than 2 seconds
+- CurseForge modpacks install their mods by themselves: the files whose author blocks other apps are taken from Modrinth when they are there, otherwise straight from the CurseForge CDN (checked with their SHA-1). Same for a single mod, world or resource pack. No more manual downloads, except if the CDN is down
+- Choose a version: the version chips wrap onto a second line instead of running under the check mark, and the "Fabric · 7 versions" line is no longer cut
+- The crash window stays short: 3 lines of the log at most (cut), then "… and N more"; the rest is in the console
 
 ## 0.5.3-beta.4
 ### Launcher

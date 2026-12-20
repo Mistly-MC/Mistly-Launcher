@@ -746,7 +746,7 @@ async fn mettre_a_jour_sans_arret(
             .into_iter()
             .next()
             .ok_or(crate::contenu::ContenuErreur::ModpackSansVersion)?;
-        let Some(url) = fichier.download_url.clone().filter(|u| !u.is_empty()) else {
+        let Some(url) = fichier.url() else {
             anyhow::bail!(crate::contenu::ContenuErreur::ModpackInterdit);
         };
         let mut zip =
@@ -803,11 +803,7 @@ async fn fichiers_d_une_version(
                 .into_iter()
                 .next()
                 .ok_or_else(|| anyhow::anyhow!("?"))?;
-            let url = fichier
-                .download_url
-                .clone()
-                .filter(|u| !u.is_empty())
-                .ok_or_else(|| anyhow::anyhow!("?"))?;
+            let url = fichier.url().ok_or_else(|| anyhow::anyhow!("?"))?;
             let mut zip =
                 telecharger_archive(&url, fichier.sha1(), &progression, &mut temporaire).await?;
             let manifeste: curseforge::ManifestCF = lire_json(&mut zip, "manifest.json")?;
@@ -1084,7 +1080,7 @@ async fn installer_curseforge(
         })
         .or_else(|| fichiers_pack.first())
         .ok_or(crate::contenu::ContenuErreur::ModpackSansVersion)?;
-    let Some(url) = fichier_pack.download_url.clone().filter(|u| !u.is_empty()) else {
+    let Some(url) = fichier_pack.url() else {
         anyhow::bail!(crate::contenu::ContenuErreur::ModpackInterdit);
     };
 
@@ -1104,6 +1100,8 @@ async fn installer_curseforge(
 struct FichierPackCF {
     /// None : l'auteur interdit le téléchargement par une application
     url: Option<String>,
+    /// Adresse sur le CDN, essayée pour ces fichiers-là quand Modrinth ne les a pas
+    cdn: Option<String>,
     destination: PathBuf,
     sha1: Option<String>,
     meta: ContenuMeta,
@@ -1157,6 +1155,7 @@ async fn fichiers_curseforge(
             .unwrap_or_else(|| fichier.display_name.clone());
         liste.push(FichierPackCF {
             url: fichier.download_url.clone().filter(|u| !u.is_empty()),
+            cdn: fichier.url_cdn(),
             sha1: fichier.sha1().map(str::to_string),
             meta: ContenuMeta {
                 chemin: content::relatif(instance, &destination),
@@ -1338,6 +1337,22 @@ fn trouve_sur_modrinth(
     b.destination = destination;
 }
 
+/// Télécharge un fichier depuis le CDN de CurseForge, sur le second hôte si le premier échoue.
+async fn telecharger_cdn(url: &str, destination: &Path, sha1: Option<&str>) -> bool {
+    let mut derniere = None;
+    for hote in curseforge::HOTES_CDN {
+        let adresse = url.replacen(curseforge::HOTES_CDN[0], hote, 1);
+        match download::fichier(&adresse, destination, sha1).await {
+            Ok(()) => return true,
+            Err(e) => derniere = Some(e),
+        }
+    }
+    if let Some(e) = derniere {
+        crate::systeme::journal::avert(&format!("CDN de CurseForge, {url} : {e}"));
+    }
+    false
+}
+
 /// Applique l'archive CurseForge déjà ouverte au profil visé, puis télécharge ses fichiers.
 /// `version_repli` : nom de version à utiliser si le manifeste n'en a pas.
 async fn appliquer_curseforge(
@@ -1398,9 +1413,13 @@ async fn appliquer_curseforge(
     let mut restants = Vec::new();
     let mut metas = Vec::new();
     let mut a_telecharger = Vec::new();
+    let mut par_cdn = Vec::new();
     for f in fichiers {
-        let Some(url) = f.url else {
-            restants.push(f.bloque);
+        let Some(url) = f.url.clone() else {
+            match f.cdn.clone() {
+                Some(cdn) => par_cdn.push((cdn, f)),
+                None => restants.push(f.bloque),
+            }
             continue;
         };
         if let Some(destination) = destination_utile(&f.destination, f.sha1.as_deref()) {
@@ -1417,6 +1436,25 @@ async fn appliquer_curseforge(
         },
     )
     .await?;
+    // ni dans l'API ni sur Modrinth : le CDN de CurseForge ; ce qui échoue reste à la main
+    let essais: Vec<(bool, FichierPackCF)> =
+        futures::stream::iter(par_cdn.into_iter().map(|(cdn, f)| async move {
+            let ok = match destination_utile(&f.destination, f.sha1.as_deref()) {
+                None => true,
+                Some(destination) => telecharger_cdn(&cdn, &destination, f.sha1.as_deref()).await,
+            };
+            (ok, f)
+        }))
+        .buffer_unordered(6)
+        .collect()
+        .await;
+    for (ok, f) in essais {
+        if ok {
+            metas.push(f.meta);
+        } else {
+            restants.push(f.bloque);
+        }
+    }
     content::enregistrer_metas(&instance, metas)?;
 
     progression(loc::t("Progres_Config"));
@@ -1630,6 +1668,7 @@ mod tests_reseau {
         let i = instances::creer("test bloques", "1.21.1", loaders::FABRIC, None).unwrap();
         let mut liste = vec![FichierPackCF {
             url: None,
+            cdn: None,
             destination: i.dossier().join("mods").join("sodium-cf.jar"),
             sha1: None,
             meta: ContenuMeta {
