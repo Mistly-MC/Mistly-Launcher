@@ -897,7 +897,6 @@
   "Compte_AjouterMs": "Aggiungi un account Microsoft",
   "Compte_AjouterMs_Texte": "Cambia account senza accedere di nuovo.",
   "Compte_SeConnecterMs": "Accedi con Microsoft",
-  "Compte_Jetons_Info": "I token di accesso sono conservati in Gestione credenziali di Windows (su Linux, nel portachiavi), mai in un semplice file.",
   "Param_Langue_Info": "Le traduzioni vengono dalla comunità. Vuoi aiutare? Unisciti al server Discord.",
   "Param_Langue_Aider": "Aiuta a tradurre",
   "Param_Discord_Lien_Texte": "Aiuto, novità e amici con cui giocare",

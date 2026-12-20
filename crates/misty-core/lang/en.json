@@ -897,7 +897,6 @@
   "Compte_AjouterMs": "Add a Microsoft account",
   "Compte_AjouterMs_Texte": "Switch accounts without signing in again.",
   "Compte_SeConnecterMs": "Sign in with Microsoft",
-  "Compte_Jetons_Info": "Sign-in tokens are kept in the Windows Credential Manager (on Linux, in your keyring), never in a plain file.",
   "Param_Langue_Info": "Translations come from the community. Want to help? Join the Discord server.",
   "Param_Langue_Aider": "Help translate",
   "Param_Discord_Lien_Texte": "Help, news and friends to play with",

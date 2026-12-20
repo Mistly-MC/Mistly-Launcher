@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Microsoft アカウントを追加",
   "Compte_AjouterMs_Texte": "再サインインせずにアカウントを切り替えられます。",
   "Compte_SeConnecterMs": "Microsoft でサインイン",
-  "Compte_Jetons_Info": "サインイントークンは Windows 資格情報マネージャー（Linux ではキーリング）に保存され、通常のファイルには保存されません。",
   "Param_Langue_Info": "翻訳はコミュニティによるものです。協力したい方は Discord サーバーへどうぞ。",
   "Param_Langue_Aider": "翻訳に協力",
   "Param_Discord_Lien_Texte": "サポート、ニュース、一緒に遊ぶ仲間",

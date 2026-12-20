@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Dodaj konto Microsoft",
   "Compte_AjouterMs_Texte": "Przełączaj konta bez ponownego logowania.",
   "Compte_SeConnecterMs": "Zaloguj się przez Microsoft",
-  "Compte_Jetons_Info": "Tokeny logowania są przechowywane w Menedżerze poświadczeń Windows (na Linuksie w twoim pęku kluczy), nigdy w zwykłym pliku.",
   "Param_Langue_Info": "Tłumaczenia pochodzą od społeczności. Chcesz pomóc? Dołącz do serwera Discord.",
   "Param_Langue_Aider": "Pomóż tłumaczyć",
   "Param_Discord_Lien_Texte": "Pomoc, nowości i znajomi do gry",

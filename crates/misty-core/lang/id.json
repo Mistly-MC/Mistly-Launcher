@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Tambah akun Microsoft",
   "Compte_AjouterMs_Texte": "Ganti akun tanpa harus masuk lagi.",
   "Compte_SeConnecterMs": "Masuk dengan Microsoft",
-  "Compte_Jetons_Info": "Token login Anda disimpan di Pengelola Kredensial Windows (keyring di Linux), tidak pernah di file biasa.",
   "Param_Langue_Info": "Terjemahan berasal dari komunitas. Ingin membantu? Gabung ke server Discord.",
   "Param_Langue_Aider": "Bantu menerjemahkan",
   "Param_Discord_Lien_Texte": "Bantuan, berita, dan teman untuk bermain",

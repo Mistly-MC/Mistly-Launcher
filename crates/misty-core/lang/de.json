@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Microsoft-Konto hinzufügen",
   "Compte_AjouterMs_Texte": "Konten wechseln, ohne dich erneut anzumelden.",
   "Compte_SeConnecterMs": "Mit Microsoft anmelden",
-  "Compte_Jetons_Info": "Anmelde-Tokens werden in der Windows-Anmeldeinformationsverwaltung gespeichert (unter Linux im Schlüsselbund), nie in einer einfachen Datei.",
   "Param_Langue_Info": "Übersetzungen kommen aus der Community. Willst du helfen? Tritt dem Discord-Server bei.",
   "Param_Langue_Aider": "Beim Übersetzen helfen",
   "Param_Discord_Lien_Texte": "Hilfe, Neuigkeiten und Freunde zum Spielen",

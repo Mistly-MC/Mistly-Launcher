@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Microsoft 계정 추가",
   "Compte_AjouterMs_Texte": "다시 로그인하지 않고 계정을 전환하세요.",
   "Compte_SeConnecterMs": "Microsoft로 로그인",
-  "Compte_Jetons_Info": "로그인 토큰은 Windows 자격 증명 관리자(Linux에서는 키링)에 보관되며, 일반 파일에는 절대 저장되지 않습니다.",
   "Param_Langue_Info": "번역은 커뮤니티에서 옵니다. 돕고 싶나요? Discord 서버에 참여하세요.",
   "Param_Langue_Aider": "번역 돕기",
   "Param_Discord_Lien_Texte": "도움말, 소식, 함께 플레이할 친구",

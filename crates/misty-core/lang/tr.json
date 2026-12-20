@@ -867,7 +867,6 @@
   "Compte_AjouterMs": "Microsoft hesabı ekle",
   "Compte_AjouterMs_Texte": "Yeniden giriş yapmadan hesap değiştir.",
   "Compte_SeConnecterMs": "Microsoft ile giriş yap",
-  "Compte_Jetons_Info": "Giriş belirteçleri Windows Kimlik Bilgileri Yöneticisi'nde (Linux'ta anahtarlıkta) saklanır, asla düz bir dosyada değil.",
   "Param_Langue_Info": "Çeviriler topluluktan gelir. Yardım etmek ister misin? Discord sunucusuna katıl.",
   "Param_Langue_Aider": "Çeviriye yardım et",
   "Param_Discord_Lien_Texte": "Yardım, haberler ve birlikte oynayacak arkadaşlar",

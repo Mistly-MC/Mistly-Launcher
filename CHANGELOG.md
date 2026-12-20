@@ -17,6 +17,8 @@
 - Gallery: "Use as launcher background" puts one of your in-game screenshots behind the launcher; Settings → Appearance can remove it
 - Friends: "… is typing" shows under the chat while your friend writes (not with read receipts turned off)
 - Smaller launcher: the interface code is built for size, the executable goes from 55 to 47 MB
+- Home: no more moon (Mistly Client) or gear (Horizon) in the top right corner
+- Settings → Account: "Full sign-out" is now a row under "Choose the account before each game", with its description; the note about where sign-in tokens are kept is gone
 
 ## 0.5.3-beta.4
 ### Launcher
