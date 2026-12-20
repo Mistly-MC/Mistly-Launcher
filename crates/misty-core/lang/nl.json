@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "Lijstweergave",
   "Amis_SansCompte": "{0} heeft nog geen Minecraft-account aan zijn Mist ID gekoppeld.",
 
-  "Debug_IntroFermer": "Eerste start sluiten"
+  "Debug_IntroFermer": "Eerste start sluiten",
+  "Galerie_Fond": "Gebruiken als launcher-achtergrond",
+  "Galerie_Fond_Fait": "Achtergrond gewijzigd: te zien op Home en in Instellingen",
+  "Param_FondPerso": "Eigen achtergrond",
+  "Param_FondPerso_Texte": "Een screenshot uit de galerij staat achter Home en Instellingen",
+  "Param_FondPerso_Retirer": "Verwijderen",
+  "Chat_Ecrit": "is aan het typen…"
 }

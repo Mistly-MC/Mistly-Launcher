@@ -43,6 +43,9 @@ export global Theme {
     in-out property <int> bg-visibility: 10;
     /// Captures du jeu en fond (accueil, options) : désactivables dans Apparence
     in-out property <bool> images-fond: true;
+    /// le fond choisi dans la galerie (`fond-perso-actif` : à la place des images du launcher)
+    in-out property <image> fond-perso;
+    in-out property <bool> fond-perso-actif: false;
     /// Opacité des menus (cartes, tuiles, panneaux de toutes les pages) : 10 = opaques, 2 = le fond se voit à travers
     in-out property <int> opacite-menus: 10;
     /// Fond flouté derrière les fenêtres (options…)

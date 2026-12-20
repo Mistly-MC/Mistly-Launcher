@@ -545,6 +545,8 @@ pub struct Conversation {
     pub vu: u64,
     /// messages supprimés par leur auteur (à retirer de l'affichage)
     pub supprimes: Vec<u64>,
+    /// l'ami est en train d'écrire
+    pub ecrit: bool,
 }
 
 /// Les messages avec cet ami, après `apres` (0 : les derniers). La lecture les marque comme lus.
@@ -572,6 +574,7 @@ pub async fn messages(uuid: &str, apres: u64) -> anyhow::Result<Option<Conversat
             .as_array()
             .map(|l| l.iter().filter_map(|i| i.as_u64()).collect())
             .unwrap_or_default(),
+        ecrit: v["typing"].as_bool().unwrap_or(false),
     }))
 }
 
@@ -597,6 +600,15 @@ pub fn hors_ligne(e: &anyhow::Error) -> bool {
     e.chain()
         .filter_map(|c| c.downcast_ref::<reqwest::Error>())
         .any(|r| r.is_connect() || r.is_timeout() || r.is_request())
+}
+
+/// Dit au site qu'on écrit à cet ami (« en train d'écrire » chez lui pendant quelques secondes).
+/// Pas avec les confirmations de lecture coupées : c'est le même genre d'information.
+pub async fn signaler_ecriture(uuid: &str) {
+    if !crate::systeme::reglages::lire().confirmations_lecture {
+        return;
+    }
+    let _ = reseau::requete(|_| http::client().post(format!("{API}/messages/{uuid}/typing"))).await;
 }
 
 /// Envoie un message à cet ami.

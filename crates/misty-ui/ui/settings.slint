@@ -1886,6 +1886,17 @@ export component SettingsModal inherits Rectangle {
                                 checked <=> SettingsState.bg-images;
                                 toggled(v) => { SettingsState.bg-images-toggled(v); }
                             }
+                            if SettingsState.bg-images && Theme.fond-perso-actif: Ligne {
+                                titre: Tr.t("Param_FondPerso");
+                                texte: Tr.t("Param_FondPerso_Texte");
+                                VerticalLayout {
+                                    alignment: center;
+                                    MButton {
+                                        text: Tr.t("Param_FondPerso_Retirer");
+                                        clicked => { SettingsState.fond-perso-retirer(); }
+                                    }
+                                }
+                            }
                             if SettingsState.bg-images: Ligne {
                                 titre: Tr.t("Param_FondVisible");
                                 texte: Tr.t("Param_FondVisible_Texte");

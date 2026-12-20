@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "Tampilan daftar",
   "Amis_SansCompte": "{0} belum menautkan akun Minecraft ke Mist ID-nya.",
 
-  "Debug_IntroFermer": "Tutup peluncuran pertama"
+  "Debug_IntroFermer": "Tutup peluncuran pertama",
+  "Galerie_Fond": "Jadikan latar launcher",
+  "Galerie_Fond_Fait": "Latar diganti: tampil di Beranda dan Pengaturan",
+  "Param_FondPerso": "Latar kustom",
+  "Param_FondPerso_Texte": "Tangkapan layar dari galeri ada di belakang Beranda dan Pengaturan",
+  "Param_FondPerso_Retirer": "Hapus",
+  "Chat_Ecrit": "sedang mengetik…"
 }

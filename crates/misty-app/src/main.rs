@@ -714,6 +714,19 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         attendre(900).await;
         photo(&app, "8-grand-options", &dossier);
         ui::settings::fermer(&app);
+        // fond choisi dans la galerie : l'accueil le prend à la place de ses images
+        let theme = app.ui.global::<Theme>();
+        theme.set_fond_perso(
+            slint::Image::load_from_path(std::path::Path::new(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/assets/scenes/fond-bedrock.jpg"
+            )))
+            .unwrap_or_default(),
+        );
+        theme.set_fond_perso_actif(true);
+        attendre(900).await;
+        photo(&app, "9a-fond-perso", &dossier);
+        theme.set_fond_perso_actif(false);
         let _ = slint::quit_event_loop();
     });
 }

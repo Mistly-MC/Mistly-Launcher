@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "リスト表示",
   "Amis_SansCompte": "{0} はまだ Mist ID に Minecraft アカウントを連携していません。",
 
-  "Debug_IntroFermer": "初回起動を閉じる"
+  "Debug_IntroFermer": "初回起動を閉じる",
+  "Galerie_Fond": "ランチャーの背景にする",
+  "Galerie_Fond_Fait": "背景を変更しました：ホームと設定に表示されます",
+  "Param_FondPerso": "カスタム背景",
+  "Param_FondPerso_Texte": "ギャラリーのスクリーンショットがホームと設定の背景になります",
+  "Param_FondPerso_Retirer": "削除",
+  "Chat_Ecrit": "が入力中…"
 }

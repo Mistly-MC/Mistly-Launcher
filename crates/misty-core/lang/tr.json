@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "Liste görünümü",
   "Amis_SansCompte": "{0} henüz Mist ID'sine bir Minecraft hesabı bağlamadı.",
 
-  "Debug_IntroFermer": "İlk açılışı kapat"
+  "Debug_IntroFermer": "İlk açılışı kapat",
+  "Galerie_Fond": "Başlatıcı arka planı yap",
+  "Galerie_Fond_Fait": "Arka plan değişti: Ana sayfada ve Ayarlar'da görünür",
+  "Param_FondPerso": "Özel arka plan",
+  "Param_FondPerso_Texte": "Galeriden bir ekran görüntüsü Ana sayfa ve Ayarlar'ın arkasında",
+  "Param_FondPerso_Retirer": "Kaldır",
+  "Chat_Ecrit": "yazıyor…"
 }

@@ -1228,5 +1228,11 @@
   "Profil_Vue_Liste": "Widok listy",
   "Amis_SansCompte": "{0} nie połączył jeszcze konta Minecraft ze swoim Mist ID.",
 
-  "Debug_IntroFermer": "Zamknij pierwsze uruchomienie"
+  "Debug_IntroFermer": "Zamknij pierwsze uruchomienie",
+  "Galerie_Fond": "Ustaw jako tło launchera",
+  "Galerie_Fond_Fait": "Tło zmienione: widać je na stronie głównej i w ustawieniach",
+  "Param_FondPerso": "Własne tło",
+  "Param_FondPerso_Texte": "Zrzut z galerii jest za stroną główną i ustawieniami",
+  "Param_FondPerso_Retirer": "Usuń",
+  "Chat_Ecrit": "pisze…"
 }

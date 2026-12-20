@@ -1258,5 +1258,11 @@
   "Profil_Vue_Liste": "List view",
   "Amis_SansCompte": "{0} hasn't linked a Minecraft account to their Mist ID yet.",
 
-  "Debug_IntroFermer": "Close the first launch"
+  "Debug_IntroFermer": "Close the first launch",
+  "Galerie_Fond": "Use as launcher background",
+  "Galerie_Fond_Fait": "Background changed: it shows on Home and in Settings",
+  "Param_FondPerso": "Custom background",
+  "Param_FondPerso_Texte": "A screenshot from the gallery is behind Home and Settings",
+  "Param_FondPerso_Retirer": "Remove",
+  "Chat_Ecrit": "is typing…"
 }

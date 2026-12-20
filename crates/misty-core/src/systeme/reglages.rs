@@ -172,6 +172,10 @@ pub struct Reglages {
     /// Captures du jeu en fond de l'accueil et des options (désactivables : fond uni)
     #[serde(default = "vrai")]
     pub images_fond: bool,
+    /// Une capture de la galerie choisie comme fond de l'accueil et des options (voir
+    /// `galerie::fond_perso`), à la place des images du launcher
+    #[serde(default)]
+    pub fond_perso: bool,
     /// Page Profils : les profils en grille de cartes plutôt qu'en lignes
     #[serde(default)]
     pub profils_grille: bool,

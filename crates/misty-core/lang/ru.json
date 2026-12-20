@@ -1258,5 +1258,11 @@
   "Profil_Vue_Liste": "Список",
   "Amis_SansCompte": "{0} ещё не привязал аккаунт Minecraft к своему Mist ID.",
 
-  "Debug_IntroFermer": "Закрыть первый запуск"
+  "Debug_IntroFermer": "Закрыть первый запуск",
+  "Galerie_Fond": "Сделать фоном лаунчера",
+  "Galerie_Fond_Fait": "Фон изменён: он виден на главной и в настройках",
+  "Param_FondPerso": "Свой фон",
+  "Param_FondPerso_Texte": "Скриншот из галереи стоит за главной и настройками",
+  "Param_FondPerso_Retirer": "Убрать",
+  "Chat_Ecrit": "печатает…"
 }

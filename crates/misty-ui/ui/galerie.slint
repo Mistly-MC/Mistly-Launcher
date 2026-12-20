@@ -147,6 +147,11 @@ export component Visionneuse inherits Rectangle {
                 clicked => { GalerieState.montrer(root.index); }
             }
             MButton {
+                text: Tr.t("Galerie_Fond");
+                icon: "galerie";
+                clicked => { GalerieState.fond(root.index); }
+            }
+            MButton {
                 text: Tr.t("Galerie_Supprimer");
                 icon: "poubelle";
                 kind: 2;

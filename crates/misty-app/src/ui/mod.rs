@@ -222,6 +222,17 @@ pub fn installer(app: &Rc<App>) {
         .set_opacite_menus(reglages::lire().opacite_menus as i32);
     ui.global::<crate::Theme>()
         .set_images_fond(reglages::lire().images_fond);
+    // le fond choisi dans la galerie, lu hors du thread de l'interface
+    if reglages::lire().fond_perso {
+        let a = app.clone();
+        lancer(async move {
+            if let Some(img) = a.bloquant(misty_core::media::galerie::fond_perso).await {
+                let theme = a.ui.global::<crate::Theme>();
+                theme.set_fond_perso(slint::Image::from_rgba8(images::tampon(&img)));
+                theme.set_fond_perso_actif(true);
+            }
+        });
+    }
 
     // Fenêtre
     let a = app.clone();
@@ -663,8 +674,9 @@ fn suivre_agrandissement(app: &App) {
     }
 }
 
-/// Le décor (paysage, brume) ne bouge que quand on regarde le launcher : fenêtre au premier plan,
-/// pas réduite, et aucune partie en cours. Sinon il s'arrête, et la fenêtre n'est plus redessinée
+/// Le décor (paysage, brume) ne bouge que quand on regarde le launcher : fenêtre au premier plan
+/// et pas réduite (même pendant une partie : si on est sur le launcher, on ne joue pas ; avant,
+/// le personnage du vestiaire restait figé dès qu'une partie tournait). Sinon il s'arrête, et la fenêtre n'est plus redessinée
 /// à chaque image (le jeu garde le processeur et la carte graphique). Pas pendant les captures
 /// d'écran de développement (fenêtre hors de l'écran, jamais au premier plan).
 fn suivre_decor(app: &App) {
@@ -672,7 +684,7 @@ fn suivre_decor(app: &App) {
     let mut regarde = true;
     fenetre(app, |w| regarde = au_premier_plan(w));
     let en_jeu = journal::partie_en_cours();
-    let anime = capture || (regarde && !en_jeu);
+    let anime = capture || regarde;
     let etat = app.ui.global::<AppState>();
     if etat.get_anime() != anime {
         etat.set_anime(anime);

@@ -94,7 +94,12 @@ pub struct Etat {
     /// excès d'affilée (l'attente double à chacun), et le dernier
     exces: u32,
     dernier_exces: Option<std::time::Instant>,
+    /// dernier « en train d'écrire » envoyé au site
+    dernier_signal: Option<std::time::Instant>,
 }
+
+/// Écart entre deux signaux « en train d'écrire » (le site l'éteint au bout de 6 s sans signal).
+const SIGNAL_ECRITURE: Duration = Duration::from_secs(3);
 
 fn s(app: &App) -> FriendsState<'_> {
     app.ui.global::<FriendsState>()
@@ -135,6 +140,29 @@ pub fn installer(app: &Rc<App>) {
     st.on_mistid_sign_in(move || crate::ui::settings::connecter_mistid(&a));
     let a = app.clone();
     st.on_open_chat(move |uuid| ouvrir_chat(&a, uuid.to_string()));
+    let a = app.clone();
+    st.on_typing(move || {
+        let maintenant = std::time::Instant::now();
+        let uuid = {
+            let mut etat = a.amis.borrow_mut();
+            let Some(uuid) = etat.chat.clone() else {
+                return;
+            };
+            if etat
+                .dernier_signal
+                .is_some_and(|d| maintenant.duration_since(d) < SIGNAL_ECRITURE)
+            {
+                return;
+            }
+            etat.dernier_signal = Some(maintenant);
+            uuid
+        };
+        let b = a.clone();
+        lancer(async move {
+            b.bg(async move { amis::signaler_ecriture(&uuid).await })
+                .await;
+        });
+    });
     let a = app.clone();
     st.on_send(move || {
         let a = a.clone();
@@ -748,8 +776,10 @@ fn ouvrir_chat(app: &Rc<App>, uuid: String) {
         etat.chat = Some(uuid);
         etat.fil.clear();
         etat.vu = 0;
+        etat.dernier_signal = None;
     }
     let st = s(app);
+    st.set_friend_typing(false);
     st.set_messages(modele(Vec::new()));
     st.set_draft(SharedString::new());
     st.set_chat_error(SharedString::new());
@@ -791,6 +821,7 @@ async fn charger_chat(app: &Rc<App>) {
     match resultat {
         Ok(Some(conversation)) => {
             st.set_chat_ready(true);
+            st.set_friend_typing(conversation.ecrit);
             let dernier = etat.fil.last().map_or(0, |m| m.id);
             // messages supprimés par leur auteur : retirés ici aussi
             etat.fil.retain(|m| !conversation.supprimes.contains(&m.id));

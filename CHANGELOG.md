@@ -12,6 +12,11 @@
 - CurseForge modpacks install their mods by themselves: the files whose author blocks other apps are taken from Modrinth when they are there, otherwise straight from the CurseForge CDN (checked with their SHA-1). Same for a single mod, world or resource pack. No more manual downloads, except if the CDN is down
 - Choose a version: the version chips wrap onto a second line instead of running under the check mark, and the "Fabric · 7 versions" line is no longer cut
 - The crash window stays short: 3 lines of the log at most (cut), then "… and N more"; the rest is in the console
+- Big modpacks no longer freeze the launcher when you press Play ("Mistly Launcher is not responding" at 100 %): the mods are checked once and remembered, off the interface
+- Wardrobe: the capes, wings, hats, tags and emotes buttons always move the character again, also while a game is running
+- Gallery: "Use as launcher background" puts one of your in-game screenshots behind the launcher; Settings → Appearance can remove it
+- Friends: "… is typing" shows under the chat while your friend writes (not with read receipts turned off)
+- Smaller launcher: the interface code is built for size, the executable goes from 55 to 47 MB
 
 ## 0.5.3-beta.4
 ### Launcher
