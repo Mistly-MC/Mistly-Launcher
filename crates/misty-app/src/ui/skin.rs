@@ -134,7 +134,7 @@ pub fn installer(app: &Rc<App>) {
             afficher_steve(&a, false);
         }
         montrer_limite(&a); // limite atteinte pendant le préchargement : on prévient maintenant
-        // un cosmétique donné (ou retiré) depuis le tableau de bord se voit à l'ouverture
+                            // un cosmétique donné (ou retiré) depuis le tableau de bord se voit à l'ouverture
         verifier_early(&a);
     });
 
