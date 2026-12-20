@@ -67,13 +67,15 @@ pub const CAPE: &str = "misty_cape";
 pub const ELYTRES: &str = "misty_elytra";
 /// Cape des premiers joueurs (le site dit qui y a droit : `early()`).
 pub const CAPE_EARLY: &str = "early_cape";
+/// Cape de l'équipe Mistly, animée en jeu (le site dit qui y a droit : le badge staff).
+pub const CAPE_TEAM: &str = "team_cape";
 /// Sur la tête : un petit nuage.
 pub const CLOUDLY: &str = "cloudly";
 
 /// Styles du pseudo au-dessus de la tête (le tag) ; "" : le style classique.
 pub const TAGS: &[&str] = &["nuage"];
 
-const DOS: &[&str] = &[CAPE, ELYTRES, CAPE_EARLY];
+const DOS: &[&str] = &[CAPE, ELYTRES, CAPE_EARLY, CAPE_TEAM];
 /// Oreilles de lapin (modèle du site)
 pub const OREILLES: &str = "bunny";
 /// Bonnet de Noël (modèle du site)
