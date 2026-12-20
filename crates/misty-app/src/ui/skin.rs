@@ -76,9 +76,16 @@ pub fn installer(app: &Rc<App>) {
     if let Some(c) = skins::rendre_cape(skins::texture_early()) {
         st.set_misty_early_cape(Image::from_rgba8(images::tampon(&c)));
     }
-    if let Some(c) = skins::rendre_cape(skins::texture_team()) {
-        st.set_misty_team_cape(Image::from_rgba8(images::tampon(&c)));
+    // la cape de l'équipe est animée sur sa tuile, comme en jeu
+    let team: Vec<Image> = skins::TEXTURES_TEAM
+        .iter()
+        .filter_map(|png| skins::rendre_cape(png))
+        .map(|c| Image::from_rgba8(images::tampon(&c)))
+        .collect();
+    if let Some(premiere) = team.first() {
+        st.set_misty_team_cape(premiere.clone());
     }
+    st.set_misty_team_frames(modele(team));
     // les cosmétiques 3D du site : leur aperçu vient du modèle lui-même
     let apercu =
         |cle: &str| skins::apercu_modele(cle).map(|i| Image::from_rgba8(images::tampon(&i)));

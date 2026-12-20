@@ -128,9 +128,15 @@ pub fn avant_processus() {
     mode_eco(false);
 }
 
-/// Rend au système la mémoire que le launcher n'utilise pas en ce moment (elle revient d'elle-même
-/// quand il en a besoin). Appelé quand une partie démarre (la mémoire va au jeu) et quand le
-/// launcher reste en arrière-plan.
+/// Rend au système la mémoire que le launcher n'utilise pas en ce moment. Appelé quand une partie
+/// démarre (la mémoire va au jeu) et quand le launcher reste en arrière-plan.
+///
+/// Sous Windows, on ne vide plus la mémoire de travail (`SetProcessWorkingSetSize(-1, -1)`) : tout
+/// le launcher (code, polices, images) partait alors de la mémoire vive, souvent jusque sur le disque
+/// pendant qu'un jeu la remplissait, et il fallait tout relire au retour sur la fenêtre ou pendant
+/// le chargement du jeu (fenêtre figée, « Mistly Launcher ne répond pas »). On baisse plutôt la
+/// priorité de ses pages : Windows les reprend en premier s'il manque de mémoire, et seulement dans
+/// ce cas. `memoire_normale` la remet quand on revient sur le launcher.
 pub fn liberer_memoire() {
     // Linux (glibc) : les blocs libérés restent au processus tant qu'on ne les rend pas
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
@@ -144,13 +150,43 @@ pub fn liberer_memoire() {
         }
     }
     #[cfg(windows)]
-    {
-        use windows_sys::Win32::System::Threading::{GetCurrentProcess, SetProcessWorkingSetSize};
-        // SAFETY : pseudo-handle du processus courant ; (-1, -1) demande à Windows de retirer de
-        // la mémoire vive les pages inutilisées, sans rien libérer ni invalider.
-        unsafe {
-            SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
-        }
+    priorite_memoire(false);
+}
+
+/// Le launcher est de nouveau regardé : ses pages reprennent la priorité normale.
+pub fn memoire_normale() {
+    #[cfg(windows)]
+    priorite_memoire(true);
+}
+
+/// Priorité des pages mémoire du launcher : normale, ou basse (reprises en premier par Windows).
+#[cfg(windows)]
+fn priorite_memoire(normale: bool) {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use windows_sys::Win32::System::Threading::{
+        GetCurrentProcess, ProcessMemoryPriority, SetProcessInformation,
+        MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_LOW, MEMORY_PRIORITY_NORMAL,
+    };
+    static BASSE: AtomicBool = AtomicBool::new(false);
+    if BASSE.swap(!normale, Ordering::SeqCst) == !normale {
+        return;
+    }
+    let info = MEMORY_PRIORITY_INFORMATION {
+        MemoryPriority: if normale {
+            MEMORY_PRIORITY_NORMAL
+        } else {
+            MEMORY_PRIORITY_LOW
+        },
+    };
+    // SAFETY : pseudo-handle du processus courant (toujours valide) et pointeur vers une structure
+    // de la taille annoncée, comme l'exige l'API ; un refus de Windows est ignoré.
+    unsafe {
+        SetProcessInformation(
+            GetCurrentProcess(),
+            ProcessMemoryPriority,
+            &info as *const _ as *const core::ffi::c_void,
+            std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
+        );
     }
 }
 

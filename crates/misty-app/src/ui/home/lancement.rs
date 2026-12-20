@@ -15,6 +15,11 @@
 
 use super::*;
 
+thread_local! {
+    /// Quand le joueur a cliqué sur Jouer : le journal dit combien de temps la préparation a pris
+    static CLIC_JOUER: std::cell::Cell<Option<std::time::Instant>> = const { std::cell::Cell::new(None) };
+}
+
 pub(super) async fn jouer(app: &Rc<App>) {
     let misty =
         h(app).get_misty_selected() && app.home.borrow().profil.is_none() && client::disponible();
@@ -51,6 +56,7 @@ pub(super) async fn jouer(app: &Rc<App>) {
     }
 
     app.home.borrow_mut().installation_en_cours = true;
+    CLIC_JOUER.with(|c| c.set(Some(std::time::Instant::now())));
     h(app).set_play_enabled(false);
     h(app).set_selectors_enabled(false);
     // un jeton qui tiendra toute la partie (sinon « Invalid session » en rejoignant un serveur)
@@ -367,6 +373,12 @@ pub(super) async fn lancer_jeu(
     // serveurs et barres d'objets : les mêmes dans toutes les versions et tous les profils
     misty_core::contenu::partage::avant_partie(&options.dossier_jeu);
     let dossier_partie = options.dossier_jeu.clone();
+    if let Some(clic) = CLIC_JOUER.with(|c| c.take()) {
+        journal::info(&format!(
+            "Préparation de la partie : {} ms depuis le clic sur Jouer",
+            clic.elapsed().as_millis()
+        ));
+    }
     let partie = journal::nouvelle_partie(&titre);
     crate::ui::console::partie_lancee(app);
     let resultat = app

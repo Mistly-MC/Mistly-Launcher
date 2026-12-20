@@ -94,7 +94,7 @@ pub async fn assurer_json(dirs: &McDirs, id: &str) -> anyhow::Result<()> {
     if chemin.exists() {
         // le jeu est déjà là : une connexion lente ne doit pas retarder le lancement
         let Ok(Ok(versions)) =
-            tokio::time::timeout(std::time::Duration::from_secs(10), manifeste()).await
+            tokio::time::timeout(std::time::Duration::from_secs(3), manifeste()).await
         else {
             return Ok(());
         };

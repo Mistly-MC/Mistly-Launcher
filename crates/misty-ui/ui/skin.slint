@@ -95,6 +95,8 @@ export global SkinState {
     callback wings-color-changed();
     in property <image> misty-early-cape;
     in property <image> misty-team-cape;
+    /// Les images de son animation (une toutes les 70 ms, comme en jeu)
+    in property <[image]> misty-team-frames;
     in property <image> misty-cloudly;
     /// Misty Client (le mod en jeu) est dans ce launcher : l'article équipé se voit en jeu
     in property <bool> misty-in-game;
@@ -1220,7 +1222,7 @@ export component SkinPanel inherits Rectangle {
                     width: grille.case;
                     height: grille.haut;
                     nom: Tr.t("Cos_CapeTeam");
-                    image: SkinState.misty-team-cape;
+                    image: SkinState.misty-team-frames.length > 0 ? SkinState.misty-team-frames[Math.mod(floor(AppState.temps / 70ms), SkinState.misty-team-frames.length)] : SkinState.misty-team-cape;
                     a-image: true;
                     forme: 0;
                     badge: "Mistly Client";

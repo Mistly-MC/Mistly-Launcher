@@ -61,6 +61,22 @@ pub fn composant_pour(majeure: u32) -> &'static str {
     }
 }
 
+/// Temps laissé à la liste des Java de Mojang quand le Java voulu est déjà installé.
+const ATTENTE_SI_INSTALLE: std::time::Duration = std::time::Duration::from_secs(3);
+
+/// La liste des Java de Mojang, lue une fois par démarrage du launcher : elle ne change presque
+/// jamais, et chaque partie la redemandait.
+async fn runtimes() -> anyhow::Result<Value> {
+    static CACHE: tokio::sync::Mutex<Option<Value>> = tokio::sync::Mutex::const_new(None);
+    let mut cache = CACHE.lock().await;
+    if let Some(v) = cache.as_ref() {
+        return Ok(v.clone());
+    }
+    let v: Value = http::get_json(RUNTIMES_URL).await?;
+    *cache = Some(v.clone());
+    Ok(v)
+}
+
 /// Chemin de javaw.exe pour ce composant (téléchargé si besoin).
 pub async fn assurer(
     dirs: &McDirs,
@@ -73,7 +89,17 @@ pub async fn assurer(
     let javaw = dossier.join("bin").join(JAVA_JEU);
     let marqueur = dossier.join(".misty-version");
 
-    let tous: Value = match http::get_json(RUNTIMES_URL).await {
+    // Java déjà là : une connexion lente ne doit pas retarder le lancement (le client HTTP attend
+    // jusqu'à 5 minutes) ; on garde alors le Java installé
+    let liste = if javaw.exists() {
+        match tokio::time::timeout(ATTENTE_SI_INSTALLE, runtimes()).await {
+            Ok(r) => r,
+            Err(_) => return Ok(javaw),
+        }
+    } else {
+        runtimes().await
+    };
+    let tous: Value = match liste {
         Ok(v) => v,
         // Hors-ligne : on garde le Java déjà installé
         Err(e) if javaw.exists() => {

@@ -422,6 +422,18 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
         app.ui.global::<SkinState>().invoke_look_changed();
         attendre(3000).await;
         photo(&app, "0c-skin-misty", &dossier);
+        // la cape de l'équipe, animée : trois images à la suite
+        app.ui.global::<SkinState>().set_misty_team(true);
+        app.ui.global::<SkinState>().set_misty_equip(9);
+        app.ui.global::<SkinState>().invoke_look_changed();
+        attendre(2000).await;
+        for i in 0..3 {
+            photo(&app, &format!("0c1-skin-team-{i}"), &dossier);
+            attendre(250).await;
+        }
+        app.ui.global::<SkinState>().set_misty_equip(1);
+        app.ui.global::<SkinState>().invoke_look_changed();
+        attendre(1000).await;
         // survol du personnage en 3D : la partie cliquable s'illumine et son nom s'affiche
         for (v, nom) in [(0.22f32, "0c2-survol-tete"), (0.45, "0c3-survol-corps")] {
             app.ui.global::<SkinState>().invoke_hover(0.5, v);
