@@ -134,6 +134,8 @@ pub fn installer(app: &Rc<App>) {
             afficher_steve(&a, false);
         }
         montrer_limite(&a); // limite atteinte pendant le préchargement : on prévient maintenant
+                            // un cosmétique donné (ou retiré) depuis le tableau de bord se voit à l'ouverture
+        verifier_early(&a);
     });
 
     let a = app.clone();
@@ -298,6 +300,7 @@ fn verifier_early(app: &Rc<App>) {
         st.set_misty_early(true);
         st.set_misty_cape_ok(true);
         st.set_misty_cloudly_ok(true);
+        st.set_misty_team(false);
         return;
     };
     let a = app.clone();
@@ -447,6 +450,9 @@ pub fn session_changee(app: &Rc<App>) {
     } else if account::session().is_none() {
         afficher_steve(app, false);
     }
+    // les cosmétiques permis sont ceux de ce compte : au démarrage, il n'était souvent pas encore
+    // chargé (et la cape de l'équipe, jamais permise sans compte, restait verrouillée)
+    verifier_early(app);
 }
 
 /// Pas de compte connecté : on montre Steve en entier (skin par défaut de Minecraft).
