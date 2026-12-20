@@ -609,6 +609,14 @@ pub fn rendre_elytres(png: &[u8]) -> Option<RgbaImage> {
 
 /// Texture 64 × 32 de la cape et des élytres Misty, dessinée comme sur la boutique du site :
 /// cape en dégradé nuit avec un nuage, élytres en plumes avec un croissant de lune. PNG en mémoire.
+/// Texture de la cape de l'équipe Mistly : la première image de son animation en jeu (256 × 128,
+/// quatre fois la taille des autres), la même que celle du mod.
+pub fn texture_team() -> &'static [u8] {
+    include_bytes!(
+        "../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_00.png"
+    )
+}
+
 /// Texture de la cape early player (cape et élytres), la même que celle du mod.
 pub fn texture_early() -> &'static [u8] {
     include_bytes!(

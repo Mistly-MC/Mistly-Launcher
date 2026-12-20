@@ -76,6 +76,9 @@ pub fn installer(app: &Rc<App>) {
     if let Some(c) = skins::rendre_cape(skins::texture_early()) {
         st.set_misty_early_cape(Image::from_rgba8(images::tampon(&c)));
     }
+    if let Some(c) = skins::rendre_cape(skins::texture_team()) {
+        st.set_misty_team_cape(Image::from_rgba8(images::tampon(&c)));
+    }
     // les cosmétiques 3D du site : leur aperçu vient du modèle lui-même
     let apercu =
         |cle: &str| skins::apercu_modele(cle).map(|i| Image::from_rgba8(images::tampon(&i)));
@@ -196,6 +199,7 @@ fn tenue(app: &App) -> (Option<Vec<u8>>, bool) {
         1 => Some(skins::texture_misty()),
         2 => return (Some(skins::texture_misty().to_vec()), true),
         3 => Some(skins::texture_early()),
+        9 => Some(skins::texture_team()),
         _ => None,
     };
     if !st.get_show_cape() {
@@ -222,6 +226,7 @@ fn etat_tenue(app: &Rc<App>) {
     st.set_misty_equip(match dos.as_str() {
         client::CAPE if !desactive(client::CAPE) => 1,
         client::CAPE_EARLY if !desactive(client::CAPE_EARLY) => 3,
+        client::CAPE_TEAM if !desactive(client::CAPE_TEAM) => 9,
         _ => 0,
     });
     let chapeau = client::chapeau();
@@ -305,6 +310,7 @@ fn verifier_early(app: &Rc<App>) {
             Some(p) => {
                 let a_droit = |id: &str| p.permis.iter().any(|c| c == id);
                 st.set_misty_early(a_droit(client::CAPE_EARLY));
+                st.set_misty_team(a_droit(client::CAPE_TEAM));
                 st.set_misty_cape_ok(a_droit(client::CAPE));
                 st.set_misty_cloudly_ok(a_droit(client::CLOUDLY));
                 st.set_misty_bunny_ok(a_droit(client::OREILLES));
@@ -314,6 +320,7 @@ fn verifier_early(app: &Rc<App>) {
                 let off = |id: &str| p.desactives.iter().any(|c| c == id);
                 st.set_misty_cape_off(off(client::CAPE));
                 st.set_misty_early_off(off(client::CAPE_EARLY));
+                st.set_misty_team_off(off(client::CAPE_TEAM));
                 st.set_misty_wings_off(off(client::AILES));
                 st.set_misty_cloudly_off(off(client::CLOUDLY));
                 st.set_misty_bunny_off(off(client::OREILLES));
@@ -378,6 +385,7 @@ fn changer_tenue(app: &Rc<App>) {
         1 => client::CAPE,
         2 => client::ELYTRES,
         3 => client::CAPE_EARLY,
+        9 => client::CAPE_TEAM,
         _ => "",
     };
     if !(dos.is_empty() && desactive(&client::cosmetique())) {

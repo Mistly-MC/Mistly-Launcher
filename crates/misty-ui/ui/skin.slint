@@ -51,12 +51,15 @@ export global SkinState {
     /// vient de cliquer sur une cape Mojang. Les deux se choisissent séparément : la cape Mojang est
     /// vue par tout le monde, la cape Mistly par les joueurs qui ont Mistly Client (à sa place).
     in-out property <bool> apercu-vanilla: false;
-    /// Cosmétique Misty équipé : 0 aucun · 1 cape Misty · 2 élytres Misty
+    /// Cosmétique Misty équipé : 0 aucun · 1 cape Misty · 2 élytres Misty · 3 cape early · 9 cape de l'équipe
     in-out property <int> misty-equip: 0;
     /// Chapeau Cloudly porté (en plus de la cape)
     in-out property <bool> misty-hat: false;
     /// Ce compte a droit à la cape early player (le site le dit)
     in property <bool> misty-early: false;
+    /// Ce compte est dans l'équipe Mistly (le site le dit) : la cape de l'équipe lui est permise.
+    /// Jamais par défaut, même quand le site ne répond pas
+    in property <bool> misty-team: false;
     /// Cosmétiques permis par le site (mistly.cc) au compte connecté ; sans compte : ceux pour tous
     in property <bool> misty-cape-ok: true;
     in property <bool> misty-cloudly-ok: true;
@@ -67,6 +70,7 @@ export global SkinState {
     // désactivés par l'équipe Mistly (tableau de bord du site) : plus proposés ni montrés
     in property <bool> misty-cape-off: false;
     in property <bool> misty-early-off: false;
+    in property <bool> misty-team-off: false;
     in property <bool> misty-wings-off: false;
     in property <bool> misty-cloudly-off: false;
     in property <bool> misty-bunny-off: false;
@@ -90,6 +94,7 @@ export global SkinState {
     in-out property <string> wings-bones;
     callback wings-color-changed();
     in property <image> misty-early-cape;
+    in property <image> misty-team-cape;
     in property <image> misty-cloudly;
     /// Misty Client (le mod en jeu) est dans ce launcher : l'article équipé se voit en jeu
     in property <bool> misty-in-game;
@@ -919,13 +924,14 @@ export component SkinPanel inherits Rectangle {
     // (un cosmétique désactivé par l'équipe Mistly n'a pas de place)
     property <int> v-cape: SkinState.misty-cape-off ? 0 : 1;
     property <int> v-early: SkinState.misty-early-off ? 0 : 1;
+    property <int> v-team: SkinState.misty-team-off ? 0 : 1;
     property <int> v-ailes: SkinState.misty-wings-off ? 0 : 1;
     property <int> v-cloudly: SkinState.misty-cloudly-off ? 0 : 1;
     property <int> v-bunny: SkinState.misty-bunny-off ? 0 : 1;
     property <int> v-xmas: SkinState.misty-xmas-off ? 0 : 1;
     property <int> v-witch: SkinState.misty-witch-off ? 0 : 1;
     property <int> n-mojang: root.voir-capes ? SkinState.capes.length : 0;
-    property <int> i-ailes: root.voir-capes ? root.n-mojang + root.v-cape + root.v-early : 0;
+    property <int> i-ailes: root.voir-capes ? root.n-mojang + root.v-cape + root.v-early + root.v-team : 0;
     property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? root.v-ailes : 0);
     property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? root.v-cloudly + root.v-bunny + root.v-xmas + root.v-witch : 0);
     property <int> total: root.onglet == 5 ? 7 : root.i-tags + (root.voir-tags ? 2 : 0);
@@ -954,7 +960,7 @@ export component SkinPanel inherits Rectangle {
             SkinState.misty-wings = !SkinState.misty-wings;
         } else {
             SkinState.misty-equip = SkinState.misty-equip == genre ? 0 : genre;
-            if (genre == 1 || genre == 3) {
+            if (genre == 1 || genre == 3 || genre == 9) {
                 SkinState.show-cape = true;
                 SkinState.apercu-vanilla = false;
             }
@@ -1207,6 +1213,21 @@ export component SkinPanel inherits Rectangle {
                     equipe: SkinState.misty-equip == 3;
                     verrou: !SkinState.misty-early;
                     clicked => { root.essayer(3); }
+                }
+                if root.voir-capes && !SkinState.misty-team-off: TuileCos {
+                    x: Math.mod(root.n-mojang + root.v-cape + root.v-early, 3) * (grille.case + 14px);
+                    y: floor((root.n-mojang + root.v-cape + root.v-early) / 3) * (grille.haut + 14px);
+                    width: grille.case;
+                    height: grille.haut;
+                    nom: Tr.t("Cos_CapeTeam");
+                    image: SkinState.misty-team-cape;
+                    a-image: true;
+                    forme: 0;
+                    badge: "Mistly Client";
+                    badge-mistly: true;
+                    equipe: SkinState.misty-equip == 9;
+                    verrou: !SkinState.misty-team;
+                    clicked => { root.essayer(9); }
                 }
                 if root.voir-ailes && !SkinState.misty-wings-off: TuileCos {
                     x: Math.mod(root.i-ailes, 3) * (grille.case + 14px);
