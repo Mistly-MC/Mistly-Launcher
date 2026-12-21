@@ -876,6 +876,52 @@ fn jars_desactives(mods: &Path) -> Vec<std::path::PathBuf> {
 }
 
 /// Désactive (`.jar.disabled`) les jars du mod d'un dossier `mods`, sans les supprimer.
+/// Jeu rapide Fabric : Mistly Client et le pack d'optimisation de cette version de Minecraft vont
+/// dans `<ce dossier>/mods`, que le jeu charge en plus du dossier `mods` du joueur
+/// (`-Dfabric.addMods`, voir `launch::Options::mods_en_plus`). Le dossier `mods` du jeu rapide sert
+/// à toutes les versions : avec ces jars dedans, deux versions ouvertes en même temps (1.20.1 et
+/// 26.4) se gênaient, la partie ouverte gardant les siens (Windows ne supprime pas un fichier ouvert).
+/// Pas de nom commençant par un point : Fabric ignore les chemins cachés.
+pub fn dossier_a_part(version_mc: &str) -> PathBuf {
+    let nom: String = version_mc
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_' | '+') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    paths::data_dir()
+        .join("misty-client")
+        .join("jeu-rapide")
+        .join(nom.trim_start_matches('.'))
+}
+
+/// Retire de `mods` tous les jars de Mistly Client (actifs ou désactivés). Renvoie ceux qui sont
+/// restés (ouverts par une partie en cours).
+pub fn retirer_tous(mods: &Path) -> Vec<PathBuf> {
+    let mut restes = Vec::new();
+    let jars = jars_presents(mods)
+        .into_iter()
+        .map(|(p, _)| p)
+        .chain(jars_desactives(mods));
+    for chemin in jars {
+        journal::info(&format!(
+            "Mistly Client retiré du dossier mods partagé : {}",
+            chemin.display()
+        ));
+        if let Err(e) = fs::remove_file(&chemin) {
+            if chemin.exists() {
+                journal::info(&format!("{} non retiré : {e}", chemin.display()));
+                restes.push(chemin);
+            }
+        }
+    }
+    restes
+}
+
 fn desactiver_tous(mods: &Path) {
     for (chemin, _) in jars_presents(mods) {
         let cible = desactive(&chemin);

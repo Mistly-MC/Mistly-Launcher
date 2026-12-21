@@ -50,6 +50,7 @@ async fn verifier(id: &str) {
         fenetre: None,
         plein_ecran: false,
         serveur: None,
+        mods_en_plus: None,
     };
     let cmd = launch::preparer(&dirs, &v, &options).unwrap();
     let args: Vec<String> = cmd
@@ -323,6 +324,7 @@ async fn demarre_avec_le_pack() {
             fenetre: None,
             plein_ecran: false,
             serveur: None,
+            mods_en_plus: None,
         };
         let cmd = launch::preparer(&dirs, &v, &options).unwrap();
         let mut xvfb = std::process::Command::new("xvfb-run");
@@ -397,4 +399,123 @@ async fn demarre_avec_le_pack() {
         }
     }
     assert!(ratees.is_empty(), "{ratees:#?}");
+}
+
+/// Deux versions de Mistly en même temps au jeu rapide (même dossier de jeu) : chacune charge son
+/// Mistly Client et son pack depuis son dossier à part (`client::dossier_a_part`,
+/// `-Dfabric.addMods`). Le test s'arrête dès que Fabric a listé les mods de chaque partie.
+/// `MISTY_VERSIONS="1.21.11 26.4"` (par défaut). Lance de vrais jeux : à faire à la main.
+#[tokio::test]
+#[ignore]
+async fn deux_versions_en_meme_temps() {
+    use crate::minecraft::{client, java, optimisation};
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+
+    loc::initialiser();
+    let versions = std::env::var("MISTY_VERSIONS").unwrap_or_else(|_| "1.21.11 26.4".into());
+    client::actualiser().await.unwrap();
+    let jeu = std::env::temp_dir().join("misty-deux-versions");
+    let _ = std::fs::remove_dir_all(&jeu);
+    std::fs::create_dir_all(jeu.join("mods")).unwrap();
+    let mut parties = Vec::new();
+    for version in versions.split_whitespace() {
+        let dirs = McDirs::misty();
+        let (prog, _) = compteur();
+        let id = loaders::installer(&dirs, version, loaders::FABRIC, None, prog)
+            .await
+            .unwrap_or_else(|e| panic!("{version} : {e:#}"));
+        let (prog, _) = compteur();
+        let v = install::installer(&dirs, &id, prog).await.unwrap();
+        let (_, majeure) = crate::minecraft::version::java_requis(&v.json);
+        let (prog, _) = compteur();
+        let _ = java::assurer(&dirs, java::composant_pour(majeure), majeure, &prog).await;
+        // comme lancer_jeu au jeu rapide Fabric
+        let a_part = client::dossier_a_part(version);
+        let jar = std::fs::read(client::telecharger(version).await.unwrap()).unwrap();
+        client::preparer(&a_part, version, loaders::FABRIC, true, Some(&jar), None);
+        let pack = optimisation::telecharger(version, loaders::FABRIC)
+            .await
+            .unwrap();
+        let pose = optimisation::preparer(&a_part, &jeu, true, Some(&pack));
+        assert!(pose.bloques.is_empty());
+        let options = launch::Options {
+            joueur: launch::Joueur {
+                pseudo: "Test".into(),
+                uuid: account::uuid_hors_ligne("Test"),
+                jeton: "0".into(),
+                xuid: String::new(),
+                type_compte: "legacy".into(),
+            },
+            ram_mo: 2048,
+            dossier_jeu: jeu.clone(),
+            fenetre: None,
+            plein_ecran: false,
+            serveur: None,
+            mods_en_plus: Some(a_part.join("mods")),
+        };
+        let mut cmd = launch::preparer(&dirs, &v, &options).unwrap();
+        cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut enfant = cmd.spawn().unwrap();
+        let sortie = enfant.stdout.take().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for ligne in BufReader::new(sortie).lines().map_while(Result::ok) {
+                if tx.send(ligne).is_err() {
+                    break;
+                }
+            }
+        });
+        // la liste des mods (« Loading 12 mods: » puis une ligne par mod), ou l'erreur de Fabric
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(120);
+        let mut liste = String::new();
+        let mut erreur = None;
+        while std::time::Instant::now() < fin {
+            match rx.recv_timeout(std::time::Duration::from_secs(5)) {
+                Ok(l) if l.contains("Incompatible mods") || l.contains("Mod resolution failed") => {
+                    erreur = Some(l);
+                    break;
+                }
+                Ok(l) if l.contains("Loading") && l.contains("mods:") => liste.push_str(&l),
+                // le message (log4j XML) se termine par « ]]> »
+                Ok(l) if !liste.is_empty() => {
+                    liste.push('\n');
+                    liste.push_str(l.trim());
+                    if l.contains("]]>") {
+                        break;
+                    }
+                }
+                Ok(_) => {}
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(_) => break,
+            }
+        }
+        println!("== {version}\n{liste}");
+        // la partie reste ouverte pendant que la suivante démarre
+        parties.push((version.to_string(), enfant, liste, erreur));
+    }
+    for (_, enfant, _, _) in parties.iter_mut() {
+        let _ = enfant.kill();
+        let _ = enfant.wait();
+    }
+    for (version, _, liste, erreur) in &parties {
+        assert!(erreur.is_none(), "{version} : {erreur:?}");
+        let liste = liste.to_lowercase();
+        assert!(liste.contains("sodium"), "{version} : pack absent\n{liste}");
+        assert!(
+            liste.contains("mistly") || liste.contains("misty"),
+            "{version} : Mistly Client absent\n{liste}"
+        );
+        // aucune autre version de Minecraft dans la liste de celle-ci
+        for (autre, _, _, _) in &parties {
+            if autre != version {
+                assert!(
+                    !liste.contains(&format!("+{autre}"))
+                        && !liste.contains(&format!("mc{autre} ")),
+                    "{version} charge des mods de {autre}\n{liste}"
+                );
+            }
+        }
+    }
+    let _ = std::fs::remove_dir_all(&jeu);
 }
