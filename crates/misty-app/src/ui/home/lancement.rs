@@ -216,7 +216,11 @@ pub(super) async fn lancer_jeu(
     let pseudo_joueur = joueur.pseudo.clone();
     // Un profil a son propre dossier de jeu (mods, options, mondes) ; le jeu rapide utilise le dossier principal
     let r = reglages::lire();
+    // jeu rapide Fabric : Mistly Client et le pack de cette version dans un dossier à elle, chargé
+    // en plus du dossier mods (plusieurs versions peuvent tourner en même temps)
+    let a_part = instance.is_none() && mode.eq_ignore_ascii_case(loaders::FABRIC);
     let options = launch::Options {
+        mods_en_plus: a_part.then(|| client::dossier_a_part(version).join("mods")),
         joueur,
         ram_mo: r.ram_mo,
         fenetre: (r.fenetre_largeur > 0 && r.fenetre_hauteur > 0)
@@ -272,9 +276,15 @@ pub(super) async fn lancer_jeu(
     // tout ce qui lit le dossier mods (des centaines de jars dans un modpack) se fait hors du
     // thread de l'interface : sinon la fenêtre « ne répond pas » le temps de la lecture
     let jar_recu = jar.is_some();
+    // où vont Mistly Client et le pack : le dossier du jeu, ou celui à part de cette version
+    let dossier_mistly = if a_part {
+        client::dossier_a_part(version)
+    } else {
+        options.dossier_jeu.clone()
+    };
     {
         let (d, v, m) = (
-            options.dossier_jeu.clone(),
+            dossier_mistly.clone(),
             version.to_string(),
             mode.to_string(),
         );
@@ -321,7 +331,7 @@ pub(super) async fn lancer_jeu(
     // seulement si Mistly Client est vraiment en place : désactivé (Fabric Loader du profil trop
     // ancien), Sodium et les autres le seraient aussi, et Fabric refuserait de lancer le jeu
     let optimise = poses.pack && {
-        let mods = options.dossier_jeu.join("mods");
+        let mods = dossier_mistly.join("mods");
         app.bloquant(move || !client::jars_presents(&mods).is_empty())
             .await
     };
@@ -348,9 +358,18 @@ pub(super) async fn lancer_jeu(
         None
     };
     let pose = {
-        let d = options.dossier_jeu.clone();
-        app.bloquant(move || optimisation::preparer(&d, optimise, pack.as_deref()))
-            .await
+        let (d, j) = (dossier_mistly.clone(), options.dossier_jeu.clone());
+        app.bloquant(move || {
+            let mut pose = optimisation::preparer(&d, &j, optimise, pack.as_deref());
+            // ceux que les versions d'avant posaient dans le dossier mods partagé partent
+            if a_part {
+                pose.bloques
+                    .extend(optimisation::preparer(&j, &j, false, None).bloques);
+                pose.bloques.extend(client::retirer_tous(&j.join("mods")));
+            }
+            pose
+        })
+        .await
     };
     // des mods d'une autre version n'ont pas pu partir : une autre partie, encore ouverte, les
     // garde. Le jeu ne démarrerait pas (« Incompatible mods found! ») : on le dit plutôt.

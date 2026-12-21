@@ -636,10 +636,21 @@ fn deja_optimise(du_joueur: &[PathBuf]) -> Option<String> {
 /// joueur a déjà (Fabric API…) n'est pas doublé. Sans `jars_voulus` (téléchargement impossible),
 /// ceux déjà posés sont retirés aussi : le dossier `mods` du jeu rapide sert à toutes les versions,
 /// et un pack d'une autre version de Minecraft empêcherait le jeu de démarrer.
-pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>) -> Pose {
-    let mods = dossier_jeu.join("mods");
-    let (notres, du_joueur): (Vec<PathBuf>, Vec<PathBuf>) =
-        jars(&mods).into_iter().partition(|p| est_notre(p));
+///
+/// Le pack est posé dans `<dossier_pack>/mods` ; les mods du joueur sont lus dans
+/// `<dossier_joueur>/mods` (le même dossier, sauf au jeu rapide Fabric : `client::dossier_a_part`).
+pub fn preparer(
+    dossier_pack: &Path,
+    dossier_joueur: &Path,
+    voulu: bool,
+    jars_voulus: Option<&[PathBuf]>,
+) -> Pose {
+    let mods = dossier_pack.join("mods");
+    let notres: Vec<PathBuf> = jars(&mods).into_iter().filter(|p| est_notre(p)).collect();
+    let du_joueur: Vec<PathBuf> = jars(&dossier_joueur.join("mods"))
+        .into_iter()
+        .filter(|p| !est_notre(p))
+        .collect();
     let mut bloques = Vec::new();
     let mut retirer = |liste: &[PathBuf]| {
         for chemin in liste {
@@ -752,7 +763,7 @@ mod tests {
         jar_fabric(&jeu.join("mods/fabric-api-perso.jar"), "fabric-api");
 
         assert_eq!(
-            preparer(&jeu, true, Some(&[sodium.clone(), api.clone()])).mods,
+            preparer(&jeu, &jeu, true, Some(&[sodium.clone(), api.clone()])).mods,
             1
         );
         assert!(jeu.join("mods/mistly-opt-sodium-1.jar").is_file());
@@ -760,7 +771,7 @@ mod tests {
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
 
         // réglage coupé : les siens partent, ceux du joueur restent
-        assert_eq!(preparer(&jeu, false, None).mods, 0);
+        assert_eq!(preparer(&jeu, &jeu, false, None).mods, 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.jar").exists());
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
         let _ = fs::remove_dir_all(&base);
@@ -771,10 +782,10 @@ mod tests {
         let (base, source, jeu) = dossiers("autre-version");
         let sodium = source.join("sodium-1.21.1.jar");
         jar_fabric(&sodium, "sodium");
-        preparer(&jeu, true, Some(&[sodium]));
+        preparer(&jeu, &jeu, true, Some(&[sodium]));
         assert!(jeu.join("mods/mistly-opt-sodium-1.21.1.jar").is_file());
         // une autre version, sans Internet ni pack déjà téléchargé : le jeu démarre sans pack
-        assert_eq!(preparer(&jeu, true, None).mods, 0);
+        assert_eq!(preparer(&jeu, &jeu, true, None).mods, 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.21.1.jar").exists());
         let _ = fs::remove_dir_all(&base);
     }
@@ -790,7 +801,7 @@ mod tests {
         let nouveau = source.join("sodium-26.4.jar");
         jar_fabric(&ancien, "sodium");
         jar_fabric(&nouveau, "sodium");
-        preparer(&jeu, true, Some(std::slice::from_ref(&ancien)));
+        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&ancien)));
         let pose = jeu.join("mods/mistly-opt-sodium-1.21.11.jar");
         // ouvert comme le fait Java : lecture partagée, suppression refusée
         let garde = fs::OpenOptions::new()
@@ -798,13 +809,32 @@ mod tests {
             .share_mode(1) // FILE_SHARE_READ
             .open(&pose)
             .unwrap();
-        let r = preparer(&jeu, true, Some(std::slice::from_ref(&nouveau)));
+        let r = preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&nouveau)));
         assert_eq!(r.bloques, vec![pose.clone()]);
         drop(garde);
         // la partie fermée : il part au lancement suivant
-        let r = preparer(&jeu, true, Some(&[nouveau]));
+        let r = preparer(&jeu, &jeu, true, Some(&[nouveau]));
         assert!(r.bloques.is_empty());
         assert!(!pose.exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Jeu rapide Fabric : le pack va dans le dossier à part de la version, les mods du joueur
+    /// restent lus dans le dossier mods partagé (pas de doublon), et rien n'est posé dans celui-ci.
+    #[test]
+    fn pack_dans_un_dossier_a_part() {
+        let (base, source, jeu) = dossiers("a-part");
+        let a_part = base.join("a-part-26.4");
+        let sodium = source.join("sodium-26.4.jar");
+        let api = source.join("fabric-api-26.4.jar");
+        jar_fabric(&sodium, "sodium");
+        jar_fabric(&api, "fabric-api");
+        jar_fabric(&jeu.join("mods/fabric-api-perso.jar"), "fabric-api");
+        let r = preparer(&a_part, &jeu, true, Some(&[sodium, api]));
+        assert_eq!(r.mods, 1);
+        assert!(a_part.join("mods/mistly-opt-sodium-26.4.jar").is_file());
+        assert!(!a_part.join("mods/mistly-opt-fabric-api-26.4.jar").exists());
+        assert_eq!(jars(&jeu.join("mods")).len(), 1);
         let _ = fs::remove_dir_all(&base);
     }
 
@@ -814,17 +844,17 @@ mod tests {
         let iris = source.join("iris-1.jar");
         jar_fabric(&iris, "iris");
         // posé avant, puis le modpack a reçu son propre Embeddium
-        preparer(&jeu, true, Some(std::slice::from_ref(&iris)));
+        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&iris)));
         assert!(jeu.join("mods/mistly-opt-iris-1.jar").is_file());
         jar_fabric(&jeu.join("mods/embeddium.jar"), "embeddium");
-        preparer(&jeu, true, Some(std::slice::from_ref(&iris)));
+        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&iris)));
         assert!(!jeu.join("mods/mistly-opt-iris-1.jar").exists());
         assert!(jeu.join("mods/embeddium.jar").is_file());
 
         // OptiFine, reconnu à son nom
         fs::remove_file(jeu.join("mods/embeddium.jar")).unwrap();
         fs::write(jeu.join("mods/OptiFine_1.8.9_HD_U_M5.jar"), b"pas un zip").unwrap();
-        preparer(&jeu, true, Some(&[iris]));
+        preparer(&jeu, &jeu, true, Some(&[iris]));
         assert!(!jeu.join("mods/mistly-opt-iris-1.jar").exists());
         let _ = fs::remove_dir_all(&base);
     }

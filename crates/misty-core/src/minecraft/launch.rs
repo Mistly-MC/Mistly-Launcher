@@ -43,6 +43,9 @@ pub struct Options {
     pub plein_ecran: bool,
     /// Serveur à rejoindre dès l'ouverture du jeu ("hote" ou "hote:port", page Serveurs)
     pub serveur: Option<String>,
+    /// Fabric : dossier de mods chargé en plus de `<dossier_jeu>/mods` (`-Dfabric.addMods`) : celui
+    /// de Mistly Client et du pack d'optimisation au jeu rapide (`client::dossier_a_part`)
+    pub mods_en_plus: Option<PathBuf>,
 }
 
 impl Options {
@@ -179,6 +182,9 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
         ),
     ];
     args.extend(protection_base64(version::java_requis(&v.json).1).map(String::from));
+    if let Some(dossier) = &options.mods_en_plus {
+        args.push(format!("-Dfabric.addMods={}", dossier.to_string_lossy()));
+    }
 
     let arguments = v.json.get("arguments");
     match arguments
