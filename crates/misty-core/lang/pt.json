@@ -161,6 +161,8 @@
   "Profil_Hier": "Jogado ontem",
   "Profil_IlYa": "Jogado há {0} d",
   "Profil_Le": "Jogado a {0}",
+  "Profil_TempsHeures": "{0} h {1} min",
+  "Profil_TempsMinutes": "{0} min",
 
   "Manuel_Titre": "Transferências manuais",
   "Manuel_Ligne": "{0} (pasta {1})",

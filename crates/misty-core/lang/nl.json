@@ -153,6 +153,8 @@
   "Profil_Hier": "Gisteren gespeeld",
   "Profil_IlYa": "{0} d geleden gespeeld",
   "Profil_Le": "Gespeeld op {0}",
+  "Profil_TempsHeures": "{0} u {1} min",
+  "Profil_TempsMinutes": "{0} min",
   "Manuel_Titre": "Handmatige downloads",
   "Manuel_Ligne": "{0} (map {1})",
   "Manuel_Autres": "… en nog {0}",

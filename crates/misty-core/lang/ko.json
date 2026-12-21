@@ -153,6 +153,8 @@
   "Profil_Hier": "어제 플레이함",
   "Profil_IlYa": "{0}일 전 플레이함",
   "Profil_Le": "{0}에 플레이함",
+  "Profil_TempsHeures": "{0}시간 {1}분",
+  "Profil_TempsMinutes": "{0}분",
   "Manuel_Titre": "수동 다운로드",
   "Manuel_Ligne": "{0} ({1} 폴더)",
   "Manuel_Autres": "… 외 {0}개",

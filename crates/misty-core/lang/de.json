@@ -153,6 +153,8 @@
   "Profil_Hier": "Gestern gespielt",
   "Profil_IlYa": "Vor {0} T. gespielt",
   "Profil_Le": "Gespielt am {0}",
+  "Profil_TempsHeures": "{0} Std. {1} Min.",
+  "Profil_TempsMinutes": "{0} Min.",
   "Manuel_Titre": "Manuelle Downloads",
   "Manuel_Ligne": "{0} (Ordner {1})",
   "Manuel_Autres": "… und {0} weitere",

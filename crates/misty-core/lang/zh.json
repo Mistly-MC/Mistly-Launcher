@@ -153,6 +153,8 @@
   "Profil_Hier": "昨天玩过",
   "Profil_IlYa": "{0} 天前玩过",
   "Profil_Le": "{0} 玩过",
+  "Profil_TempsHeures": "{0} 小时 {1} 分钟",
+  "Profil_TempsMinutes": "{0} 分钟",
   "Manuel_Titre": "手动下载",
   "Manuel_Ligne": "{0}（{1} 文件夹）",
   "Manuel_Autres": "… 还有 {0} 个",
