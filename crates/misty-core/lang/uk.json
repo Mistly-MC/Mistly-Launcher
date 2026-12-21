@@ -153,6 +153,8 @@
   "Profil_Hier": "Грали вчора",
   "Profil_IlYa": "Грали {0} дн. тому",
   "Profil_Le": "Грали {0}",
+  "Profil_TempsHeures": "{0} год {1} хв",
+  "Profil_TempsMinutes": "{0} хв",
   "Manuel_Titre": "Ручні завантаження",
   "Manuel_Ligne": "{0} (тека {1})",
   "Manuel_Autres": "… і ще {0}",

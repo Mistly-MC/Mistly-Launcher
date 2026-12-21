@@ -161,6 +161,8 @@
   "Profil_Hier": "Played yesterday",
   "Profil_IlYa": "Played {0} d ago",
   "Profil_Le": "Played on {0}",
+  "Profil_TempsHeures": "{0} h {1} min",
+  "Profil_TempsMinutes": "{0} min",
 
   "Manuel_Titre": "Manual downloads",
   "Manuel_Ligne": "{0} ({1} folder)",

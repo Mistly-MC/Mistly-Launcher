@@ -153,6 +153,8 @@
   "Profil_Hier": "Dün oynandı",
   "Profil_IlYa": "{0} gün önce oynandı",
   "Profil_Le": "{0} tarihinde oynandı",
+  "Profil_TempsHeures": "{0} sa {1} dk",
+  "Profil_TempsMinutes": "{0} dk",
   "Manuel_Titre": "Elle indirmeler",
   "Manuel_Ligne": "{0} ({1} klasörü)",
   "Manuel_Autres": "… ve {0} tane daha",

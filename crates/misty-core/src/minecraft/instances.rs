@@ -59,6 +59,9 @@ pub struct Instance {
     pub cree_le: DateTime<Local>,
     #[serde(default, deserialize_with = "date_option")]
     pub dernier_lancement: Option<DateTime<Local>>,
+    /// Temps passé en jeu dans ce profil, en secondes (ajouté à la fin de chaque partie)
+    #[serde(default)]
+    pub temps_jeu: u64,
     /// Misty Client dans ce profil (case de la page du profil). None : le réglage par défaut
     /// (Options → Dépannage).
     #[serde(default)]
@@ -142,6 +145,29 @@ impl Instance {
         }
     }
 
+    /// Le temps de jeu du profil : « 3 h 12 min », « 25 min » (« 0 min » sous une minute).
+    pub fn temps_jeu_texte(&self) -> String {
+        let minutes = self.temps_jeu / 60;
+        if minutes >= 60 {
+            loc::tf("Profil_TempsHeures", &[&(minutes / 60), &(minutes % 60)])
+        } else {
+            loc::tf("Profil_TempsMinutes", &[&minutes])
+        }
+    }
+
+    /// Ce qu'affiche chaque profil : la dernière partie et le temps de jeu (« Joué hier · 3 h 12 min »),
+    /// ou « Jamais joué ».
+    pub fn activite_texte(&self) -> String {
+        if self.dernier_lancement.is_none() && self.temps_jeu == 0 {
+            return self.dernier_lancement_texte();
+        }
+        format!(
+            "{} · {}",
+            self.dernier_lancement_texte(),
+            self.temps_jeu_texte()
+        )
+    }
+
     /// "Jamais joué", "Joué aujourd'hui", "Il y a 3 jours"…
     pub fn dernier_lancement_texte(&self) -> String {
         let Some(d) = self.dernier_lancement else {
@@ -223,6 +249,7 @@ pub fn creer(
         modpack_version_id: None,
         cree_le: Local::now(),
         dernier_lancement: None,
+        temps_jeu: 0,
         misty_client: None,
         pack_optimisation: None,
     };
@@ -272,5 +299,28 @@ fn nouvel_id(nom: &str) -> String {
         if !dossier(&id).exists() {
             return id;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn temps_de_jeu() {
+        // un profil écrit avant le temps de jeu en reçoit 0
+        let mut i: Instance = serde_json::from_str(r#"{"id":"a","nom":"A"}"#).unwrap();
+        assert_eq!(i.temps_jeu, 0);
+        assert_eq!(i.activite_texte(), i.dernier_lancement_texte());
+        // les textes viennent des traductions : seule la forme est vérifiée ici
+        i.temps_jeu = 3 * 3600 + 12 * 60 + 59;
+        let heures = i.temps_jeu_texte();
+        i.temps_jeu = 25 * 60;
+        assert_ne!(i.temps_jeu_texte(), heures);
+        i.dernier_lancement = Some(Local::now());
+        assert_eq!(
+            i.activite_texte(),
+            format!("{} · {}", i.dernier_lancement_texte(), i.temps_jeu_texte())
+        );
     }
 }

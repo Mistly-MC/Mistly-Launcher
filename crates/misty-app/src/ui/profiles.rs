@@ -169,7 +169,7 @@ pub fn rafraichir_liste(app: &Rc<App>) {
             id: i.id.clone().into(),
             name: i.nom.clone().into(),
             summary: i.resume().into(),
-            last: i.dernier_lancement_texte().into(),
+            last: i.activite_texte().into(),
             content: i.contenu_texte().into(),
             icon: images::vide(),
             has_icon: false,

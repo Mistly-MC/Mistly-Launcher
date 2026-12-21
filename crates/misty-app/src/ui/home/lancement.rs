@@ -486,6 +486,7 @@ pub(super) async fn lancer_jeu(
 
     // le profil de la partie : ses mods se règlent depuis la boîte d'un plantage
     let profil = instance.clone();
+    let id_profil = instance.as_ref().map(|i| i.id.clone());
     if let Some(mut i) = instance {
         i.dernier_lancement = Some(chrono::Local::now());
         let _ = instances::sauver(&i);
@@ -501,6 +502,11 @@ pub(super) async fn lancer_jeu(
         journal::fin(partie, code);
         misty_core::contenu::partage::apres_partie(&dossier_partie);
         let etat = journal::etat(partie).unwrap_or_default();
+        // le temps de jeu du profil (relu : il a pu changer pendant la partie)
+        if let Some(mut i) = id_profil.as_deref().and_then(instances::trouver) {
+            i.temps_jeu = i.temps_jeu.saturating_add(etat.duree.as_secs());
+            let _ = instances::sauver(&i);
+        }
         // Stop de la console, Alt+F4 : pas un plantage
         let plante = etat.plantee();
         telemetry::evenement(

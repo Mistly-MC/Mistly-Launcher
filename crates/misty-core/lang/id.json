@@ -153,6 +153,8 @@
   "Profil_Hier": "Dimainkan kemarin",
   "Profil_IlYa": "Dimainkan {0} hari lalu",
   "Profil_Le": "Dimainkan pada {0}",
+  "Profil_TempsHeures": "{0} j {1} mnt",
+  "Profil_TempsMinutes": "{0} mnt",
   "Manuel_Titre": "Unduhan manual",
   "Manuel_Ligne": "{0} (folder {1})",
   "Manuel_Autres": "… dan {0} lagi",

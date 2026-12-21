@@ -153,6 +153,8 @@
   "Profil_Hier": "Grano wczoraj",
   "Profil_IlYa": "Grano {0} dni temu",
   "Profil_Le": "Grano {0}",
+  "Profil_TempsHeures": "{0} godz. {1} min",
+  "Profil_TempsMinutes": "{0} min",
   "Manuel_Titre": "Ręczne pobieranie",
   "Manuel_Ligne": "{0} (folder {1})",
   "Manuel_Autres": "… i {0} więcej",

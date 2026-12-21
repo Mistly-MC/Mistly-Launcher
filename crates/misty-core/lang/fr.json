@@ -161,6 +161,8 @@
   "Profil_Hier": "Joué hier",
   "Profil_IlYa": "Joué il y a {0} j",
   "Profil_Le": "Joué le {0}",
+  "Profil_TempsHeures": "{0} h {1} min",
+  "Profil_TempsMinutes": "{0} min",
 
   "Manuel_Titre": "Téléchargements manuels",
   "Manuel_Ligne": "{0} (dossier {1})",

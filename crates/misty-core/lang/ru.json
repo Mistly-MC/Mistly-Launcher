@@ -161,6 +161,8 @@
   "Profil_Hier": "Играли вчера",
   "Profil_IlYa": "Играли {0} дн. назад",
   "Profil_Le": "Играли {0}",
+  "Profil_TempsHeures": "{0} ч {1} мин",
+  "Profil_TempsMinutes": "{0} мин",
 
   "Manuel_Titre": "Ручное скачивание",
   "Manuel_Ligne": "{0} (папка {1})",
