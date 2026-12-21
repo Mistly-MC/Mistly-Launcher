@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "カスタム背景",
   "Param_FondPerso_Texte": "ギャラリーのスクリーンショットがホームと設定の背景になります",
   "Param_FondPerso_Retirer": "削除",
-  "Chat_Ecrit": "が入力中…"
+  "Chat_Ecrit": "が入力中…",
+  "Lancement_ModsBloques": "別の Minecraft がまだ開いていて、別バージョンの Mod を使用中です。閉じてから、もう一度プレイを押してください。"
 }

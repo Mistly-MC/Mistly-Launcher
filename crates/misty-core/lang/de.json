@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "Eigener Hintergrund",
   "Param_FondPerso_Texte": "Ein Screenshot aus der Galerie liegt hinter der Startseite und den Einstellungen",
   "Param_FondPerso_Retirer": "Entfernen",
-  "Chat_Ecrit": "schreibt…"
+  "Chat_Ecrit": "schreibt…",
+  "Lancement_ModsBloques": "Ein anderes Minecraft-Spiel ist noch geöffnet und nutzt die Mods einer anderen Version. Schließe es und klicke dann erneut auf Spielen."
 }

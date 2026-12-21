@@ -1,4 +1,8 @@
 # Changelog
+## 0.5.4-beta.1
+### Launcher
+- Mistly Client: when another Minecraft game is still open with the optimization mods of another version (for example after a launcher update), Play now says to close it instead of starting a game that stops on "Incompatible mods found!"
+
 ## 0.5.3
 ### Launcher
 - Settings → Appearance: the Discover button of the top bar can be hidden, like the other tabs

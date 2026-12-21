@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "Latar kustom",
   "Param_FondPerso_Texte": "Tangkapan layar dari galeri ada di belakang Beranda dan Pengaturan",
   "Param_FondPerso_Retirer": "Hapus",
-  "Chat_Ecrit": "sedang mengetik…"
+  "Chat_Ecrit": "sedang mengetik…",
+  "Lancement_ModsBloques": "Permainan Minecraft lain masih terbuka dan memakai mod versi lain. Tutup permainan itu, lalu tekan Main lagi."
 }

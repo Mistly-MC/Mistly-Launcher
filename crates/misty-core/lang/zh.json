@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "自定义背景",
   "Param_FondPerso_Texte": "图库中的截图显示在主页和设置后面",
   "Param_FondPerso_Retirer": "移除",
-  "Chat_Ecrit": "正在输入…"
+  "Chat_Ecrit": "正在输入…",
+  "Lancement_ModsBloques": "另一个 Minecraft 游戏仍在运行，正在使用其他版本的模组。请关闭它，然后再次点击开始游戏。"
 }

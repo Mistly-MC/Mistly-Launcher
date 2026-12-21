@@ -1263,5 +1263,6 @@
   "Param_FondPerso": "Fondo personalizado",
   "Param_FondPerso_Texte": "Una captura de la galería está detrás de Inicio y Ajustes",
   "Param_FondPerso_Retirer": "Quitar",
-  "Chat_Ecrit": "está escribiendo…"
+  "Chat_Ecrit": "está escribiendo…",
+  "Lancement_ModsBloques": "Otra partida de Minecraft sigue abierta y mantiene en uso los mods de otra versión. Ciérrala y vuelve a pulsar Jugar."
 }

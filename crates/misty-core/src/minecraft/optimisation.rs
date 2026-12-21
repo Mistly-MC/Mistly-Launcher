@@ -635,24 +635,24 @@ fn deja_optimise(du_joueur: &[PathBuf]) -> Option<String> {
 /// avait posés. Rien n'est posé sur un profil qui a déjà ses mods d'optimisation, et un mod que le
 /// joueur a déjà (Fabric API…) n'est pas doublé. Sans `jars_voulus` (téléchargement impossible),
 /// ceux déjà posés sont retirés aussi : le dossier `mods` du jeu rapide sert à toutes les versions,
-/// et un pack d'une autre version de Minecraft empêcherait le jeu de démarrer. Renvoie le nombre
-/// de mods du pack en place.
-pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>) -> usize {
+/// et un pack d'une autre version de Minecraft empêcherait le jeu de démarrer.
+pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>) -> Pose {
     let mods = dossier_jeu.join("mods");
     let (notres, du_joueur): (Vec<PathBuf>, Vec<PathBuf>) =
         jars(&mods).into_iter().partition(|p| est_notre(p));
-    let retirer = |liste: &[PathBuf]| {
+    let mut bloques = Vec::new();
+    let mut retirer = |liste: &[PathBuf]| {
         for chemin in liste {
             journal::info(&format!(
                 "Retiré (pack d'optimisation) : {}",
                 chemin.display()
             ));
-            let _ = fs::remove_file(chemin);
+            retirer_jar(chemin, &mut bloques);
         }
     };
     if !voulu {
         retirer(&notres);
-        return 0;
+        return Pose { mods: 0, bloques };
     }
     if let Some(mod_du_joueur) = deja_optimise(&du_joueur) {
         if !notres.is_empty() {
@@ -661,11 +661,11 @@ pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>
             ));
         }
         retirer(&notres);
-        return 0;
+        return Pose { mods: 0, bloques };
     }
     let Some(jars_voulus) = jars_voulus else {
         retirer(&notres);
-        return 0;
+        return Pose { mods: 0, bloques };
     };
     let ids_du_joueur: HashSet<String> = du_joueur.iter().flat_map(|p| mod_ids(p)).collect();
     let mut gardes = Vec::new();
@@ -688,10 +688,35 @@ pub fn preparer(dossier_jeu: &Path, voulu: bool, jars_voulus: Option<&[PathBuf]>
     }
     for ancien in notres {
         if !gardes.contains(&ancien) {
-            let _ = fs::remove_file(ancien);
+            retirer_jar(&ancien, &mut bloques);
         }
     }
-    gardes.len()
+    Pose {
+        mods: gardes.len(),
+        bloques,
+    }
+}
+
+/// Ce que `preparer` a fait.
+#[derive(Debug, Default)]
+pub struct Pose {
+    /// mods du pack en place
+    pub mods: usize,
+    /// jars du pack qui devaient partir mais sont restés : sous Windows, une autre partie encore
+    /// ouverte (dans le même dossier, avant une mise à jour du launcher…) les garde ouverts. Le jeu
+    /// chargerait alors deux packs, dont un d'une autre version de Minecraft, et ne démarrerait pas.
+    pub bloques: Vec<PathBuf>,
+}
+
+/// Retire un jar du pack ; s'il est encore là après (fichier ouvert par une partie), il va dans
+/// `bloques`.
+fn retirer_jar(chemin: &Path, bloques: &mut Vec<PathBuf>) {
+    if let Err(e) = fs::remove_file(chemin) {
+        if chemin.exists() {
+            journal::info(&format!("{} non retiré : {e}", chemin.display()));
+            bloques.push(chemin.to_path_buf());
+        }
+    }
 }
 
 #[cfg(test)]
@@ -727,7 +752,7 @@ mod tests {
         jar_fabric(&jeu.join("mods/fabric-api-perso.jar"), "fabric-api");
 
         assert_eq!(
-            preparer(&jeu, true, Some(&[sodium.clone(), api.clone()])),
+            preparer(&jeu, true, Some(&[sodium.clone(), api.clone()])).mods,
             1
         );
         assert!(jeu.join("mods/mistly-opt-sodium-1.jar").is_file());
@@ -735,7 +760,7 @@ mod tests {
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
 
         // réglage coupé : les siens partent, ceux du joueur restent
-        assert_eq!(preparer(&jeu, false, None), 0);
+        assert_eq!(preparer(&jeu, false, None).mods, 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.jar").exists());
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
         let _ = fs::remove_dir_all(&base);
@@ -749,8 +774,37 @@ mod tests {
         preparer(&jeu, true, Some(&[sodium]));
         assert!(jeu.join("mods/mistly-opt-sodium-1.21.1.jar").is_file());
         // une autre version, sans Internet ni pack déjà téléchargé : le jeu démarre sans pack
-        assert_eq!(preparer(&jeu, true, None), 0);
+        assert_eq!(preparer(&jeu, true, None).mods, 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.21.1.jar").exists());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    /// Une partie encore ouverte (sous Windows, le jeu garde ses jars ouverts sans permettre de les
+    /// supprimer) : le pack de l'autre version reste, et `preparer` le dit.
+    #[cfg(windows)]
+    #[test]
+    fn pack_d_une_partie_encore_ouverte() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (base, source, jeu) = dossiers("ouvert");
+        let ancien = source.join("sodium-1.21.11.jar");
+        let nouveau = source.join("sodium-26.4.jar");
+        jar_fabric(&ancien, "sodium");
+        jar_fabric(&nouveau, "sodium");
+        preparer(&jeu, true, Some(std::slice::from_ref(&ancien)));
+        let pose = jeu.join("mods/mistly-opt-sodium-1.21.11.jar");
+        // ouvert comme le fait Java : lecture partagée, suppression refusée
+        let garde = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1) // FILE_SHARE_READ
+            .open(&pose)
+            .unwrap();
+        let r = preparer(&jeu, true, Some(std::slice::from_ref(&nouveau)));
+        assert_eq!(r.bloques, vec![pose.clone()]);
+        drop(garde);
+        // la partie fermée : il part au lancement suivant
+        let r = preparer(&jeu, true, Some(&[nouveau]));
+        assert!(r.bloques.is_empty());
+        assert!(!pose.exists());
         let _ = fs::remove_dir_all(&base);
     }
 

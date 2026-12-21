@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "사용자 배경",
   "Param_FondPerso_Texte": "갤러리의 스크린샷이 홈과 설정 뒤에 표시됩니다",
   "Param_FondPerso_Retirer": "제거",
-  "Chat_Ecrit": "{0}님이 입력 중…"
+  "Chat_Ecrit": "{0}님이 입력 중…",
+  "Lancement_ModsBloques": "다른 Minecraft 게임이 아직 열려 있어 다른 버전의 모드를 사용 중입니다. 게임을 닫은 뒤 다시 플레이를 누르세요."
 }
