@@ -30,7 +30,7 @@
 - Debug menu (Ctrl+Shift+F12, dev builds only) to try the seasonal themes outside their dates (not saved) and replay the first-launch steps (language, terms, statistics, then the account choice)
 - New seasonal themes: New Year and Easter. Every seasonal theme now lasts from 3 days before to 3 days after the day
 - Christmas: snow falls on Home. Halloween: bats fly across the sky. New Year: fireworks rise with a trail and burst. The seasonal decoration also sits on the version selector next to Play
-- Friends: add a friend with their Mist ID username (@name); a Minecraft username still works
+- Friends: add a friend with their Mist ID username (`@name`); a Minecraft username still works
 - The account menu shows your Mist ID username at the top
 - Profiles: switch between list and grid view (remembered)
 - Gallery: the profile filters wrap onto a second line instead of being cut off, the buttons of the large view show their icons again, the large view covers the whole window, and less empty space under the top bar
