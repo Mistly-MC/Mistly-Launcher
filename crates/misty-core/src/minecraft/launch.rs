@@ -19,7 +19,7 @@ use super::McDirs;
 use crate::{systeme::app_info, systeme::paths};
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
 /// Compte utilisé pour la partie.
@@ -43,8 +43,10 @@ pub struct Options {
     pub plein_ecran: bool,
     /// Serveur à rejoindre dès l'ouverture du jeu ("hote" ou "hote:port", page Serveurs)
     pub serveur: Option<String>,
-    /// Fabric : dossier de mods chargé en plus de `<dossier_jeu>/mods` (`-Dfabric.addMods`) : celui
-    /// de Mistly Client et du pack d'optimisation au jeu rapide (`client::dossier_a_part`)
+    /// Dossier de mods chargé en plus de `<dossier_jeu>/mods` : celui de Mistly Client et du pack
+    /// d'optimisation au jeu rapide (`client::dossier_a_part`). Fabric le lit avec
+    /// `-Dfabric.addMods` ; les anciens Forge (LaunchWrapper : 1.7.10, 1.8.9, 1.12.2) reçoivent ses
+    /// jars un par un avec `--mods` (voir `arguments_mods_forge`).
     pub mods_en_plus: Option<PathBuf>,
 }
 
@@ -182,7 +184,13 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
         ),
     ];
     args.extend(protection_base64(version::java_requis(&v.json).1).map(String::from));
-    if let Some(dossier) = &options.mods_en_plus {
+    let classe = v
+        .json
+        .get("mainClass")
+        .and_then(Value::as_str)
+        .ok_or(crate::minecraft::InstallErreur::MainClassManquante)?;
+    let launchwrapper = classe == LAUNCHWRAPPER;
+    if let Some(dossier) = options.mods_en_plus.as_ref().filter(|_| !launchwrapper) {
         args.push(format!("-Dfabric.addMods={}", dossier.to_string_lossy()));
     }
 
@@ -206,11 +214,6 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
         args.push(argument.replace("${path}", &chemin.to_string_lossy()));
     }
 
-    let classe = v
-        .json
-        .get("mainClass")
-        .and_then(Value::as_str)
-        .ok_or(crate::minecraft::InstallErreur::MainClassManquante)?;
     args.push(classe.to_string());
 
     match arguments
@@ -228,6 +231,9 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
         }
     }
     args.extend(options.arguments_fenetre());
+    if let Some(dossier) = options.mods_en_plus.as_ref().filter(|_| launchwrapper) {
+        args.extend(arguments_mods_forge(&options.dossier_jeu, dossier));
+    }
     if let Some(serveur) = &options.serveur {
         args.extend(arguments_serveur(&v.json, serveur));
     }
@@ -240,6 +246,66 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
     }
     super::sans_console(&mut commande);
     Ok(commande)
+}
+
+/// Classe de départ des anciens Forge (et d'OptiFine ou LiteLoader seuls) : LaunchWrapper.
+const LAUNCHWRAPPER: &str = "net.minecraft.launchwrapper.Launch";
+
+/// Anciens Forge : `--mods a.jar,b.jar` charge ces jars en plus du dossier `mods`, coremods et
+/// tweakers compris (Mistly Client, OptiFine). FML les cherche par rapport au dossier du jeu
+/// (`new File(dossierJeu, nom)`) : un chemin absolu n'y marcherait pas, d'où le chemin relatif.
+/// Rien si le dossier est vide ; un nom avec une virgule (le séparateur) est laissé de côté.
+fn arguments_mods_forge(dossier_jeu: &Path, dossier_mods: &Path) -> Vec<String> {
+    let Ok(entrees) = std::fs::read_dir(dossier_mods) else {
+        return Vec::new();
+    };
+    let mut jars: Vec<PathBuf> = entrees
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| {
+            p.is_file()
+                && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("jar"))
+                && !p.to_string_lossy().contains(',')
+        })
+        .collect();
+    jars.sort();
+    let relatifs: Vec<String> = jars
+        .iter()
+        .filter_map(|j| chemin_relatif(dossier_jeu, j))
+        .map(|j| j.to_string_lossy().into_owned())
+        .collect();
+    if relatifs.is_empty() {
+        return Vec::new();
+    }
+    vec!["--mods".into(), relatifs.join(",")]
+}
+
+/// `cible` vu depuis `base` (`../x/y.jar`) ; None si l'un n'est pas absolu ou s'ils n'ont pas la
+/// même racine (deux disques).
+fn chemin_relatif(base: &Path, cible: &Path) -> Option<PathBuf> {
+    use std::path::Component;
+    if !base.is_absolute() || !cible.is_absolute() {
+        return None;
+    }
+    let b: Vec<Component> = base.components().collect();
+    let c: Vec<Component> = cible.components().collect();
+    let communs = b.iter().zip(&c).take_while(|(x, y)| x == y).count();
+    // la racine (et le disque, sous Windows) doit être commune
+    let racine = b
+        .iter()
+        .take_while(|x| matches!(x, Component::Prefix(_) | Component::RootDir))
+        .count();
+    if communs < racine.max(1) {
+        return None;
+    }
+    let mut chemin = PathBuf::new();
+    for _ in communs..b.len() {
+        chemin.push("..");
+    }
+    for composant in &c[communs..] {
+        chemin.push(composant.as_os_str());
+    }
+    Some(chemin)
 }
 
 /// Java4Shell (CVE-2026-114938) : le décodeur Base64 accéléré de Java (instructions AVX-512) a une
@@ -277,7 +343,68 @@ fn lire_arguments(liste: &[Value]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{arguments_serveur, protection_base64};
+    use super::{arguments_mods_forge, arguments_serveur, chemin_relatif, protection_base64};
+    use std::path::{Path, PathBuf};
+
+    #[test]
+    fn mods_forge_relatifs_au_dossier_du_jeu() {
+        let base = std::env::temp_dir().join(format!("misty-mods-forge-{}", std::process::id()));
+        let jeu = base.join("game");
+        let mods = base.join("misty-client/jeu-rapide/1.8.9/mods");
+        std::fs::create_dir_all(&jeu).unwrap();
+        std::fs::create_dir_all(&mods).unwrap();
+        assert!(arguments_mods_forge(&jeu, &mods).is_empty());
+        for nom in [
+            "misty-client.jar",
+            "mistly-opt-foamfix.jar",
+            "notes.txt",
+            "a,b.jar",
+        ] {
+            std::fs::write(mods.join(nom), b"x").unwrap();
+        }
+        let dossier: PathBuf = ["..", "misty-client", "jeu-rapide", "1.8.9", "mods"]
+            .iter()
+            .collect();
+        // dans l'ordre des noms, sans le .txt ni le nom à virgule
+        let attendu = [
+            dossier.join("mistly-opt-foamfix.jar"),
+            dossier.join("misty-client.jar"),
+        ]
+        .map(|p| p.to_string_lossy().into_owned())
+        .join(",");
+        assert_eq!(
+            arguments_mods_forge(&jeu, &mods),
+            ["--mods".to_string(), attendu]
+        );
+        // FML relit le chemin depuis le dossier du jeu : il retombe bien sur le jar
+        let relu = jeu.join(chemin_relatif(&jeu, &mods.join("misty-client.jar")).unwrap());
+        assert!(relu.is_file());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn chemin_relatif_sans_racine_commune() {
+        assert_eq!(
+            chemin_relatif(Path::new("relatif"), Path::new("autre")),
+            None
+        );
+        #[cfg(windows)]
+        {
+            assert_eq!(
+                chemin_relatif(Path::new(r"C:\a"), Path::new(r"D:\b.jar")),
+                None
+            );
+            assert_eq!(
+                chemin_relatif(Path::new(r"C:\a\game"), Path::new(r"C:\a\m\b.jar")),
+                Some(PathBuf::from(r"..\m\b.jar"))
+            );
+        }
+        #[cfg(not(windows))]
+        assert_eq!(
+            chemin_relatif(Path::new("/a/game"), Path::new("/a/m/b.jar")),
+            Some(PathBuf::from("../m/b.jar"))
+        );
+    }
 
     #[test]
     fn rejoindre_un_serveur() {

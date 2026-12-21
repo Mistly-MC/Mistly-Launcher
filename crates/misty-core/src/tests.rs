@@ -519,3 +519,134 @@ async fn deux_versions_en_meme_temps() {
     }
     let _ = std::fs::remove_dir_all(&jeu);
 }
+
+/// Pareil sur les anciens Forge (1.7.10, 1.8.9, 1.12.2) : Mistly Client et le pack de chaque
+/// version passent par `--mods` depuis son dossier à part. Mistly Client est un tweaker Mixin : la
+/// ligne « SpongePowered MIXIN Subsystem … Source=… » dit de quel jar il a été chargé. Le test
+/// attend que FML ait compté les mods de chaque partie (« Forge Mod Loader has identified »).
+/// `MISTY_VERSIONS="1.8.9 1.12.2"` (par défaut). Lance de vrais jeux : à faire à la main.
+#[tokio::test]
+#[ignore]
+async fn deux_versions_forge_en_meme_temps() {
+    use crate::minecraft::{client, java, optimisation};
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+
+    loc::initialiser();
+    let versions = std::env::var("MISTY_VERSIONS").unwrap_or_else(|_| "1.8.9 1.12.2".into());
+    client::actualiser().await.unwrap();
+    let jeu = std::env::temp_dir().join("misty-deux-versions-forge");
+    let _ = std::fs::remove_dir_all(&jeu);
+    std::fs::create_dir_all(jeu.join("mods")).unwrap();
+    let mut parties = Vec::new();
+    for version in versions.split_whitespace() {
+        let dirs = McDirs::misty();
+        let (prog, _) = compteur();
+        let id = loaders::installer(&dirs, version, loaders::FORGE, None, prog)
+            .await
+            .unwrap_or_else(|e| panic!("{version} : {e:#}"));
+        let (prog, _) = compteur();
+        let v = install::installer(&dirs, &id, prog).await.unwrap();
+        let (_, majeure) = crate::minecraft::version::java_requis(&v.json);
+        let (prog, _) = compteur();
+        let _ = java::assurer(&dirs, java::composant_pour(majeure), majeure, &prog).await;
+        // comme lancer_jeu au jeu rapide Forge d'une version de Mistly Client
+        let a_part = client::dossier_a_part(version);
+        let jar = std::fs::read(client::telecharger(version).await.unwrap()).unwrap();
+        client::preparer(&a_part, version, loaders::FORGE, true, Some(&jar), None);
+        let pack = optimisation::telecharger(version, loaders::FORGE)
+            .await
+            .unwrap();
+        let pose = optimisation::preparer(&a_part, &jeu, true, Some(&pack));
+        assert!(pose.bloques.is_empty());
+        let options = launch::Options {
+            joueur: launch::Joueur {
+                pseudo: "Test".into(),
+                uuid: account::uuid_hors_ligne("Test"),
+                jeton: "0".into(),
+                xuid: String::new(),
+                type_compte: "legacy".into(),
+            },
+            ram_mo: 2048,
+            dossier_jeu: jeu.clone(),
+            fenetre: None,
+            plein_ecran: false,
+            serveur: None,
+            mods_en_plus: Some(a_part.join("mods")),
+        };
+        let mut cmd = launch::preparer(&dirs, &v, &options).unwrap();
+        cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
+        let mut enfant = cmd.spawn().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        // les deux sorties : FML écrit aussi ses erreurs sur stderr
+        let sortie = enfant.stdout.take().unwrap();
+        let tx_err = tx.clone();
+        std::thread::spawn(move || {
+            for ligne in BufReader::new(sortie).lines().map_while(Result::ok) {
+                if tx.send(ligne).is_err() {
+                    break;
+                }
+            }
+        });
+        let erreurs = enfant.stderr.take().unwrap();
+        std::thread::spawn(move || {
+            for ligne in BufReader::new(erreurs).lines().map_while(Result::ok) {
+                if tx_err.send(ligne).is_err() {
+                    break;
+                }
+            }
+        });
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(240);
+        let (mut mixin, mut compte) = (None, None);
+        let mut dernieres = std::collections::VecDeque::new();
+        while std::time::Instant::now() < fin {
+            let recu = rx.recv_timeout(std::time::Duration::from_secs(5));
+            if let Ok(l) = &recu {
+                dernieres.push_back(l.clone());
+                if dernieres.len() > 25 {
+                    dernieres.pop_front();
+                }
+            }
+            match recu {
+                Ok(l) if l.contains("SpongePowered MIXIN Subsystem") && mixin.is_none() => {
+                    mixin = Some(l)
+                }
+                Ok(l) if l.contains("Forge Mod Loader has identified") => {
+                    compte = Some(l);
+                    break;
+                }
+                Ok(l) if l.contains("Exception in thread") => {
+                    compte = Some(l);
+                    break;
+                }
+                Ok(_) => {}
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                Err(_) => break,
+            }
+        }
+        println!("== {version}\n{mixin:?}\n{compte:?}");
+        if compte.is_none() {
+            println!("dernières lignes :\n{}", Vec::from(dernieres).join("\n"));
+        }
+        // la partie reste ouverte pendant que la suivante démarre
+        parties.push((version.to_string(), enfant, mixin, compte));
+    }
+    for (_, enfant, _, _) in parties.iter_mut() {
+        let _ = enfant.kill();
+        let _ = enfant.wait();
+    }
+    for (version, _, mixin, compte) in &parties {
+        let compte = compte.as_deref().unwrap_or_default();
+        assert!(
+            compte.contains("Forge Mod Loader has identified"),
+            "{version} : FML n'a pas fini ({compte})"
+        );
+        // Mistly Client chargé depuis le dossier à part de cette version, pas d'un autre
+        let source = mixin.as_deref().unwrap_or_default().replace('\\', "/");
+        assert!(
+            source.contains(&format!("jeu-rapide/{version}/mods/")),
+            "{version} : Mistly Client pas chargé depuis son dossier ({source})"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&jeu);
+}
