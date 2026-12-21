@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "Własne tło",
   "Param_FondPerso_Texte": "Zrzut z galerii jest za stroną główną i ustawieniami",
   "Param_FondPerso_Retirer": "Usuń",
-  "Chat_Ecrit": "pisze…"
+  "Chat_Ecrit": "pisze…",
+  "Lancement_ModsBloques": "Inna gra Minecraft jest wciąż otwarta i używa modów innej wersji. Zamknij ją, a potem ponownie kliknij Graj."
 }

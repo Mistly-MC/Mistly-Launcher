@@ -1263,5 +1263,6 @@
   "Param_FondPerso": "Свой фон",
   "Param_FondPerso_Texte": "Скриншот из галереи стоит за главной и настройками",
   "Param_FondPerso_Retirer": "Убрать",
-  "Chat_Ecrit": "печатает…"
+  "Chat_Ecrit": "печатает…",
+  "Lancement_ModsBloques": "Другая игра Minecraft ещё открыта и использует моды другой версии. Закройте её и снова нажмите «Играть»."
 }

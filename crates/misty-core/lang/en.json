@@ -1263,5 +1263,6 @@
   "Param_FondPerso": "Custom background",
   "Param_FondPerso_Texte": "A screenshot from the gallery is behind Home and Settings",
   "Param_FondPerso_Retirer": "Remove",
-  "Chat_Ecrit": "is typing…"
+  "Chat_Ecrit": "is typing…",
+  "Lancement_ModsBloques": "Another Minecraft game is still open and keeps the mods of another version in use. Close it, then press Play again."
 }

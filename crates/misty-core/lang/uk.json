@@ -1233,5 +1233,6 @@
   "Param_FondPerso": "Свій фон",
   "Param_FondPerso_Texte": "Знімок із галереї стоїть за головною і налаштуваннями",
   "Param_FondPerso_Retirer": "Прибрати",
-  "Chat_Ecrit": "друкує…"
+  "Chat_Ecrit": "друкує…",
+  "Lancement_ModsBloques": "Інша гра Minecraft ще відкрита й використовує моди іншої версії. Закрийте її та знову натисніть «Грати»."
 }

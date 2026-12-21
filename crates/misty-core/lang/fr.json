@@ -1263,5 +1263,6 @@
   "Param_FondPerso": "Fond personnalisé",
   "Param_FondPerso_Texte": "Une capture de la galerie est derrière l'accueil et les options",
   "Param_FondPerso_Retirer": "Retirer",
-  "Chat_Ecrit": "est en train d'écrire…"
+  "Chat_Ecrit": "est en train d'écrire…",
+  "Lancement_ModsBloques": "Une autre partie de Minecraft est encore ouverte et garde les mods d'une autre version. Ferme-la, puis clique de nouveau sur Jouer."
 }

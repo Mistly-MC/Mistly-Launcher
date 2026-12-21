@@ -347,11 +347,25 @@ pub(super) async fn lancer_jeu(
     } else {
         None
     };
-    let poses_pack = {
+    let pose = {
         let d = options.dossier_jeu.clone();
         app.bloquant(move || optimisation::preparer(&d, optimise, pack.as_deref()))
             .await
     };
+    // des mods d'une autre version n'ont pas pu partir : une autre partie, encore ouverte, les
+    // garde. Le jeu ne démarrerait pas (« Incompatible mods found! ») : on le dit plutôt.
+    if !pose.bloques.is_empty() {
+        abandon(app);
+        statut(app, &loc::t("Home_EchecLancement"));
+        dialogs::erreur(
+            app,
+            &loc::t("Home_LancementImpossible"),
+            &loc::t("Lancement_ModsBloques"),
+        )
+        .await;
+        return;
+    }
+    let poses_pack = pose.mods;
     if poses.pack {
         h(app).set_step_optimisation_value(
             loc::tf("Lancement_Mods", &[&poses_pack.to_string()]).into(),
