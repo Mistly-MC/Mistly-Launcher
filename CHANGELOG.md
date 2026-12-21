@@ -2,7 +2,7 @@
 ## 0.5.4-beta.1
 ### Launcher
 - Profiles: every profile now shows how long you played it, next to when you last played (for example "Played yesterday · 3 h 12 min"). Time is counted from this version on
-- Mistly Client: several versions of Mistly can now run at the same time (for example 1.20.1 and 26.4): Mistly Client and the optimization mods of each version are kept in a folder of their own instead of the shared mods folder
+- Mistly Client: several versions of Mistly can now run at the same time (for example 1.20.1 and 26.4, or 1.8.9 and 1.12.2 with Forge): Mistly Client and the optimization mods of each version are kept in a folder of their own instead of the shared mods folder
 - Mistly Client: when another Minecraft game is still open with the optimization mods of another version (for example after a launcher update), Play now says to close it instead of starting a game that stops on "Incompatible mods found!"
 
 ### Mistly Client (in game)

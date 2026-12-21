@@ -216,9 +216,12 @@ pub(super) async fn lancer_jeu(
     let pseudo_joueur = joueur.pseudo.clone();
     // Un profil a son propre dossier de jeu (mods, options, mondes) ; le jeu rapide utilise le dossier principal
     let r = reglages::lire();
-    // jeu rapide Fabric : Mistly Client et le pack de cette version dans un dossier à elle, chargé
-    // en plus du dossier mods (plusieurs versions peuvent tourner en même temps)
-    let a_part = instance.is_none() && mode.eq_ignore_ascii_case(loaders::FABRIC);
+    // jeu rapide Fabric, ou Forge d'une version de Mistly Client (1.7.10, 1.8.9, 1.12.2) : Mistly
+    // Client et le pack de cette version dans un dossier à elle, chargé en plus du dossier mods
+    // (plusieurs versions peuvent tourner en même temps)
+    let a_part = instance.is_none()
+        && (mode.eq_ignore_ascii_case(loaders::FABRIC)
+            || (mode == loaders::FORGE && client::compatible(version, mode)));
     let options = launch::Options {
         mods_en_plus: a_part.then(|| client::dossier_a_part(version).join("mods")),
         joueur,

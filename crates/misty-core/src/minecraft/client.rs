@@ -875,10 +875,10 @@ fn jars_desactives(mods: &Path) -> Vec<std::path::PathBuf> {
         .collect()
 }
 
-/// Désactive (`.jar.disabled`) les jars du mod d'un dossier `mods`, sans les supprimer.
-/// Jeu rapide Fabric : Mistly Client et le pack d'optimisation de cette version de Minecraft vont
-/// dans `<ce dossier>/mods`, que le jeu charge en plus du dossier `mods` du joueur
-/// (`-Dfabric.addMods`, voir `launch::Options::mods_en_plus`). Le dossier `mods` du jeu rapide sert
+/// Jeu rapide Fabric, ou Forge d'une version de Mistly Client (1.7.10, 1.8.9, 1.12.2) : Mistly
+/// Client et le pack d'optimisation de cette version de Minecraft vont dans `<ce dossier>/mods`, que
+/// le jeu charge en plus du dossier `mods` du joueur (`-Dfabric.addMods`, ou `--mods` pour Forge :
+/// voir `launch::Options::mods_en_plus`). Le dossier `mods` du jeu rapide sert
 /// à toutes les versions : avec ces jars dedans, deux versions ouvertes en même temps (1.20.1 et
 /// 26.4) se gênaient, la partie ouverte gardant les siens (Windows ne supprime pas un fichier ouvert).
 /// Pas de nom commençant par un point : Fabric ignore les chemins cachés.
@@ -922,6 +922,7 @@ pub fn retirer_tous(mods: &Path) -> Vec<PathBuf> {
     restes
 }
 
+/// Désactive (`.jar.disabled`) les jars du mod d'un dossier `mods`, sans les supprimer.
 fn desactiver_tous(mods: &Path) {
     for (chemin, _) in jars_presents(mods) {
         let cible = desactive(&chemin);
