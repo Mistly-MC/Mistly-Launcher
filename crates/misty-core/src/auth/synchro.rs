@@ -55,6 +55,7 @@ const LOCAUX: &[&str] = &[
     "cosmetique",
     "chapeau",
     "ailes_brume",
+    "ailes_modele",
     "ailes_teinte",
     "ailes_membrane",
     "ailes_os",

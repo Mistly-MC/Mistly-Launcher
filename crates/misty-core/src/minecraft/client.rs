@@ -82,9 +82,28 @@ pub const OREILLES: &str = "bunny";
 pub const BONNET_NOEL: &str = "christmas_hat";
 /// Chapeau de sorcière (modèle du site)
 pub const CHAPEAU_SORCIERE: &str = "witch_hat";
-const CHAPEAUX: &[&str] = &[CLOUDLY, OREILLES, BONNET_NOEL, CHAPEAU_SORCIERE];
+/// Cornes de démon (choisies en jeu : le studio du launcher ne les montre pas encore)
+pub const CORNES_DEMON: &str = "demon_horns";
+/// Auréole (choisie en jeu, comme les cornes)
+pub const AUREOLE: &str = "halo";
+/// Les chapeaux choisis en jeu seulement, que le studio garde tant qu'il n'en met pas un autre
+pub const CHAPEAUX_DU_JEU: &[&str] = &[CORNES_DEMON, AUREOLE];
+const CHAPEAUX: &[&str] = &[
+    CLOUDLY,
+    OREILLES,
+    BONNET_NOEL,
+    CHAPEAU_SORCIERE,
+    CORNES_DEMON,
+    AUREOLE,
+];
 /// Ailes de brume (modèle du site), portées avec ou sans cape
 pub const AILES: &str = "mist_wings";
+/// Ailes de démon (choisies en jeu, une seule couleur) : à la place des ailes de brume
+pub const AILES_DEMON: &str = "demon_wings";
+/// Ailes d'ange (choisies en jeu, une seule couleur) : à la place des ailes de brume
+pub const AILES_ANGE: &str = "angel_wings";
+/// Les autres modèles d'ailes que celles de brume (choisis en jeu)
+const MODELES_AILES: &[&str] = &[AILES_DEMON, AILES_ANGE];
 /// Minime : un mini toi assis sur une épaule (seulement en jeu)
 pub const MINIME: &str = "minime";
 /// Les couleurs des ailes que Mistly Client connaît (les préréglages du site)
@@ -1126,7 +1145,13 @@ pub fn reprendre_du_jeu() {
 /// Les ailes et le Minime d'une tenue (celle du jeu ou celle gardée par le site) dans les réglages.
 fn prendre_extras(json: &serde_json::Value) {
     let texte = |cle: &str| json[cle].as_str().unwrap_or("").to_string();
-    let ailes = texte("wings") == AILES;
+    let ailes_id = texte("wings");
+    let modele = if MODELES_AILES.contains(&ailes_id.as_str()) {
+        ailes_id.clone()
+    } else {
+        String::new()
+    };
+    let ailes = !modele.is_empty() || ailes_id == AILES;
     let teinte = texte("wingsTint");
     let familier = texte("pet") == MINIME;
     let droite = texte("petSide") == "right";
@@ -1134,6 +1159,7 @@ fn prendre_extras(json: &serde_json::Value) {
     let r = reglages::lire();
     let teinte_change = TEINTES.contains(&teinte.as_str()) && teinte != r.ailes_teinte;
     if ailes != r.ailes_brume
+        || (ailes && modele != r.ailes_modele)
         || teinte_change
         || familier != r.familier
         || droite != r.familier_droite
@@ -1141,6 +1167,9 @@ fn prendre_extras(json: &serde_json::Value) {
     {
         reglages::modifier(|r| {
             r.ailes_brume = ailes;
+            if ailes {
+                r.ailes_modele = modele;
+            }
             if teinte_change {
                 // une autre couleur choisie en jeu : celles du préréglage, pas les couleurs libres
                 r.ailes_teinte = teinte;
@@ -1186,7 +1215,15 @@ pub fn corps_tenue() -> serde_json::Value {
     serde_json::json!({
         "cosmetic": valide(&r.cosmetique, DOS),
         "hat": valide(&r.chapeau, CHAPEAUX),
-        "wings": if r.ailes_brume { AILES } else { "" },
+        "wings": if !r.ailes_brume {
+            ""
+        } else {
+            MODELES_AILES
+                .iter()
+                .find(|m| **m == r.ailes_modele)
+                .copied()
+                .unwrap_or(AILES)
+        },
         "wingsTint": teinte,
         "pet": if r.familier { MINIME } else { "" },
         "petSide": if r.familier_droite { "right" } else { "left" },
@@ -1567,6 +1604,31 @@ mod tests {
             assert_eq!(corps["hat"], BONNET_NOEL);
             assert_eq!(corps["wings"], AILES);
             assert_eq!(corps["pet"], MINIME);
+
+            // les cornes et les ailes de démon choisies en jeu sont gardées et renvoyées telles quelles
+            fs::write(
+                d.join("client.json"),
+                r#"{"cosmetic":"","hat":"demon_horns","wings":"demon_wings","wingsTint":"","pet":"","at":6,"pending":true,"from":"game"}"#,
+            )
+            .unwrap();
+            assert_eq!(chapeau(), CORNES_DEMON);
+            let r = reglages::lire();
+            assert!(r.ailes_brume && r.ailes_modele == AILES_DEMON);
+            let corps = corps_tenue();
+            assert_eq!(corps["hat"], CORNES_DEMON);
+            assert_eq!(corps["wings"], AILES_DEMON);
+
+            // de même pour l'auréole et les ailes d'ange
+            fs::write(
+                d.join("client.json"),
+                r#"{"cosmetic":"","hat":"halo","wings":"angel_wings","wingsTint":"","pet":"","at":7,"pending":true,"from":"game"}"#,
+            )
+            .unwrap();
+            assert_eq!(chapeau(), AUREOLE);
+            assert_eq!(reglages::lire().ailes_modele, AILES_ANGE);
+            let corps = corps_tenue();
+            assert_eq!(corps["hat"], AUREOLE);
+            assert_eq!(corps["wings"], AILES_ANGE);
         }
         let _ = std::fs::remove_dir_all(&d);
     }

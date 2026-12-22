@@ -245,7 +245,7 @@ fn etat_tenue(app: &Rc<App>) {
     st.set_misty_xmas(porte(client::BONNET_NOEL));
     st.set_misty_witch(porte(client::CHAPEAU_SORCIERE));
     let r = misty_core::systeme::reglages::lire();
-    st.set_misty_wings(r.ailes_brume && !desactive(client::AILES));
+    st.set_misty_wings(r.ailes_brume && r.ailes_modele.is_empty() && !desactive(client::AILES));
     let preset = skins::TEINTES_AILES
         .iter()
         .position(|t| t.0 == r.ailes_teinte)
@@ -412,14 +412,21 @@ fn changer_tenue(app: &Rc<App>) {
     } else {
         ""
     };
-    if !(chapeau.is_empty() && desactive(&client::chapeau())) {
+    // les cornes de démon et l'auréole, choisies en jeu, ne sont pas dans le studio : gardées tant
+    // qu'un autre chapeau n'est pas pris ici
+    let garde = chapeau.is_empty() && client::CHAPEAUX_DU_JEU.contains(&client::chapeau().as_str());
+    if !garde && !(chapeau.is_empty() && desactive(&client::chapeau())) {
         client::equiper_chapeau(chapeau);
     }
+    // de même pour les ailes de démon et d'ange : les ailes de brume prises ici les remplacent
     let ailes = st.get_misty_wings();
-    if ailes != misty_core::systeme::reglages::lire().ailes_brume
-        && (ailes || !desactive(client::AILES))
+    let r = misty_core::systeme::reglages::lire();
+    if ailes != (r.ailes_brume && r.ailes_modele.is_empty()) && (ailes || !desactive(client::AILES))
     {
-        misty_core::systeme::reglages::modifier(|r| r.ailes_brume = ailes);
+        misty_core::systeme::reglages::modifier(|r| {
+            r.ailes_brume = ailes;
+            r.ailes_modele.clear();
+        });
         client::tenue_changee();
     }
     porter_modeles(app);
