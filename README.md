@@ -20,6 +20,13 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 
 [**Download**](https://mistly.cc/#download) · [**Docs**](https://mistly.cc/docs) · [**Patch notes**](https://mistly.cc/patch-notes) · [**Releases**](https://github.com/Mistly-MC/Mistly-Launcher/releases) · [**Discord**](https://discord.mistly.cc) · [**Contact**](mailto:hi@mistly.cc) · [**Website source**](https://github.com/Mistly-MC/Mistly-Web)
 
+**Live status**
+
+[![Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMistly-MC%2FMistly-Status%2Fmain%2Fbadges/status.json&style=flat-square)](https://mistly-mc.github.io/Mistly-Status)
+[![Launcher updates](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMistly-MC%2FMistly-Status%2Fmain%2Fbadges/launcher-updates.json&style=flat-square)](https://mistly-mc.github.io/Mistly-Status/history/launcher-updates)
+[![Mistly network](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMistly-MC%2FMistly-Status%2Fmain%2Fbadges/mistly-network.json&style=flat-square)](https://mistly-mc.github.io/Mistly-Status/history/mistly-network)
+[![Mist ID](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FMistly-MC%2FMistly-Status%2Fmain%2Fbadges/mist-id.json&style=flat-square)](https://mistly-mc.github.io/Mistly-Status/history/mist-id)
+
 <img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/home.png" alt="Mistly home screen" width="800" />
 
 <img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/versions.png" alt="Choose a version" width="395" /> <img src="https://raw.githubusercontent.com/Mistly-MC/Mistly-Web/main/public/assets/readme/discover.png" alt="Discover, with version and loader filters" width="395" />

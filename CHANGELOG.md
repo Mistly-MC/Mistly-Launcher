@@ -682,55 +682,55 @@
 - Added new languages: Spanish, Italian and Russian, with their flags in the language selector
 
 ## 0.3.1
-- Fenêtre aux coins arrondis : le fond de l'application épouse maintenant des angles arrondis, avec un affichage net sur tous les bords
-- Amélioration : le sélecteur de version (menu général) s'ouvre directement sur la version choisie au lieu de revenir tout en haut de la liste, ce qui permet de choisir facilement la version juste avant ou après
-- Correction : le même comportement est appliqué à toutes les listes déroulantes (profil, mod loader, …)
-- Correction de bugs mineurs d'affichage
-- Correction de Optifine dans les dernières versions
+- Rounded window: the app background now follows rounded corners, with crisp edges on every side
+- Improvement: the version selector (main menu) opens on the chosen version instead of going back to the top of the list, which makes it easy to pick the version just before or after
+- Fix: every drop-down list now behaves the same way (profile, mod loader, …)
+- Fixed minor display bugs
+- Fixed OptiFine on the latest versions
 
 ## 0.3.0
-- Baisse considérable de l'utilisation de la RAM du launcher
+- Much lower RAM usage of the launcher
 
 ## 0.2.4.3
-- Séparer les textures modifié avec le template
-- Ajout du sélecteur des langues
-- Toute l'interface est traduite (français / anglais), y compris les messages et les boîtes de dialogue ; le changement de langue s'applique immédiatement
-- Installateur Windows (Misty-Setup.exe) : sans droits administrateur, installe .NET 10 si besoin, raccourcis menu Démarrer / bureau
-- Éditeur de packs de textures repensé : catégories avec compteurs, outils et couleurs plus lisibles, couleurs récentes, icône du pack, export depuis l'éditeur
-- Éditeur : les traits rapides n'ont plus de trous, une seule annulation par trait, raccourcis (Ctrl+Z/Y/S, B, E, G, I), zoom Ctrl + molette
-- Éditeur : la texture modifiée dans Paint.NET est rechargée automatiquement, la texture en cours est enregistrée en quittant la page
-- Packs : pack_format correct pour les versions avant 1.14 et après 1.21.9, message clair pour les versions trop anciennes
-- Correctifs : Rich Presence Discord (un seul client, l'option est respectée partout), bouton JOUER qui restait en français, avertissement « expérimental » affiché une seule fois
+- Separate the modified textures from the template
+- Added the language selector
+- The whole interface is translated (French / English), including messages and dialogs; changing the language applies immediately
+- Windows installer (Misty-Setup.exe): no administrator rights needed, installs .NET 10 if required, Start menu / desktop shortcuts
+- Redesigned texture pack editor: categories with counters, clearer tools and colors, recent colors, pack icon, export from the editor
+- Editor: fast strokes no longer leave gaps, a single undo per stroke, shortcuts (Ctrl+Z/Y/S, B, E, G, I), zoom with Ctrl + wheel
+- Editor: a texture modified in Paint.NET is reloaded automatically, the current texture is saved when leaving the page
+- Packs: correct pack_format for versions before 1.14 and after 1.21.9, clear message for versions that are too old
+- Fixes: Discord Rich Presence (a single client, the option is respected everywhere), PLAY button that stayed in French, "experimental" warning shown only once
 
 ## 0.2.4.2
-- Amélioration du modificateur de pack de textures
+- Improved the texture pack editor
 
 ## 0.2.4.1
-- Possibilité de supprimer un profil directement où il y a la liste des profils
+- A profile can be deleted directly from the profile list
 - Fix curseforge key 
-- Ajout de la modification de pack de ressources (Expérimentale)
-- Possibilité de désactiver le rich presence
+- Added resource pack editing (Experimental)
+- Rich presence can be turned off
 
 ## 0.2.4
-- CurseForge en plus de Modrinth : choix de la plateforme dans l'explorateur (mods, packs de ressources, datapacks, shaders, modpacks)
-- Modpacks CurseForge : les fichiers que leurs auteurs réservent au site CurseForge sont listés, avec leur page à ouvrir
-- Profils (instances) : chacun a sa version, son mod loader et son propre dossier de jeu ; sélection du profil depuis l'accueil
-- Explorateur Modrinth dans chaque profil : mods, packs de ressources, datapacks et shaders, avec installation des dépendances
-- Contenu d'un profil : activation / désactivation, suppression, identification des fichiers ajoutés à la main
-- Installation de modpacks Modrinth (.mrpack) en un clic
-- Les pseudos hors-ligne deviennent des « comptes hors-ligne »
-- Nouvelle interface en WPF : fond ciel, cartes en verre dépoli, titres en police pixel, animations fluides
-- Navigation latérale Jouer / Options / Notes de version, boîtes de dialogue intégrées
-- Options repensées : profils en pastilles, RAM au curseur, interrupteurs pour les versions et le raccourci
-- Tête du skin affichée à côté du compte, progression du téléchargement dans le bouton JOUER
-- La mise à jour n'est plus proposée quand la release GitHub est plus ancienne que la version installée
-- Ajout du modloader quilt
-- Réorganisation du projet : `src/Misty` avec `Forms/` et `Services/`, formulaires renommés (`MainForm`, `SettingsForm`, `ChangelogForm`), contrôles renommés
-- Correctifs : le raccourci est bien recréé après une mise à jour, les options snapshot/beta/alpha sont appliquées même avec un compte premium, la migration de `C:\TEXT` ne supprime plus l'ancien dossier si la copie a échoué
-- Ajout du README et du CHANGELOG
+- CurseForge in addition to Modrinth: choice of the platform in the browser (mods, resource packs, datapacks, shaders, modpacks)
+- CurseForge modpacks: the files whose authors keep them to the CurseForge website are listed, with their page to open
+- Profiles (instances): each one has its version, its mod loader and its own game folder; the profile is chosen from the home page
+- Modrinth browser in each profile: mods, resource packs, datapacks and shaders, with dependencies installed
+- Content of a profile: enable / disable, delete, identification of files added by hand
+- One-click install of Modrinth modpacks (.mrpack)
+- Offline usernames become "offline accounts"
+- New WPF interface: sky background, frosted glass cards, pixel font titles, smooth animations
+- Side navigation Play / Options / Release notes, built-in dialogs
+- Redesigned options: profiles as pills, RAM slider, switches for the versions and the shortcut
+- Skin head shown next to the account, download progress in the PLAY button
+- The update is no longer offered when the GitHub release is older than the installed version
+- Added the Quilt mod loader
+- Project reorganized: `src/Misty` with `Forms/` and `Services/`, renamed forms (`MainForm`, `SettingsForm`, `ChangelogForm`), renamed controls
+- Fixes: the shortcut is created again after an update, the snapshot/beta/alpha options apply even with a premium account, migrating `C:\TEXT` no longer deletes the old folder when the copy failed
+- Added the README and the CHANGELOG
 
 ## 0.2.3.9.5.1
-- Calcul de la taille du dossier, possibilité de le vider
+- Computes the size of the folder, which can now be emptied
 
 ## 0.2.3.9.5
-- Changement du dossier de sauvegarde (`C:\TEXT` → `%LOCALAPPDATA%\Misty`)
+- Changed the save folder (`C:\TEXT` → `%LOCALAPPDATA%\Misty`)
