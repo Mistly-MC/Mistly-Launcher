@@ -242,6 +242,9 @@ pub struct Reglages {
     /// Ailes de brume (modèle du site), portées en plus de la cape
     #[serde(default)]
     pub ailes_brume: bool,
+    /// Le modèle des ailes portées, choisi en jeu : "demon_wings", "angel_wings" ("" : celles de brume)
+    #[serde(default)]
+    pub ailes_modele: String,
     /// Couleur des ailes de brume : un préréglage du site (« misty »…), et des couleurs libres
     /// (« #rrggbb ») pour la membrane et les os ("" : celles du préréglage)
     #[serde(default)]
