@@ -218,10 +218,11 @@ pub(super) async fn lancer_jeu(
     let r = reglages::lire();
     // jeu rapide Fabric, ou Forge d'une version de Mistly Client (1.7.10, 1.8.9, 1.12.2) : Mistly
     // Client et le pack de cette version dans un dossier à elle, chargé en plus du dossier mods
-    // (plusieurs versions peuvent tourner en même temps)
+    // (plusieurs versions peuvent tourner en même temps). Forge 1.20.1 ne sait pas charger un
+    // dossier en plus : le mod va dans le dossier mods du jeu
     let a_part = instance.is_none()
         && (mode.eq_ignore_ascii_case(loaders::FABRIC)
-            || (mode == loaders::FORGE && client::compatible(version, mode)));
+            || (mode == loaders::FORGE && client::forge_a_part(version)));
     let options = launch::Options {
         mods_en_plus: a_part.then(|| client::dossier_a_part(version).join("mods")),
         joueur,
@@ -258,9 +259,9 @@ pub(super) async fn lancer_jeu(
     }
     let jar = if poses.client {
         statut(app, &loc::t("Home_TelechargementClient"));
-        let v = version.to_string();
+        let (v, m) = (version.to_string(), mode.to_string());
         match an
-            .tache(app, async move { client::telecharger(&v).await })
+            .tache(app, async move { client::telecharger(&v, &m).await })
             .await
             .and_then(|chemin| Ok(std::fs::read(chemin)?))
         {

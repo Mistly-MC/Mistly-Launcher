@@ -1478,8 +1478,10 @@ async fn exporter(app: &Rc<App>) {
     s(app).set_status(loc::t("Export_EnCours").into());
     // le jar de Mistly Client part avec le pack : téléchargé s'il ne l'est pas encore
     if avec_misty && client::compatible(&i.version_mc, &i.loader) {
-        let mc = i.version_mc.clone();
-        let _ = app.bg(async move { client::telecharger(&mc).await }).await;
+        let (mc, loader) = (i.version_mc.clone(), i.loader.clone());
+        let _ = app
+            .bg(async move { client::telecharger(&mc, &loader).await })
+            .await;
     }
     let (inst, chemin) = (i.clone(), destination.clone());
     let resultat = app

@@ -138,7 +138,8 @@ pub fn exporter(instance: &Instance, destination: &Path, avec_misty: bool) -> an
             }
         }
         if avec_misty && client::compatible(&instance.version_mc, &instance.loader) {
-            if let Some((nom, jar)) = client::jar_a_exporter(&instance.version_mc) {
+            if let Some((nom, jar)) = client::jar_a_exporter(&instance.version_mc, &instance.loader)
+            {
                 // un jar est déjà compressé : stocké tel quel
                 zip.start_file(
                     format!("overrides/mods/{nom}"),
@@ -203,7 +204,7 @@ mod tests {
             return;
         };
         // le jar doit être téléchargé (test sans Internet : rien à vérifier)
-        let Some((_, jar)) = client::jar_a_exporter(&mc) else {
+        let Some((_, jar)) = client::jar_a_exporter(&mc, loaders::FABRIC) else {
             return;
         };
         let mut instance: Instance = serde_json::from_str("{}").unwrap();
