@@ -60,6 +60,9 @@ export global SkinState {
     /// Ce compte est dans l'équipe Mistly (le site le dit) : la cape de l'équipe lui est permise.
     /// Jamais par défaut, même quand le site ne répond pas
     in property <bool> misty-team: false;
+    /// Ce compte a rejoint shatteredsmp.net avec Mistly Client (le site le dit) : la cape du
+    /// partenariat lui est permise. Jamais par défaut, comme celle de l'équipe
+    in property <bool> misty-shattered: false;
     /// Cosmétiques permis par le site (mistly.cc) au compte connecté ; sans compte : ceux pour tous
     in property <bool> misty-cape-ok: true;
     in property <bool> misty-cloudly-ok: true;
@@ -71,6 +74,7 @@ export global SkinState {
     in property <bool> misty-cape-off: false;
     in property <bool> misty-early-off: false;
     in property <bool> misty-team-off: false;
+    in property <bool> misty-shattered-off: false;
     in property <bool> misty-wings-off: false;
     in property <bool> misty-cloudly-off: false;
     in property <bool> misty-bunny-off: false;
@@ -97,6 +101,7 @@ export global SkinState {
     in property <image> misty-team-cape;
     /// Les images de son animation (une toutes les 70 ms, comme en jeu)
     in property <[image]> misty-team-frames;
+    in property <[image]> misty-shattered-frames;
     in property <image> misty-cloudly;
     /// Misty Client (le mod en jeu) est dans ce launcher : l'article équipé se voit en jeu
     in property <bool> misty-in-game;
@@ -921,20 +926,21 @@ export component SkinPanel inherits Rectangle {
     property <bool> voir-ailes: root.onglet == 0 || root.onglet == 2;
     property <bool> voir-chapeaux: root.onglet == 0 || root.onglet == 3;
     property <bool> voir-tags: root.onglet == 0 || root.onglet == 4;
-    // place de chaque tuile dans la grille (dans l'ordre : capes Mojang, cape Mistly, cape Early,
+    // place de chaque tuile dans la grille (dans l'ordre : capes Mojang, cape Mistly, cape Early, capes de l'équipe et de Shattered SMP,
     // ailes de brume, Cloudly, oreilles, bonnet de Noël, chapeau de sorcière, les deux étiquettes). Pas d'« élytres Mistly » : ce sont
     // celles de la cape Mistly (le bouton des élytres sous le personnage)
     // (un cosmétique désactivé par l'équipe Mistly n'a pas de place)
     property <int> v-cape: SkinState.misty-cape-off ? 0 : 1;
     property <int> v-early: SkinState.misty-early-off ? 0 : 1;
     property <int> v-team: SkinState.misty-team-off ? 0 : 1;
+    property <int> v-shattered: SkinState.misty-shattered-off ? 0 : 1;
     property <int> v-ailes: SkinState.misty-wings-off ? 0 : 1;
     property <int> v-cloudly: SkinState.misty-cloudly-off ? 0 : 1;
     property <int> v-bunny: SkinState.misty-bunny-off ? 0 : 1;
     property <int> v-xmas: SkinState.misty-xmas-off ? 0 : 1;
     property <int> v-witch: SkinState.misty-witch-off ? 0 : 1;
     property <int> n-mojang: root.voir-capes ? SkinState.capes.length : 0;
-    property <int> i-ailes: root.voir-capes ? root.n-mojang + root.v-cape + root.v-early + root.v-team : 0;
+    property <int> i-ailes: root.voir-capes ? root.n-mojang + root.v-cape + root.v-early + root.v-team + root.v-shattered : 0;
     property <int> i-chapeau: root.i-ailes + (root.voir-ailes ? root.v-ailes : 0);
     property <int> i-tags: root.i-chapeau + (root.voir-chapeaux ? root.v-cloudly + root.v-bunny + root.v-xmas + root.v-witch : 0);
     property <int> total: root.onglet == 5 ? 7 : root.i-tags + (root.voir-tags ? 2 : 0);
@@ -1232,6 +1238,22 @@ export component SkinPanel inherits Rectangle {
                     verrou: !SkinState.misty-team;
                     statut: !SkinState.misty-team && SkinState.misty-equip != 9 ? Tr.t("Cos_Team_Verrou") : "";
                     clicked => { root.essayer(9); }
+                }
+                if root.voir-capes && !SkinState.misty-shattered-off: TuileCos {
+                    x: Math.mod(root.n-mojang + root.v-cape + root.v-early + root.v-team, 3) * (grille.case + 14px);
+                    y: floor((root.n-mojang + root.v-cape + root.v-early + root.v-team) / 3) * (grille.haut + 14px);
+                    width: grille.case;
+                    height: grille.haut;
+                    nom: Tr.t("Cos_CapeShattered");
+                    image: SkinState.misty-shattered-frames[Math.mod(floor(AppState.temps / 70ms), max(1, SkinState.misty-shattered-frames.length))];
+                    a-image: SkinState.misty-shattered-frames.length > 0;
+                    forme: 0;
+                    badge: "Mistly Client";
+                    badge-mistly: true;
+                    equipe: SkinState.misty-equip == 10;
+                    verrou: !SkinState.misty-shattered;
+                    statut: !SkinState.misty-shattered && SkinState.misty-equip != 10 ? Tr.t("Cos_Shattered_Verrou") : "";
+                    clicked => { root.essayer(10); }
                 }
                 if root.voir-ailes && !SkinState.misty-wings-off: TuileCos {
                     x: Math.mod(root.i-ailes, 3) * (grille.case + 14px);

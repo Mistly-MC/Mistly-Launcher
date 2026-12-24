@@ -609,41 +609,43 @@ pub fn rendre_elytres(png: &[u8]) -> Option<RgbaImage> {
 
 /// Texture 64 × 32 de la cape et des élytres Misty, dessinée comme sur la boutique du site :
 /// cape en dégradé nuit avec un nuage, élytres en plumes avec un croissant de lune. PNG en mémoire.
+/// Les 24 images d'une cape animée du mod (`textures/cape/<dossier>/frame_NN.png`).
+macro_rules! images_cape {
+    ($dossier:literal, $($n:literal),+) => {
+        [$(include_bytes!(concat!(
+            "../../../../../misty-client/src/main/resources/assets/misty/textures/cape/",
+            $dossier,
+            "/frame_",
+            $n,
+            ".png"
+        ))),+]
+    };
+    ($dossier:literal) => {
+        images_cape!(
+            $dossier, "00", "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12",
+            "13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23"
+        )
+    };
+}
+
 /// Les images de l'animation de la cape de l'équipe Mistly (256 × 128, quatre fois la taille des
 /// autres), les mêmes que celles du mod : une toutes les `TEAM_IMAGE_MS` millisecondes, en boucle.
-pub const TEXTURES_TEAM: [&[u8]; 24] = [
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_00.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_01.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_02.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_03.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_04.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_05.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_06.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_07.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_08.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_09.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_10.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_11.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_12.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_13.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_14.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_15.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_16.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_17.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_18.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_19.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_20.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_21.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_22.png"),
-    include_bytes!("../../../../../misty-client/src/main/resources/assets/misty/textures/cape/team/frame_23.png"),
-];
+pub const TEXTURES_TEAM: [&[u8]; 24] = images_cape!("team");
 
-/// Durée d'une image de la cape de l'équipe, comme dans le mod.
+/// La cape du partenariat Shattered SMP (512 × 256), animée comme celle de l'équipe.
+pub const TEXTURES_SHATTERED: [&[u8]; 24] = images_cape!("shattered");
+
+/// Durée d'une image des capes animées, comme dans le mod.
 pub const TEAM_IMAGE_MS: u64 = 70;
 
 /// Texture de la cape de l'équipe Mistly : la première image de son animation.
 pub fn texture_team() -> &'static [u8] {
     TEXTURES_TEAM[0]
+}
+
+/// Texture de la cape Shattered SMP : la première image de son animation.
+pub fn texture_shattered() -> &'static [u8] {
+    TEXTURES_SHATTERED[0]
 }
 
 /// Texture de la cape early player (cape et élytres), la même que celle du mod.

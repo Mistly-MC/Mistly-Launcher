@@ -116,7 +116,7 @@ pub fn installer(app: &Rc<App>) {
                 }
                 let (skin, cape, fin, elytres, cosmetiques, ailes) = {
                     let m = MODELE.lock().unwrap_or_else(|e| e.into_inner());
-                    // la cape de l'équipe change d'image au rythme du jeu
+                    // une cape animée change d'image au rythme du jeu
                     let cape = match &m.cape_animee {
                         Some(images) if !images.is_empty() => {
                             let n = debut.elapsed().as_millis() as u64 / skins::TEAM_IMAGE_MS;
@@ -229,26 +229,33 @@ pub fn porter(cosmetiques: Vec<&'static str>) {
     }
 }
 
-/// Les images de la cape de l'équipe, décodées une fois pour toutes.
-fn images_team() -> Arc<Vec<Arc<RgbaImage>>> {
-    static IMAGES: OnceLock<Arc<Vec<Arc<RgbaImage>>>> = OnceLock::new();
-    IMAGES
-        .get_or_init(|| {
-            Arc::new(
-                skins::TEXTURES_TEAM
-                    .iter()
-                    .filter_map(|png| image::load_from_memory(png).ok())
-                    .map(|i| Arc::new(i.to_rgba8()))
-                    .collect(),
-            )
-        })
-        .clone()
+type Images = Arc<Vec<Arc<RgbaImage>>>;
+
+/// Les images de `cape` si elle est animée (l'équipe, Shattered SMP), décodées une fois pour toutes.
+fn images_animees(cape: &[u8]) -> Option<Images> {
+    static TEAM: OnceLock<Images> = OnceLock::new();
+    static SHATTERED: OnceLock<Images> = OnceLock::new();
+    let (cache, textures) = if cape == skins::texture_team() {
+        (&TEAM, &skins::TEXTURES_TEAM)
+    } else if cape == skins::texture_shattered() {
+        (&SHATTERED, &skins::TEXTURES_SHATTERED)
+    } else {
+        return None;
+    };
+    let images = cache.get_or_init(|| {
+        Arc::new(
+            textures
+                .iter()
+                .filter_map(|png| image::load_from_memory(png).ok())
+                .map(|i| Arc::new(i.to_rgba8()))
+                .collect(),
+        )
+    });
+    Some(images.clone())
 }
 
 pub fn definir(png: &[u8], fin: bool, cape: Option<&[u8]>, elytres: bool) {
-    let animee = cape
-        .is_some_and(|c| c == skins::texture_team())
-        .then(images_team);
+    let animee = cape.and_then(images_animees);
     let skin = image::load_from_memory(png)
         .ok()
         .map(|i| Arc::new(i.to_rgba8()));

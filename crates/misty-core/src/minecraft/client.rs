@@ -70,13 +70,16 @@ pub const ELYTRES: &str = "misty_elytra";
 pub const CAPE_EARLY: &str = "early_cape";
 /// Cape de l'équipe Mistly, animée en jeu (le site dit qui y a droit : le badge staff).
 pub const CAPE_TEAM: &str = "team_cape";
+/// Cape du partenariat Shattered SMP, animée en jeu (le site la donne à qui rejoint
+/// shatteredsmp.net avec Mistly Client).
+pub const CAPE_SHATTERED: &str = "shattered_cape";
 /// Sur la tête : un petit nuage.
 pub const CLOUDLY: &str = "cloudly";
 
 /// Styles du pseudo au-dessus de la tête (le tag) ; "" : le style classique.
 pub const TAGS: &[&str] = &["nuage"];
 
-const DOS: &[&str] = &[CAPE, ELYTRES, CAPE_EARLY, CAPE_TEAM];
+const DOS: &[&str] = &[CAPE, ELYTRES, CAPE_EARLY, CAPE_TEAM, CAPE_SHATTERED];
 /// Oreilles de lapin (modèle du site)
 pub const OREILLES: &str = "bunny";
 /// Bonnet de Noël (modèle du site)

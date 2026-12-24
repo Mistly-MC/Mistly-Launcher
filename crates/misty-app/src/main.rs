@@ -387,6 +387,49 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
             let _ = slint::quit_event_loop();
             return;
         }
+        // MISTY_CAPTURE_SERVEURS : la page Serveurs (Tous, Sponsors) et la cape Shattered SMP
+        if std::env::var("MISTY_CAPTURE_SERVEURS").is_ok() {
+            if app.ui.global::<DialogState>().get_visible() {
+                app.ui.global::<DialogState>().invoke_cancel();
+            }
+            let serveurs = app.ui.global::<ServersState>();
+            app.ui.global::<AppState>().invoke_nav_clicked(10);
+            attendre(7000).await;
+            for (mode, (l, h), suffixe) in [
+                (0, (1180.0, 720.0), "clair"),
+                (1, (1180.0, 720.0), "sombre"),
+                (1, (1920.0, 1017.0), "large"),
+                (0, (1040.0, 680.0), "etroit"),
+            ] {
+                app.ui.global::<Theme>().set_mode(mode);
+                app.ui.window().set_size(slint::LogicalSize::new(l, h));
+                for (filtre, nom) in [(0, "tous"), (2, "sponsors")] {
+                    serveurs.set_filter(filtre);
+                    serveurs.invoke_filter_changed(filtre);
+                    attendre(900).await;
+                    photo(&app, &format!("serveurs-{nom}-{suffixe}"), &dossier);
+                }
+            }
+            let st = app.ui.global::<SkinState>();
+            app.ui.global::<AppState>().invoke_nav_clicked(0);
+            st.set_tab(1);
+            st.set_category(0);
+            app.ui
+                .window()
+                .set_size(slint::LogicalSize::new(1180.0, 1000.0));
+            attendre(2500).await;
+            photo(&app, "cape-verrouillee", &dossier);
+            st.set_misty_shattered(true);
+            st.set_misty_equip(10);
+            st.invoke_look_changed();
+            attendre(2000).await;
+            for i in 0..3 {
+                photo(&app, &format!("cape-shattered-{i}"), &dossier);
+                attendre(400).await;
+            }
+            let _ = slint::quit_event_loop();
+            return;
+        }
         // MISTY_CAPTURE_AMIS : profils et amis, en clair, en sombre et en fenêtre minimale
         if std::env::var("MISTY_CAPTURE_AMIS").is_ok() {
             if app.ui.global::<DialogState>().get_visible() {
