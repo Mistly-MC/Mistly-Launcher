@@ -288,6 +288,9 @@ pub struct Reglages {
     /// Style du pseudo au-dessus de la tête : "" classique, ou voir minecraft::client::TAGS (tag)
     #[serde(default)]
     pub tag: String,
+    /// Le pseudo « Mistly » ajouté d'office par les versions d'avant 0.4.3 a été cherché et retiré
+    #[serde(default)]
+    pub pseudo_defaut_retire: bool,
     /// Premier lancement terminé : langue choisie, licence et conditions acceptées
     #[serde(default)]
     pub accueil_fait: bool,
@@ -386,6 +389,18 @@ impl Reglages {
     pub fn choisir_canal_maj(&mut self, canal: CanalMaj) {
         self.maj_prerelease = canal != CanalMaj::Principal;
         self.maj_dev = canal == CanalMaj::Dev;
+    }
+
+    /// Après la recherche du pseudo « Mistly » d'office (`social::pseudos::initialiser`).
+    /// `retire` : il était dans la liste ; `reste_un_compte` : il y en a encore un autre.
+    pub fn oublier_pseudo_defaut(&mut self, retire: bool, reste_un_compte: bool) {
+        self.pseudo_defaut_retire = true;
+        if self.pseudo == crate::social::pseudos::ANCIEN_PSEUDO_DEFAUT {
+            self.pseudo = String::new();
+        }
+        if retire && !reste_un_compte {
+            self.mode_compte = ModeCompte::NonChoisi;
+        }
     }
 
     /// Premier lancement terminé. Un joueur d'avant 0.4.1 a déjà choisi sa façon de jouer et ne
@@ -810,6 +825,38 @@ tag=arc-en-ciel\r\n";
         assert_eq!(r.mode_compte, ModeCompte::NonChoisi);
         // un pseudo vide reste vide (le joueur l'a effacé)
         assert_eq!(Reglages::depuis_data_txt("lastpseudo=\r\n").pseudo, "");
+    }
+
+    #[test]
+    fn pseudo_mistly_d_office_oublie() {
+        let avant = Reglages {
+            pseudo: "Mistly".into(),
+            mode_compte: ModeCompte::HorsLigne,
+            ..Reglages::default()
+        };
+        // seul compte : le choix est proposé de nouveau
+        let mut r = avant.clone();
+        r.oublier_pseudo_defaut(true, false);
+        assert_eq!(
+            (r.pseudo.as_str(), r.mode_compte),
+            ("", ModeCompte::NonChoisi)
+        );
+        assert!(r.pseudo_defaut_retire);
+        // un autre compte reste : rien à redemander
+        let mut r = avant;
+        r.oublier_pseudo_defaut(true, true);
+        assert_eq!(r.mode_compte, ModeCompte::HorsLigne);
+        // un vrai pseudo n'est jamais touché
+        let mut r = Reglages {
+            pseudo: "Steve".into(),
+            mode_compte: ModeCompte::HorsLigne,
+            ..Reglages::default()
+        };
+        r.oublier_pseudo_defaut(false, true);
+        assert_eq!(
+            (r.pseudo.as_str(), r.mode_compte),
+            ("Steve", ModeCompte::HorsLigne)
+        );
     }
 
     #[test]

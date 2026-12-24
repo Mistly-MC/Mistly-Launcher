@@ -20,51 +20,6 @@ import { HomeState, VersionItem, ProfileItem, VersionGroup, HorizonBuild, MistyF
 import { Icon, PixelLabel, BodyText, GlassInput, MButton, OutlinedText, IconButton, BoutonRond, IconeNuit, ImageArrondie } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
-/// Pastille de filtre (type, loader, onglet).
-component Puce inherits Rectangle {
-    in property <string> text;
-    in property <bool> checked;
-    in property <bool> enabled: true;
-    in property <color> point: transparent;
-    callback clicked;
-    height: 36px;
-    width: contenu.preferred-width;
-    border-radius: 11px;
-    background: root.checked ? Theme.fill : zone.has-hover && root.enabled ? Theme.glass-hover : Theme.glass;
-    border-width: 1.5px;
-    border-color: root.checked ? Theme.fill : Theme.glass-border;
-    opacity: root.enabled ? 1 : 0.4;
-    transform-scale: zone.pressed && root.enabled ? 0.95 : 1;
-    animate background, border-color { duration: Theme.normal; }
-    animate transform-scale { duration: 140ms; easing: ease-out; }
-    contenu := HorizontalLayout {
-        padding-left: 13px;
-        padding-right: 13px;
-        spacing: 7px;
-        if root.point != transparent: VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 8px;
-                height: 8px;
-                border-radius: 2px;
-                background: root.point;
-            }
-        }
-        Text {
-            text: root.text;
-            font-size: 13px;
-            font-weight: 600;
-            color: root.checked ? Theme.on-fill : Theme.navy;
-            vertical-alignment: center;
-        }
-    }
-    zone := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
 global Couleurs {
     /// types : release, snapshot, bêta, alpha
     out property <[color]> types: [#4ADE80, #FFBE5A, #C4C7D0, #FF8A7A];
@@ -519,13 +474,10 @@ component PanneauHorizon inherits HorizontalLayout {
             property <int> colonnes: 1;
             property <length> largeur: (self.visible-width - 8px - (self.colonnes - 1) * 8px) / self.colonnes;
             content-width: self.visible-width;
-            content-height: ceil(HomeState.horizon-visibles / self.colonnes) * 64px + 10px;
-            // les builds filtrés (Tous, Nightly, Stables) sont rangés à la suite
+            content-height: ceil(HomeState.horizon-builds.length / self.colonnes) * 64px + 10px;
             for b[i] in HomeState.horizon-builds: PuceBuild {
-                property <int> rang: HomeState.horizon-ranks[i];
-                visible: self.rang >= 0;
-                x: 4px + Math.mod(max(0, self.rang), grille-builds.colonnes) * (grille-builds.largeur + 8px);
-                y: 4px + floor(max(0, self.rang) / grille-builds.colonnes) * 64px;
+                x: 4px + Math.mod(i, grille-builds.colonnes) * (grille-builds.largeur + 8px);
+                y: 4px + floor(i / grille-builds.colonnes) * 64px;
                 width: grille-builds.largeur;
                 b: b;
                 checked: HomeState.horizon-selected && b.tag == HomeState.horizon-build;
@@ -676,11 +628,11 @@ export component VersionPicker inherits Rectangle {
                 }
             }
 
-            // ── Filtres : types de versions, puis Misty Client et Horizon ──
-            if !HomeState.picker-misty: HorizontalLayout {
+            // ── Filtres : types de versions (Misty Client et Horizon n'en ont pas) ──
+            if !HomeState.picker-misty && !HomeState.picker-horizon: HorizontalLayout {
                 spacing: 6px;
                 // un seul type à la fois, avec une pastille qui glisse (comme Friends / Requests)
-                if !HomeState.picker-horizon: types := Rectangle {
+                types := Rectangle {
                     property <[string]> noms: [Tr.t("Ver_Releases"), "Snapshots", Tr.t("Ver_Betas"), "Alphas"];
                     property <length> case: 112px;
                     property <int> choisi: HomeState.picker-release ? 0 : HomeState.picker-snapshot ? 1 : HomeState.picker-beta ? 2 : HomeState.picker-alpha ? 3 : 0;
@@ -743,19 +695,6 @@ export component VersionPicker inherits Rectangle {
                     }
                 }
                 Rectangle { horizontal-stretch: 1; }
-                // Horizon : nightlies ou versions stables
-                if HomeState.picker-horizon: HorizontalLayout {
-                    spacing: 6px;
-                    for f[i] in [Tr.t("Ver_TousLoaders"), "Nightly", Tr.t("Hz_Stables")]: Puce {
-                        text: f;
-                        point: i == 1 ? #FFBE5A : i == 2 ? #4ADE80 : transparent;
-                        checked: HomeState.horizon-filter == i;
-                        clicked => {
-                            HomeState.horizon-filter = i;
-                            HomeState.horizon-filter-changed();
-                        }
-                    }
-                }
             }
 
             // Misty Client et Horizon : leur panneau sur toute la largeur

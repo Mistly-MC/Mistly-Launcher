@@ -50,7 +50,7 @@ pub(super) async fn jouer(app: &Rc<App>) {
         app.home.borrow_mut().serveur_a_rejoindre = None;
         return;
     }
-    if !choisir_compte_avant_partie(app).await {
+    if !compte_present(app) || !choisir_compte_avant_partie(app).await {
         app.home.borrow_mut().serveur_a_rejoindre = None;
         return;
     }
@@ -63,7 +63,13 @@ pub(super) async fn jouer(app: &Rc<App>) {
     if account::session().is_some() {
         app.bg(account::session_pour_jouer()).await;
     }
-    let joueur = joueur_actuel(app);
+    let Some(joueur) = joueur_actuel(app) else {
+        // le compte a été retiré entre-temps
+        app.home.borrow_mut().installation_en_cours = false;
+        h(app).set_play_enabled(true);
+        h(app).set_selectors_enabled(true);
+        return;
+    };
     let nom = match &instance {
         Some(i) => i.nom.clone(),
         None if misty => format!("Mistly {version}"),
@@ -181,27 +187,25 @@ fn passer_a(app: &App, etape: u8) {
     h(app).set_install_step(etape as i32);
 }
 
-/// Le compte choisi maintenant : la session Microsoft, sinon le pseudo hors ligne.
-pub(super) fn joueur_actuel(app: &App) -> launch::Joueur {
-    match account::session() {
-        Some(s) => launch::Joueur {
+/// Le compte choisi maintenant : la session Microsoft, sinon le pseudo hors ligne (None : aucun).
+pub(super) fn joueur_actuel(app: &App) -> Option<launch::Joueur> {
+    if let Some(s) = account::session() {
+        return Some(launch::Joueur {
             pseudo: s.pseudo,
             uuid: s.uuid,
             jeton: s.jeton,
             xuid: s.xuid,
             type_compte: "msa".into(),
-        },
-        None => {
-            let pseudo = pseudo_actuel(app);
-            launch::Joueur {
-                uuid: account::uuid_hors_ligne(&pseudo),
-                pseudo,
-                jeton: "0".into(),
-                xuid: String::new(),
-                type_compte: "legacy".into(),
-            }
-        }
+        });
     }
+    let pseudo = pseudo_actuel(app)?;
+    Some(launch::Joueur {
+        uuid: account::uuid_hors_ligne(&pseudo),
+        pseudo,
+        jeton: "0".into(),
+        xuid: String::new(),
+        type_compte: "legacy".into(),
+    })
 }
 
 pub(super) async fn lancer_jeu(
@@ -398,12 +402,14 @@ pub(super) async fn lancer_jeu(
     // le mod peut demander un Java plus récent que celui de Mojang (1.16.5 : Java 17)
     if let Some(majeure) = client::java_requis(version, mode).filter(|_| voulu) {
         let progression = progression_fichiers(app);
+        let intel = misty_core::minecraft::version::macos_intel(&installee.json);
         let java = an
             .tache(app, async move {
-                java::assurer(
+                java::assurer_pour(
                     &McDirs::misty(),
                     java::composant_pour(majeure),
                     majeure,
+                    intel,
                     &progression,
                 )
                 .await

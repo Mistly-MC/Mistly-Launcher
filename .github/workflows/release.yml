@@ -1,9 +1,10 @@
 # Release : pousser un tag « x.y.z » (sans v, ou « x.y.z-beta.n » pour une pré-release), ou lancer
 # ce workflow à la main depuis main (Actions › Release › Run workflow, avec la version), compile le
-# launcher pour Windows (scripts/build.ps1) et pour Linux (scripts/build-linux.sh), signe les
-# deux archives puis publie la release GitHub avec :
+# launcher pour Windows (scripts/build.ps1), Linux (scripts/build-linux.sh) et macOS
+# (scripts/build-macos.sh), signe les archives puis publie la release GitHub avec :
 #   Misty-x.y.z.zip                                          Windows
 #   Misty-x.y.z-linux-x86_64.tar.gz                          Linux
+#   Misty-x.y.z-macos-universal.tar.gz et .dmg               macOS (puces Apple et Intel)
 #   <archive>.sha256 et <archive>.minisig pour chaque archive
 # L'installateur (Mistly-Setup) est publié à part, par le repo Mistly-MC/Mistly-Installer.
 # La mise à jour automatique refuse toute archive sans ces deux preuves
@@ -174,8 +175,39 @@ jobs:
           path: publish/Misty-${{ needs.version.outputs.version }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
+  macos:
+    needs: version
+    if: needs.version.outputs.publier == 'true'
+    # un seul exe pour les puces Apple et Intel (scripts/build-macos.sh)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Clé CurseForge
+        env:
+          CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_KEY }}
+        run: printf '%s' "$CURSEFORGE_KEY" | tr -d '\r\n ' > curseforge.key
+
+      - name: Compilation et archives (scripts/build-macos.sh)
+        run: bash scripts/build-macos.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: |
+            publish/Misty-${{ needs.version.outputs.version }}-macos-universal.tar.gz
+            publish/Misty-${{ needs.version.outputs.version }}-macos-universal.dmg
+          if-no-files-found: error
+
   publier:
-    needs: [version, windows, linux]
+    needs: [version, windows, linux, macos]
     runs-on: ubuntu-latest
     # Environment GitHub « release » : MINISIGN_KEY y est rangée, avec validation obligatoire
     environment: release
@@ -215,7 +247,8 @@ jobs:
           printf '%s' "$MINISIGN_KEY" > "$RUNNER_TEMP/misty.key"
           trap 'rm -f "$RUNNER_TEMP/misty.key"' EXIT
           cd publish
-          for archive in "Misty-$version.zip" "Misty-$version-linux-x86_64.tar.gz"; do
+          for archive in "Misty-$version.zip" "Misty-$version-linux-x86_64.tar.gz" \
+            "Misty-$version-macos-universal.tar.gz" "Misty-$version-macos-universal.dmg"; do
             # même format que sha256sum : « <empreinte>  <fichier> »
             sha256sum "$archive" > "$archive.sha256"
             "$minisign" -S -s "$RUNNER_TEMP/misty.key" -m "$archive" -t "Mistly Launcher $version"
@@ -257,4 +290,10 @@ jobs:
             "publish/Misty-$version-linux-x86_64.tar.gz" \
             "publish/Misty-$version-linux-x86_64.tar.gz.sha256" \
             "publish/Misty-$version-linux-x86_64.tar.gz.minisig" \
+            "publish/Misty-$version-macos-universal.tar.gz" \
+            "publish/Misty-$version-macos-universal.tar.gz.sha256" \
+            "publish/Misty-$version-macos-universal.tar.gz.minisig" \
+            "publish/Misty-$version-macos-universal.dmg" \
+            "publish/Misty-$version-macos-universal.dmg.sha256" \
+            "publish/Misty-$version-macos-universal.dmg.minisig" \
             "${options[@]}"

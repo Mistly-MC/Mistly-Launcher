@@ -58,23 +58,7 @@ pub(super) fn horizon_afficher(app: &App) {
         s.set_horizon_build(nouveau.into());
     }
     s.set_horizon_build_installed(installes.contains(&s.get_horizon_build().to_string()));
-    // place de chaque build dans la grille selon le filtre (Tous, Nightly, Stables)
-    let filtre = s.get_horizon_filter();
-    let mut n = 0;
-    let rangs: Vec<i32> = lignes
-        .iter()
-        .map(|l| {
-            if filtre == 0 || (filtre == 1) == l.nightly {
-                n += 1;
-                n - 1
-            } else {
-                -1
-            }
-        })
-        .collect();
     s.set_horizon_builds(modele(lignes));
-    s.set_horizon_ranks(modele(rangs));
-    s.set_horizon_visibles(n);
 }
 
 pub(super) async fn horizon_rafraichir(app: &Rc<App>) {
@@ -318,6 +302,9 @@ pub(super) fn horizon_ouvrir_panneau(app: &App) {
 /// Lance le build choisi. La première fois : Minecraft (la version qu'Horizon prépare) et son Java
 /// sont installés par Misty, le server.jar est téléchargé, puis horizon-prepare prépare le build.
 pub(super) async fn horizon_jouer(app: &Rc<App>) {
+    if !compte_present(app) {
+        return;
+    }
     // compte Microsoft : session en ligne (avec un jeton qui tiendra la partie) ; sinon hors ligne,
     // sous le pseudo choisi
     let compte = if account::session().is_some() {
@@ -325,10 +312,13 @@ pub(super) async fn horizon_jouer(app: &Rc<App>) {
     } else {
         None
     };
-    let pseudo = compte
+    let Some(pseudo) = compte
         .as_ref()
         .map(|c| c.pseudo.clone())
-        .unwrap_or_else(|| pseudo_actuel(app));
+        .or_else(|| pseudo_actuel(app))
+    else {
+        return;
+    };
     let tag = h(app).get_horizon_build().to_string();
     if tag.is_empty() {
         horizon_ouvrir_panneau(app);

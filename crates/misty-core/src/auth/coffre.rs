@@ -45,11 +45,11 @@ pub trait Coffre: Send + Sync {
 
 /// Le coffre de cette machine.
 pub fn coffre() -> &'static dyn Coffre {
-    #[cfg(any(windows, target_os = "linux"))]
+    #[cfg(any(windows, target_os = "linux", target_os = "macos"))]
     {
         &coffre_systeme::CoffreSysteme
     }
-    #[cfg(not(any(windows, target_os = "linux")))]
+    #[cfg(not(any(windows, target_os = "linux", target_os = "macos")))]
     {
         static COFFRE: std::sync::OnceLock<CoffreFichier> = std::sync::OnceLock::new();
         COFFRE.get_or_init(|| CoffreFichier {
@@ -58,7 +58,7 @@ pub fn coffre() -> &'static dyn Coffre {
     }
 }
 
-#[cfg(any(windows, target_os = "linux"))]
+#[cfg(any(windows, target_os = "linux", target_os = "macos"))]
 mod coffre_systeme {
     use super::{Coffre, Secrets};
 
@@ -104,12 +104,18 @@ mod coffre_systeme {
 }
 
 /// Repli sans coffre du système : tous les jetons dans un fichier JSON à part.
-#[cfg_attr(any(windows, target_os = "linux"), allow(dead_code))]
+#[cfg_attr(
+    any(windows, target_os = "linux", target_os = "macos"),
+    allow(dead_code)
+)]
 pub struct CoffreFichier {
     pub chemin: std::path::PathBuf,
 }
 
-#[cfg_attr(any(windows, target_os = "linux"), allow(dead_code))]
+#[cfg_attr(
+    any(windows, target_os = "linux", target_os = "macos"),
+    allow(dead_code)
+)]
 impl CoffreFichier {
     fn tout(&self) -> std::collections::BTreeMap<String, Secrets> {
         std::fs::read_to_string(&self.chemin)

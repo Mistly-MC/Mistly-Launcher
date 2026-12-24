@@ -15,12 +15,15 @@
 //! fois installé (voir lanceur.rs), sinon l'exe courant.
 //!
 //! Windows : « Mistly.lnk ». Linux : « mistly.desktop », plus l'entrée du menu des applications
-//! (`~/.local/share/applications/mistly.desktop`).
+//! (`~/.local/share/applications/mistly.desktop`). macOS : un lien « Mistly Launcher » vers
+//! l'application.
 
 use std::path::Path;
 
 const NOM_RACCOURCI: &str = if cfg!(windows) {
     "Mistly.lnk"
+} else if cfg!(target_os = "macos") {
+    "Mistly Launcher"
 } else {
     "mistly.desktop"
 };
@@ -55,7 +58,19 @@ pub fn creer(dossier: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+pub fn creer(dossier: &Path) -> anyhow::Result<()> {
+    if dossier.as_os_str().is_empty() {
+        return Ok(());
+    }
+    supprimer(dossier);
+    let cible =
+        crate::systeme::lanceur::application().unwrap_or_else(crate::systeme::lanceur::cible);
+    std::os::unix::fs::symlink(cible, dossier.join(NOM_RACCOURCI))?;
+    Ok(())
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn creer(dossier: &Path) -> anyhow::Result<()> {
     if dossier.as_os_str().is_empty() {
         return Ok(());
@@ -82,7 +97,7 @@ pub fn entree_bureau() -> String {
 }
 
 /// Écrit un fichier .desktop, exécutable (sinon les bureaux refusent de le lancer).
-#[cfg(not(windows))]
+#[cfg(not(any(windows, target_os = "macos")))]
 fn ecrire_entree(chemin: &Path) -> anyhow::Result<()> {
     if let Some(parent) = chemin.parent() {
         std::fs::create_dir_all(parent)?;
@@ -98,7 +113,7 @@ fn ecrire_entree(chemin: &Path) -> anyhow::Result<()> {
 
 /// Linux : l'entrée du menu des applications, quand Misty est installé (dossiers « Misty-… »).
 pub fn menu_applications() {
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     if crate::systeme::lanceur::racine().is_some() {
         if let Some(dossier) = dirs::data_local_dir().map(|d| d.join("applications")) {
             let _ = ecrire_entree(&dossier.join(NOM_RACCOURCI));
@@ -110,6 +125,7 @@ pub fn menu_applications() {
 /// launcher, ou montre la fenêtre de celui qui tourne déjà (voir `instance.rs`). L'adresse reçue
 /// n'est jamais lue : elle ne peut rien demander d'autre au launcher. Installé seulement (le
 /// lanceur fixe), pour ne jamais viser un exe de développement.
+#[cfg(not(target_os = "macos"))]
 pub fn protocole() {
     if crate::systeme::lanceur::racine().is_none() {
         return;
@@ -137,7 +153,7 @@ pub fn protocole() {
             crate::systeme::journal::info(&format!("mistly: protocol not registered: {e}"));
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let Some(dossier) = dirs::data_local_dir().map(|d| d.join("applications")) else {
             return;
@@ -163,13 +179,18 @@ pub fn protocole() {
     }
 }
 
+/// macOS : `mistly:` est déclaré dans l'Info.plist de l'application (scripts/build-macos.sh).
+#[cfg(target_os = "macos")]
+pub fn protocole() {}
+
 pub fn supprimer(dossier: &Path) {
     if dossier.as_os_str().is_empty() {
         return;
     }
     for nom in [NOM_RACCOURCI, ANCIEN_NOM] {
         let chemin = dossier.join(nom);
-        if chemin.exists() {
+        // symlink_metadata : un lien dont la cible a disparu compte aussi
+        if chemin.symlink_metadata().is_ok_and(|m| !m.is_dir()) {
             let _ = std::fs::remove_file(chemin);
         }
     }

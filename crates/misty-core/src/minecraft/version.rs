@@ -170,6 +170,36 @@ fn cle_lib(nom: &str) -> String {
     }
 }
 
+/// Chemin d'une bibliothèque (« org/lwjgl/… ») avec les séparateurs de ce système.
+fn chemin_systeme(chemin: &str) -> String {
+    if cfg!(windows) {
+        chemin.replace('/', "\\")
+    } else {
+        chemin.to_string()
+    }
+}
+
+/// Les noms des natives du nouveau format (« …:natives-macos-arm64 »).
+const NATIVES: &str = if cfg!(target_os = "macos") {
+    "natives-macos"
+} else if cfg!(windows) {
+    "natives-windows"
+} else {
+    "natives-linux"
+};
+
+/// Cette version n'a-t-elle que des natives Intel pour macOS (avant la 1.19) ? Sur une puce Apple,
+/// elle a alors besoin d'un Java Intel (Rosetta).
+pub fn macos_intel(version: &Value) -> bool {
+    !version
+        .get("libraries")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|l| l.get("name").and_then(Value::as_str))
+        .any(|n| n.ends_with(":natives-macos-arm64"))
+}
+
 fn fichier_depuis(
     dirs: &McDirs,
     nom: &str,
@@ -208,7 +238,7 @@ fn fichier_depuis(
         }
     };
     Some(FichierLib {
-        chemin: dirs.libraries().join(chemin.replace('/', "\\")),
+        chemin: dirs.libraries().join(chemin_systeme(&chemin)),
         url: url.map(|u| en_https(&u)),
         sha1,
         taille,
@@ -286,7 +316,7 @@ pub fn bibliotheques(dirs: &McDirs, version: &Value) -> Vec<FichierLib> {
             if nom
                 .split(':')
                 .nth(3)
-                .is_some_and(|c| c.starts_with(&format!("natives-{}", super::OS_MOJANG)))
+                .is_some_and(|c| c.starts_with(NATIVES))
             {
                 f.natif = true;
                 f.exclure = exclure;

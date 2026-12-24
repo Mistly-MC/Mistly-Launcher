@@ -30,8 +30,31 @@ pub fn ram_totale_mo() -> u32 {
     }
 }
 
-/// Hors Windows : ligne « MemTotal » de /proc/meminfo (en ko), 8 Go si illisible.
-#[cfg(not(windows))]
+/// Ce que répond un petit programme du système (sans espaces autour) ; None s'il échoue.
+#[cfg(target_os = "macos")]
+fn reponse(programme: &str, args: &[&str]) -> Option<String> {
+    let sortie = std::process::Command::new(programme)
+        .args(args)
+        .output()
+        .ok()
+        .filter(|s| s.status.success())?;
+    Some(String::from_utf8_lossy(&sortie.stdout).trim().to_string())
+}
+
+/// macOS : `sysctl hw.memsize` (en octets), lu une fois ; 8 Go si illisible.
+#[cfg(target_os = "macos")]
+pub fn ram_totale_mo() -> u32 {
+    static RAM: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *RAM.get_or_init(|| {
+        reponse("/usr/sbin/sysctl", &["-n", "hw.memsize"])
+            .and_then(|v| v.parse::<u64>().ok())
+            .map(|octets| (octets / 1024 / 1024) as u32)
+            .unwrap_or(8192)
+    })
+}
+
+/// Linux : ligne « MemTotal » de /proc/meminfo (en ko), 8 Go si illisible.
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn ram_totale_mo() -> u32 {
     std::fs::read_to_string("/proc/meminfo")
         .ok()
@@ -210,14 +233,16 @@ pub fn taille_dossier(dossier: &Path) -> u64 {
 }
 
 /// Copie un texte dans le presse-papiers, en arrière-plan. Windows : clip.exe (lit l'UTF-16 avec
-/// BOM sans abîmer les accents) ; Linux : wl-copy (Wayland), sinon xclip ou xsel (X11).
+/// BOM sans abîmer les accents) ; macOS : pbcopy ; Linux : wl-copy (Wayland), sinon xclip ou xsel (X11).
 pub fn copier_texte(texte: &str) {
     let texte = texte.to_string();
     std::thread::spawn(move || {
         use std::io::Write;
         #[cfg(windows)]
         let essais: Vec<(&str, Vec<&str>)> = vec![("clip", vec![])];
-        #[cfg(not(windows))]
+        #[cfg(target_os = "macos")]
+        let essais: Vec<(&str, Vec<&str>)> = vec![("/usr/bin/pbcopy", vec![])];
+        #[cfg(not(any(windows, target_os = "macos")))]
         let essais: Vec<(&str, Vec<&str>)> = vec![
             ("wl-copy", vec![]),
             ("xclip", vec!["-selection", "clipboard"]),
@@ -236,6 +261,9 @@ pub fn copier_texte(texte: &str) {
         for (programme, args) in essais {
             let mut cmd = std::process::Command::new(programme);
             cmd.args(args).stdin(std::process::Stdio::piped());
+            // une app macOS n'a pas de langue dans son environnement : pbcopy lirait mal les accents
+            #[cfg(target_os = "macos")]
+            cmd.env("LC_CTYPE", "UTF-8");
             crate::minecraft::sans_console(&mut cmd);
             let Ok(mut enfant) = cmd.spawn() else {
                 continue;
@@ -261,13 +289,18 @@ pub fn ouvrir_dossier(dossier: &Path) {
     let _ = open::that_detached(dossier);
 }
 
-/// Ouvre l'explorateur avec un fichier sélectionné (hors Windows : son dossier).
+/// Ouvre l'explorateur (ou le Finder) avec un fichier sélectionné ; Linux : son dossier.
 pub fn montrer_fichier(fichier: &Path) {
     #[cfg(windows)]
     let _ = std::process::Command::new("explorer.exe")
         .arg(format!("/select,{}", fichier.display()))
         .spawn();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("/usr/bin/open")
+        .arg("-R")
+        .arg(fichier)
+        .spawn();
+    #[cfg(not(any(windows, target_os = "macos")))]
     if let Some(dossier) = fichier.parent() {
         let _ = open::that_detached(dossier);
     }
@@ -305,8 +338,15 @@ pub fn windows_sombre() -> bool {
         .is_ok_and(|clair| clair == 0)
 }
 
-/// Hors Windows : le thème sombre de GNOME (et des bureaux qui suivent ce réglage).
-#[cfg(not(windows))]
+/// macOS : la clé n'existe qu'en mode sombre (Réglages Système → Apparence).
+#[cfg(target_os = "macos")]
+pub fn windows_sombre() -> bool {
+    reponse("/usr/bin/defaults", &["read", "-g", "AppleInterfaceStyle"])
+        .is_some_and(|s| s == "Dark")
+}
+
+/// Linux : le thème sombre de GNOME (et des bureaux qui suivent ce réglage).
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn windows_sombre() -> bool {
     std::process::Command::new("gsettings")
         .args(["get", "org.gnome.desktop.interface", "color-scheme"])
@@ -333,8 +373,17 @@ pub fn version_windows() -> String {
     }
 }
 
-/// Hors Windows : le nom de la distribution (PRETTY_NAME de /etc/os-release), comme « Ubuntu 24.04 LTS ».
-#[cfg(not(windows))]
+/// macOS : comme « macOS 15.2 ».
+#[cfg(target_os = "macos")]
+pub fn version_windows() -> String {
+    match reponse("/usr/bin/sw_vers", &["-productVersion"]) {
+        Some(v) => format!("macOS {v}"),
+        None => "macOS".into(),
+    }
+}
+
+/// Linux : le nom de la distribution (PRETTY_NAME de /etc/os-release), comme « Ubuntu 24.04 LTS ».
+#[cfg(not(any(windows, target_os = "macos")))]
 pub fn version_windows() -> String {
     std::fs::read_to_string("/etc/os-release")
         .ok()

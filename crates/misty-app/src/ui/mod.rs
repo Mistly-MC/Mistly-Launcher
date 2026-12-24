@@ -199,7 +199,8 @@ pub fn installer(app: &Rc<App>) {
     // Traductions
     ui.global::<Tr>().on_lookup(|cle| loc::t(&cle).into());
     ui.global::<Assets>().set_logo(images::logo_nuage());
-    ui.global::<AppState>().set_coins_carres(cfg!(not(windows)));
+    ui.global::<AppState>()
+        .set_coins_carres(cfg!(not(any(windows, target_os = "macos"))));
     ui.global::<AppState>().set_linux(cfg!(not(windows)));
     // version sous la barre latérale : « v0.3.8 » puis « beta.3 » sur sa propre ligne (la barre est étroite)
     ui.global::<AppState>().set_version_text(
@@ -217,6 +218,10 @@ pub fn installer(app: &Rc<App>) {
                 misty_core::systeme::app_info::VERSION,
                 if cfg!(windows) {
                     "Windows x64"
+                } else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+                    "macOS (Apple silicon)"
+                } else if cfg!(target_os = "macos") {
+                    "macOS (Intel)"
                 } else {
                     "Linux x64"
                 }
@@ -801,10 +806,15 @@ pub async fn demarrer(app: Rc<App>) {
 
     reglages::initialiser();
     etape_chargement(&app, 0.3, "Charg_Etape_Comptes");
-    misty_core::social::pseudos::initialiser(
-        !misty_core::auth::account::comptes().is_empty(),
-        &reglages::lire().pseudo,
-    );
+    // aucun compte par défaut : le « Mistly » des anciennes versions part (une seule fois), et le
+    // choix du compte est proposé s'il n'en reste aucun
+    let a_retirer = !reglages::lire().pseudo_defaut_retire;
+    let retire = misty_core::social::pseudos::initialiser(a_retirer);
+    if a_retirer {
+        let reste = !misty_core::social::pseudos::lire().is_empty()
+            || !misty_core::auth::account::comptes().is_empty();
+        reglages::modifier(|r| r.oublier_pseudo_defaut(retire, reste));
+    }
     news::charger(&app);
 
     // fin d'une mise à jour automatique (nettoyage de l'ancienne version)

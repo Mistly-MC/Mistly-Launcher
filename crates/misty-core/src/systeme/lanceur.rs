@@ -42,6 +42,26 @@ pub fn racine() -> Option<PathBuf> {
     }
 }
 
+/// macOS : l'application (« Mistly Launcher.app ») qui contient cet exe, si Misty en vient. Elle
+/// garde toujours le même nom et la même place : pas de lanceur fixe ni de dossiers « Misty-… »,
+/// la mise à jour la remplace (voir update.rs).
+#[cfg(target_os = "macos")]
+pub fn application() -> Option<PathBuf> {
+    application_de(&paths::app_exe())
+}
+
+/// « …/X.app/Contents/MacOS/Misty » -> « …/X.app ».
+#[cfg(any(target_os = "macos", test))]
+fn application_de(exe: &Path) -> Option<PathBuf> {
+    let macos = exe.parent()?;
+    let contents = macos.parent()?;
+    let app = contents.parent()?;
+    (macos.file_name()? == "MacOS"
+        && contents.file_name()? == "Contents"
+        && app.extension()? == "app")
+        .then(|| app.to_path_buf())
+}
+
 /// Chemin du lanceur fixe (installation seulement, pas un exe de développement).
 pub fn chemin() -> Option<PathBuf> {
     racine().map(|r| r.join(paths::NOM_EXE))
@@ -112,6 +132,10 @@ pub fn identifier_processus() {}
 /// Crée (ou met à jour) le lanceur fixe à partir de l'exe actuel. `forcer` : après une mise à jour,
 /// le lanceur est remplacé même s'il existe déjà.
 pub fn installer(forcer: bool) {
+    // macOS : l'application se suffit (Info.plist déclare `mistly://`)
+    if cfg!(target_os = "macos") {
+        return;
+    }
     // Linux : entrée du menu des applications (vise le lanceur fixe, icône de la version)
     crate::systeme::shortcut::menu_applications();
     // `mistly://` : le bouton « Ouvrir Mistly Launcher » d'id.mistly.cc
@@ -368,3 +392,20 @@ pub fn rediriger_raccourcis() {
 
 #[cfg(not(windows))]
 pub fn rediriger_raccourcis() {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn application_macos() {
+        assert_eq!(
+            application_de(Path::new(
+                "/Applications/Mistly Launcher.app/Contents/MacOS/Misty"
+            )),
+            Some(PathBuf::from("/Applications/Mistly Launcher.app"))
+        );
+        assert_eq!(application_de(Path::new("/x/target/debug/Misty")), None);
+        assert_eq!(application_de(Path::new("/x/Contents/MacOS/Misty")), None);
+    }
+}

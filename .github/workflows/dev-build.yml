@@ -1,5 +1,5 @@
 # Build de développement : à chaque push sur main (ou avec le bouton « Run workflow »), compile le
-# launcher pour Windows et Linux et remplace la release « dev-latest » (marquée pré-release),
+# launcher pour Windows, Linux et macOS et remplace la release « dev-latest » (marquée pré-release),
 # comme les « Dev build » de beaucoup de projets. Plus besoin de publier une bêta pour faire essayer
 # un correctif : le lien https://github.com/Mistly-MC/Mistly-Launcher/releases/tag/dev-latest
 # donne toujours le dernier main.
@@ -145,8 +145,50 @@ jobs:
           path: publish/Misty-${{ needs.version.outputs.version }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
+  macos:
+    needs: version
+    # un seul exe pour les puces Apple et Intel (scripts/build-macos.sh)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      # Les dépendances compilées sont gardées d'un build à l'autre.
+      # Avant le changement de version : la clé du cache ne doit pas changer à chaque build.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Clé CurseForge et version du build
+        env:
+          CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_KEY }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [ -n "$CURSEFORGE_KEY" ]; then
+            printf '%s' "$CURSEFORGE_KEY" | tr -d '\r\n ' > curseforge.key
+          else
+            echo "::warning::Pas de secret CURSEFORGE_KEY : CurseForge ne marchera pas dans ce build"
+          fi
+          # perl : le sed de macOS n'a pas « 0,/…/ »
+          perl -0pi -e 's/^version = "[^"]+"/version = "$ENV{VERSION}"/m' Cargo.toml
+
+      - name: Compilation et archives (scripts/build-macos.sh)
+        run: bash scripts/build-macos.sh
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos
+          path: |
+            publish/Misty-${{ needs.version.outputs.version }}-macos-universal.tar.gz
+            publish/Misty-${{ needs.version.outputs.version }}-macos-universal.dmg
+          if-no-files-found: error
+
   publier:
-    needs: [version, windows, linux]
+    needs: [version, windows, linux, macos]
     runs-on: ubuntu-latest
     # MINISIGN_KEY, sans validation manuelle (voir en haut)
     environment: dev-build
@@ -173,7 +215,8 @@ jobs:
           v="${{ needs.version.outputs.version }}"
           cd publish
           # les archives gardent leur version : la mise à jour automatique la lit dans leur nom
-          for archive in "Misty-$v.zip" "Misty-$v-linux-x86_64.tar.gz"; do
+          for archive in "Misty-$v.zip" "Misty-$v-linux-x86_64.tar.gz" \
+            "Misty-$v-macos-universal.tar.gz" "Misty-$v-macos-universal.dmg"; do
             sha256sum "$archive" > "$archive.sha256"
           done
           if [ -z "$MINISIGN_KEY" ]; then
@@ -188,7 +231,8 @@ jobs:
           cle_publique="$(grep -oP 'CLE_PUBLIQUE_MAJ: &str = "\K[^"]+' ../crates/misty-core/src/systeme/app_info.rs)"
           printf '%s' "$MINISIGN_KEY" > "$RUNNER_TEMP/misty.key"
           trap 'rm -f "$RUNNER_TEMP/misty.key"' EXIT
-          for archive in "Misty-$v.zip" "Misty-$v-linux-x86_64.tar.gz"; do
+          for archive in "Misty-$v.zip" "Misty-$v-linux-x86_64.tar.gz" \
+            "Misty-$v-macos-universal.tar.gz" "Misty-$v-macos-universal.dmg"; do
             "$minisign" -S -s "$RUNNER_TEMP/misty.key" -m "$archive" -t "Mistly Launcher $v (dev build)"
             "$minisign" -Vm "$archive" -P "$cle_publique" \
               || { echo "La signature ne correspond pas à CLE_PUBLIQUE_MAJ : MINISIGN_KEY n'est pas la bonne clé" >&2; exit 1; }
@@ -209,6 +253,7 @@ jobs:
             echo "| --- | --- |"
             echo "| \`Misty-$v.zip\` | Windows, portable |"
             echo "| \`Misty-$v-linux-x86_64.tar.gz\` | Linux x86_64 |"
+            echo "| \`Misty-$v-macos-universal.dmg\` | macOS 11 or newer, Apple silicon and Intel |"
             echo
             echo "### Latest commits"
             git log -15 --no-merges --pretty='format:- %s (%h)'

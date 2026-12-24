@@ -52,13 +52,17 @@ fn reference() -> PathBuf {
     paths::dossier_jeu()
 }
 
-/// Le .minecraft du launcher officiel (%APPDATA%\.minecraft, ~/.minecraft sous Linux).
+/// Le .minecraft du launcher officiel : %APPDATA%\.minecraft, ~/.minecraft sous Linux,
+/// ~/Library/Application Support/minecraft (sans point) sous macOS.
 fn minecraft_officiel() -> Option<PathBuf> {
-    #[cfg(windows)]
-    let base = dirs::data_dir();
-    #[cfg(not(windows))]
-    let base = dirs::home_dir();
-    base.map(|d| d.join(".minecraft")).filter(|d| d.is_dir())
+    let (base, nom) = if cfg!(windows) {
+        (dirs::data_dir(), ".minecraft")
+    } else if cfg!(target_os = "macos") {
+        (dirs::data_dir(), "minecraft")
+    } else {
+        (dirs::home_dir(), ".minecraft")
+    };
+    base.map(|d| d.join(nom)).filter(|d| d.is_dir())
 }
 
 /// Avant de lancer le jeu dans `dossier_jeu`.

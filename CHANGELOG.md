@@ -1,6 +1,10 @@
 # Changelog
 ## 0.5.4-beta.1
 ### Launcher
+- macOS: Mistly now has a macOS version (macOS 11 or newer, Apple silicon and Intel), with the same updates as on Windows and Linux. Minecraft versions before 1.19 run with Rosetta on Apple silicon
+- No more default account: a new install starts without any account, and Play asks you to choose one (Microsoft or a username) instead of starting the game as "Mistly". The "Mistly" account that old versions added by themselves is removed once, and Discord no longer shows its head
+- Horizon: "Choose a version" no longer has the All, Nightly and Stables buttons
+- Linux: game libraries are kept in real folders, like the official launcher (they are downloaded again once)
 - Profiles: every profile now shows how long you played it, next to when you last played (for example "Played yesterday · 3 h 12 min"). Time is counted from this version on
 - Mistly Client: several versions of Mistly can now run at the same time (for example 1.20.1 and 26.4, or 1.8.9 and 1.12.2 with Forge): Mistly Client and the optimization mods of each version are kept in a folder of their own instead of the shared mods folder
 - Mistly Client: when another Minecraft game is still open with the optimization mods of another version (for example after a launcher update), Play now says to close it instead of starting a game that stops on "Incompatible mods found!"

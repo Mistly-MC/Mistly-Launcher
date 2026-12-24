@@ -48,6 +48,7 @@ const LOCAUX: &[&str] = &[
     "reseau_deconnecte",
     "premium",
     "mode_compte",
+    "pseudo_defaut_retire",
     "accueil_fait",
     "arriere_plan_vu",
     "avis_jamais",
@@ -183,6 +184,8 @@ fn appliquer(d: &Value) -> usize {
 fn systeme() -> &'static str {
     if cfg!(windows) {
         "Windows"
+    } else if cfg!(target_os = "macos") {
+        "macOS"
     } else {
         "Linux"
     }
