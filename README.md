@@ -55,9 +55,9 @@ Mistly runs natively on Linux since 0.4.0, from the same code as the Windows ver
 - **Install:** download the installer from [mistly.cc](https://mistly.cc/#download) (`Mistly-Setup-linux-x86_64.tar.gz`, extract it and run `Mistly-Setup`: same steps as on Windows, with an applications menu entry), or run `curl -fsSL https://mistly.cc/install.sh | sh` (it checks the archive's SHA-256 and extracts it in `~/.local/share/Mistly-Launcher`), or download `Misty-<version>-linux-x86_64.tar.gz` from [mistly.cc](https://mistly.cc/#download) or the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), extract it where you want to keep it (`tar -xzf Misty-<version>-linux-x86_64.tar.gz`) and run `Misty-<version>/Misty`. On first start it adds itself to your applications menu.
 - **Needs:** GTK 3 for the file dialogs, and a keyring (GNOME Keyring or KWallet) to keep your Microsoft sign-in safe. Without one, the sign-in is kept in `msa.json` in the data folder, like before 0.4.0.
 - **Microsoft sign-in:** Mistly shows a short code; type it on [microsoft.com/link](https://www.microsoft.com/link) in your browser, and Mistly signs in on its own (same on Windows).
-- **Data:** `~/.local/share/Misty` (versions, profiles, settings). Java is downloaded for Linux automatically, like on Windows.
+- **Data:** `~/.local/share/Mistly` (versions, profiles, settings). Java is downloaded for Linux automatically, like on Windows.
 - **Updates:** install themselves, checked with the same SHA-256 and signature as on Windows.
-- **Uninstall:** delete the extracted folder and `~/.local/share/applications/mistly.desktop`; delete `~/.local/share/Misty` to remove the game data too.
+- **Uninstall:** delete the extracted folder and `~/.local/share/applications/mistly.desktop`; delete `~/.local/share/Mistly` to remove the game data too.
 - **Not yet:** ARM (aarch64) and 32-bit systems.
 
 To build it yourself: `scripts/build-linux.sh` (the packages it needs are listed at the top of the script).
@@ -65,7 +65,7 @@ To build it yourself: `scripts/build-linux.sh` (the packages it needs are listed
 ## 🍎 macOS support
 
 - **Systems:** macOS 11 or newer, on Apple silicon and Intel (one universal app).
-- **Install:** download `Misty-<version>-macos-universal.dmg` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), open it and drag **Mistly Launcher** into **Applications**.
+- **Install:** download the installer from [mistly.cc](https://mistly.cc/#download) (`Mistly-Setup-macos-universal.dmg`), open it, then **Mistly Setup**. Or download `Misty-<version>-macos-universal.dmg` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), open it and drag **Mistly Launcher** into **Applications**.
 - **First start:** the app is not notarized by Apple yet, so macOS blocks it once: open **System Settings → Privacy & Security** and click **Open Anyway**.
 - **Old Minecraft versions on Apple silicon:** versions before 1.19 only exist for Intel, and run with Rosetta (`softwareupdate --install-rosetta`), like with the official launcher.
 - **Microsoft sign-in:** kept in the macOS Keychain. macOS may ask for your password again after an update.

@@ -346,9 +346,19 @@ async fn installer_assets(
     };
     let id = index["id"].as_str().unwrap_or("legacy").to_string();
     let chemin_index = dirs.assets().join("indexes").join(format!("{id}.json"));
-    if !chemin_index.exists() {
+    // Mojang corrige parfois l'index d'une version déjà sortie, sous le même nom : un index déjà là
+    // est comparé à l'empreinte, sinon de nouveaux sons et textures manquaient en jeu
+    let present = chemin_index.exists();
+    if !present || !json_a_jour(&chemin_index, index["sha1"].as_str().unwrap_or_default()) {
         if let Some(url) = index["url"].as_str() {
-            download::fichier(url, &chemin_index, index["sha1"].as_str()).await?;
+            let recu = download::fichier(url, &chemin_index, index["sha1"].as_str()).await;
+            match recu {
+                // sans Internet, l'index d'avant sert encore
+                Err(e) if present && chemin_index.exists() => crate::systeme::journal::info(
+                    &format!("Index des sons et textures non mis à jour ({e:#})"),
+                ),
+                r => r?,
+            }
         }
     }
     let contenu: Value = serde_json::from_str(&std::fs::read_to_string(&chemin_index)?)?;
@@ -371,7 +381,9 @@ async fn installer_assets(
         let Some(hash) = objet["hash"].as_str() else {
             continue;
         };
-        let prefixe = &hash[..2];
+        let Some(prefixe) = hash.get(..2) else {
+            continue;
+        };
         taches.push(Tache {
             chemin: dirs.assets().join("objects").join(prefixe).join(hash),
             url: format!("{RESSOURCES_URL}{prefixe}/{hash}"),
@@ -441,12 +453,23 @@ fn deja_la(t: &Tache) -> bool {
     }
 }
 
+/// Les fichiers manquants, chacun une seule fois : le même son a souvent plusieurs noms dans l'index
+/// et un loader redemande des bibliothèques du jeu. Deux téléchargements du même fichier en même
+/// temps écrivaient dans le même `.part`, et l'un des deux échouait.
+fn a_telecharger(taches: Vec<Tache>) -> Vec<Tache> {
+    let mut vus = std::collections::HashSet::new();
+    taches
+        .into_iter()
+        .filter(|t| vus.insert(t.chemin.clone()) && !deja_la(t))
+        .collect()
+}
+
 /// Télécharge les fichiers manquants, 16 à la fois, en signalant l'avancement.
 pub async fn telecharger_tout(
     taches: Vec<Tache>,
     progression: &FileProgress,
 ) -> anyhow::Result<()> {
-    let manquants: Vec<Tache> = taches.into_iter().filter(|t| !deja_la(t)).collect();
+    let manquants = a_telecharger(taches);
     let total = manquants.len();
     if total == 0 {
         return Ok(());
@@ -484,7 +507,19 @@ pub async fn telecharger_tout(
 
 #[cfg(test)]
 mod tests {
-    use super::json_a_jour;
+    use super::{a_telecharger, json_a_jour, Tache};
+
+    #[test]
+    fn un_fichier_demande_deux_fois_est_pris_une_fois() {
+        let tache = |nom: &str| Tache {
+            chemin: std::env::temp_dir().join("misty-jamais-cree").join(nom),
+            url: String::new(),
+            sha1: None,
+            taille: None,
+        };
+        let restants = a_telecharger(vec![tache("a"), tache("b"), tache("a")]);
+        assert_eq!(restants.len(), 2);
+    }
 
     #[test]
     fn json_compare_a_l_empreinte_du_manifeste() {

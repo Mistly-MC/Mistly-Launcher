@@ -125,7 +125,7 @@ pub async fn assurer_pour(
     let marqueur = dossier.join(".misty-version");
 
     // Java déjà là : une connexion lente ne doit pas retarder le lancement (le client HTTP attend
-    // jusqu'à 5 minutes) ; on garde alors le Java installé
+    // jusqu'à une minute sans réponse) ; on garde alors le Java installé
     let liste = if javaw.exists() {
         match tokio::time::timeout(ATTENTE_SI_INSTALLE, runtimes()).await {
             Ok(r) => r,

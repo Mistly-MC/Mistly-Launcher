@@ -432,7 +432,8 @@ async fn prouver() -> anyhow::Result<String> {
         "token": jeton,
         "early": v["early"].as_bool().unwrap_or(false),
     });
-    std::fs::write(fichier(), contenu.to_string())?;
+    // Linux et macOS : lisible par le joueur seulement
+    crate::systeme::fichiers::ecrire_atomique(fichier(), contenu.to_string())?;
     // compte Microsoft et Mist ID : le compte premium est lié au Mist ID (profil sur id.mistly.cc)
     if mistid::connecte() {
         if let Err(e) = mistid::lier_premium().await {
@@ -479,7 +480,8 @@ async fn prouver_mistid() -> anyhow::Result<String> {
         "token": jeton,
         "early": v["early"].as_bool().unwrap_or(false),
     });
-    std::fs::write(fichier(), contenu.to_string())?;
+    // Linux et macOS : lisible par le joueur seulement
+    crate::systeme::fichiers::ecrire_atomique(fichier(), contenu.to_string())?;
     Ok(jeton)
 }
 

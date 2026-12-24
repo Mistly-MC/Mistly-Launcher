@@ -153,7 +153,7 @@ pub fn plantage(partie: u64, pseudo: &str) {
 
 /// Retire ce qui pourrait identifier le joueur : dossier personnel, pseudo, jetons d'accès.
 pub fn nettoyer(texte: &str, pseudo: &str) -> String {
-    let mut t = texte.to_string();
+    let mut t = journal::masquer_jetons(texte).into_owned();
     if let Some(maison) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
         let maison = maison.to_string_lossy().to_string();
         if maison.len() > 3 {
@@ -161,7 +161,7 @@ pub fn nettoyer(texte: &str, pseudo: &str) -> String {
             t = t.replace(&maison.replace('\\', "/"), "~");
         }
     }
-    if let Ok(nom) = std::env::var("USERNAME") {
+    if let Ok(nom) = std::env::var("USERNAME").or_else(|_| std::env::var("USER")) {
         if nom.len() > 2 {
             t = t.replace(&nom, "<user>");
         }
@@ -169,7 +169,7 @@ pub fn nettoyer(texte: &str, pseudo: &str) -> String {
     if pseudo.len() > 2 {
         t = t.replace(pseudo, "<player>");
     }
-    // jetons : JWT (eyJ…) et valeurs après --accessToken / --session
+    // les valeurs après --accessToken / --session (les JWT sont déjà cachés)
     let mut sortie = String::with_capacity(t.len());
     let mut masquer = false;
     for (i, mot) in t.split(' ').enumerate() {
@@ -179,8 +179,6 @@ pub fn nettoyer(texte: &str, pseudo: &str) -> String {
         if masquer {
             sortie.push_str("<hidden>");
             masquer = false;
-        } else if mot.starts_with("eyJ") && mot.len() > 40 {
-            sortie.push_str("<token>");
         } else {
             sortie.push_str(mot);
             masquer = matches!(mot, "--accessToken" | "--session" | "--clientId" | "--xuid");
@@ -198,5 +196,11 @@ mod tests {
             t,
             "Setting user: <player> --accessToken <hidden> next <token> ok"
         );
+        // Minecraft 1.7 à 1.12 écrit le jeton collé à d'autres mots, ou en début de ligne
+        let t = super::nettoyer(
+            "(Session ID is token:eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig:0a1b)\neyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sig",
+            "Steve",
+        );
+        assert_eq!(t, "(Session ID is token:<token>:0a1b)\n<token>");
     }
 }

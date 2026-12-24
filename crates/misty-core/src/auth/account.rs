@@ -129,7 +129,8 @@ async fn oauth<T: serde::de::DeserializeOwned>(
     if statut.is_success() {
         return serde_json::from_str(&texte)
             .map(Ok)
-            .map_err(|e| AuthErreur::Microsoft(format!("{e} : {texte}")));
+            // sans le texte de la réponse : il peut contenir les jetons
+            .map_err(|e| AuthErreur::Microsoft(e.to_string()));
     }
     let erreur: ErreurOauth = serde_json::from_str(&texte).unwrap_or_default();
     if erreur.error.is_empty() {
@@ -408,6 +409,9 @@ pub async fn connecter() -> Result<Session, AuthErreur> {
         Some(c) if !c.refresh_token.is_empty() => {
             match renouveler(&c.refresh_token, &c.client).await {
                 Ok(s) => s,
+                // pas d'Internet, ou Microsoft ne répond pas : le compte est toujours bon, un
+                // nouveau code à saisir n'y changerait rien
+                Err(e @ AuthErreur::Reseau(_)) => return Err(e),
                 Err(_) => connexion_interactive().await?, // jeton expiré ou révoqué
             }
         }
