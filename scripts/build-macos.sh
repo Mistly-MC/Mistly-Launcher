@@ -15,6 +15,12 @@
 # À lancer sur un Mac (macOS 11 ou plus) avec les outils de Xcode (xcode-select --install) et :
 #   rustup target add aarch64-apple-darwin x86_64-apple-darwin
 #
+# Sans argument, tout est fait d'un coup. Sur GitHub, les deux puces sont compilées en même temps sur
+# deux Mac, puis assemblées (deux fois moins d'attente) :
+#   build-macos.sh compiler aarch64-apple-darwin     un seul exe, dans target/
+#   build-macos.sh assembler <dossier>               l'application, avec les exe déjà compilés de
+#                                                    <dossier>/Misty-<cible>
+#
 # Signature : « ad hoc » par défaut (les puces Apple refusent un exe sans aucune signature). Avec un
 # certificat « Developer ID Application » dans le trousseau, mettre son nom dans CODESIGN_IDENTITY.
 set -euo pipefail
@@ -27,10 +33,29 @@ echo "Misty $version (macOS)"
 cd "$racine"
 # macOS 11 : la première version des puces Apple
 export MACOSX_DEPLOYMENT_TARGET=11.0
-cargo build --release -p misty --target aarch64-apple-darwin
-cargo build --release -p misty --target x86_64-apple-darwin
-
 cible="${CARGO_TARGET_DIR:-target}"
+compiler() { cargo build --release -p misty --target "$1"; }
+case "${1:-tout}" in
+  tout)
+    compiler aarch64-apple-darwin
+    compiler x86_64-apple-darwin
+    exe_arm="$cible/aarch64-apple-darwin/release/Misty"
+    exe_intel="$cible/x86_64-apple-darwin/release/Misty"
+    ;;
+  compiler)
+    compiler "${2:?cible manquante}"
+    exit 0
+    ;;
+  assembler)
+    exe_arm="${2:?dossier manquant}/Misty-aarch64-apple-darwin"
+    exe_intel="$2/Misty-x86_64-apple-darwin"
+    ;;
+  *)
+    echo "Argument inconnu : $1" >&2
+    exit 1
+    ;;
+esac
+
 publish="$racine/publish"
 nom="Misty-$version-macos-universal"
 # un dossier de travail neuf à chaque fois : rien à effacer dans publish/
@@ -40,8 +65,9 @@ dossier="$travail/archive/Misty-$version"
 app="$dossier/Mistly Launcher.app"
 mkdir -p "$publish" "$app/Contents/MacOS" "$app/Contents/Resources"
 lipo -create -output "$app/Contents/MacOS/Misty" \
-  "$cible/aarch64-apple-darwin/release/Misty" \
-  "$cible/x86_64-apple-darwin/release/Misty"
+  "$exe_arm" "$exe_intel"
+# un exe qui manquerait d'une des deux puces ne démarrerait pas sur la moitié des Mac
+lipo "$app/Contents/MacOS/Misty" -verify_arch arm64 x86_64
 chmod 755 "$app/Contents/MacOS/Misty"
 install -m 644 LICENSE.txt "$app/Contents/Resources/LICENSE.txt"
 

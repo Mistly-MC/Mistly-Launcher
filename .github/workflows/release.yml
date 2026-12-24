@@ -137,7 +137,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows
+          name: archives-windows
           path: |
             publish/Misty-${{ needs.version.outputs.version }}.zip
           if-no-files-found: error
@@ -171,15 +171,18 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux
+          name: archives-linux
           path: publish/Misty-${{ needs.version.outputs.version }}-linux-x86_64.tar.gz
           if-no-files-found: error
 
-  macos:
+  macos-exe:
     needs: version
     if: needs.version.outputs.publier == 'true'
-    # un seul exe pour les puces Apple et Intel (scripts/build-macos.sh)
-    # Mac Intel : ceux à puce Apple manquent souvent chez GitHub (l'exe reste universel)
+    # un exe par puce, compilés en même temps, puis réunis dans le job « macos »
+    # Mac Intel : ceux à puce Apple manquent souvent chez GitHub (ils compilent aussi pour elles)
+    strategy:
+      matrix:
+        cible: [aarch64-apple-darwin, x86_64-apple-darwin]
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -189,19 +192,43 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           toolchain: stable
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: ${{ matrix.cible }}
 
       - name: Clé CurseForge
         env:
           CURSEFORGE_KEY: ${{ secrets.CURSEFORGE_KEY }}
         run: printf '%s' "$CURSEFORGE_KEY" | tr -d '\r\n ' > curseforge.key
 
-      - name: Compilation et archives (scripts/build-macos.sh)
-        run: bash scripts/build-macos.sh
+      - name: Compilation (scripts/build-macos.sh)
+        run: |
+          bash scripts/build-macos.sh compiler ${{ matrix.cible }}
+          cp target/${{ matrix.cible }}/release/Misty Misty-${{ matrix.cible }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: macos
+          name: exe-macos-${{ matrix.cible }}
+          path: Misty-${{ matrix.cible }}
+          retention-days: 1
+          if-no-files-found: error
+
+  macos:
+    needs: [version, macos-exe]
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: exe
+          pattern: exe-macos-*
+          merge-multiple: true
+
+      - name: Application universelle et archives (scripts/build-macos.sh)
+        run: bash scripts/build-macos.sh assembler exe
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: archives-macos
           path: |
             publish/Misty-${{ needs.version.outputs.version }}-macos-universal.tar.gz
             publish/Misty-${{ needs.version.outputs.version }}-macos-universal.dmg
@@ -224,6 +251,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: publish
+          pattern: archives-*
           merge-multiple: true
 
       - name: Empreintes SHA-256 et signatures minisign des archives
