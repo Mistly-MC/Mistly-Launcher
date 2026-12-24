@@ -277,8 +277,21 @@ fn pousser(p: &mut Partie, texte: String, niveau: i32) {
     p.lignes.push_back(Ligne { texte, niveau });
 }
 
-/// Ajoute une ligne à la console d'une partie (et à son fichier).
+/// Cache les jetons de session (JWT « eyJ… ») d'un texte. Minecraft 1.7 à 1.12 écrit le sien dans
+/// ses journaux (« (Session ID is token:eyJ…) ») : avec lui, n'importe qui joue sous le compte du
+/// joueur pendant 24 h, et les journaux se partagent sur Discord.
+pub fn masquer_jetons(texte: &str) -> std::borrow::Cow<'_, str> {
+    static JETON: std::sync::LazyLock<regex::Regex> =
+        std::sync::LazyLock::new(|| regex::Regex::new(r"eyJ[A-Za-z0-9_\-.=]{30,}").unwrap());
+    if !texte.contains("eyJ") {
+        return texte.into();
+    }
+    JETON.replace_all(texte, "<token>")
+}
+
+/// Ajoute une ligne à la console d'une partie (et à son fichier), sans jeton de session.
 pub fn ajouter(id: u64, texte: &str, niveau: i32) {
+    let texte: &str = &masquer_jetons(texte);
     avec(id, |p| {
         if let Some(f) = p.fichier.as_mut() {
             let _ = writeln!(f, "{texte}");
@@ -839,6 +852,21 @@ mod tests {
         assert_eq!(sortie.len(), 3);
         assert!(sortie.iter().all(|(_, n)| *n == ERREUR));
         assert_eq!(sortie[2].0, "\tat a.b(C.java:1)");
+    }
+
+    #[test]
+    fn jetons_masques() {
+        let jeton = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.a-b_c";
+        assert_eq!(
+            masquer_jetons(&format!("(Session ID is token:{jeton}:0a1b2c)")),
+            "(Session ID is token:<token>:0a1b2c)"
+        );
+        assert_eq!(
+            masquer_jetons(&format!("[--accessToken, {jeton}, --version]")),
+            "[--accessToken, <token>, --version]"
+        );
+        // rien à cacher : le texte ne change pas
+        assert_eq!(masquer_jetons("Loaded eyJ recipes"), "Loaded eyJ recipes");
     }
 
     #[test]

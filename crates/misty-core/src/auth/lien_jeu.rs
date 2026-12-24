@@ -67,6 +67,8 @@ fn demarrer() -> Option<Lien> {
         };
         loop {
             let Ok((flux, _)) = ecoute.accept().await else {
+                // plus de fichiers libres, par exemple : ne pas tourner à vide
+                tokio::time::sleep(Duration::from_millis(200)).await;
                 continue;
             };
             let attendu = attendu.clone();

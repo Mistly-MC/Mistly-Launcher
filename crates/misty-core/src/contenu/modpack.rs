@@ -863,6 +863,9 @@ fn retirer_anciens(instance: &Instance, anciens: &[String], nouveaux: &[String])
         if gardes.contains(&ancien.replace('\\', "/").to_lowercase()) {
             continue;
         }
+        if fichier_du_launcher(ancien) {
+            continue;
+        }
         let Ok(chemin) = chemin_sur(&instance.dossier(), ancien) else {
             continue;
         };
@@ -984,6 +987,7 @@ async fn appliquer_modrinth(
                 .map(String::as_str)
                 != Some("unsupported")
         })
+        .filter(|f| !fichier_du_launcher(&f.path))
         .collect();
     let chemins: Vec<String> = fichiers.iter().map(|f| f.path.clone()).collect();
     if let Cible::Existant { anciens, .. } = &cible {
@@ -1560,6 +1564,9 @@ fn extraire(
         if !nom.to_lowercase().starts_with(&prefixe_min) || nom.ends_with('/') {
             continue; // hors du préfixe, ou dossier
         }
+        if fichier_du_launcher(&nom[prefixe.len()..]) {
+            continue;
+        }
         let destination = chemin_sur(racine, &nom[prefixe.len()..])?;
         if let Some(parent) = destination.parent() {
             std::fs::create_dir_all(parent)?;
@@ -1569,6 +1576,18 @@ fn extraire(
         copies.push(nom[prefixe.len()..].to_string());
     }
     Ok(copies)
+}
+
+/// Les fichiers que le launcher tient à la racine d'un profil (sa définition, la liste de son
+/// contenu) : un modpack ne peut ni les remplacer, ni les faire supprimer par une mise à jour.
+fn fichier_du_launcher(relatif: &str) -> bool {
+    let nom = relatif.replace('\\', "/").to_lowercase();
+    // Windows ignore les points et les espaces à la fin d'un nom
+    let nom = nom.trim_start_matches("./").trim_end_matches(['.', ' ']);
+    matches!(
+        nom,
+        "instance.json" | "misty-contenu.json" | "misty-modpack.json"
+    )
 }
 
 /// Refuse les chemins qui sortiraient du dossier du profil ("../", chemins absolus…).
@@ -1736,5 +1755,42 @@ mod tests_reseau {
         assert!(bon.destination.is_file());
         assert!(!telechargements.join("pack.zip").exists());
         let _ = std::fs::remove_dir_all(&base);
+    }
+}
+
+#[cfg(test)]
+mod tests_fichiers {
+    use super::*;
+
+    /// Un modpack qui apporte un « instance.json » ne remplace pas la définition du profil.
+    #[test]
+    fn un_modpack_ne_touche_pas_aux_fichiers_du_launcher() {
+        use std::io::Write;
+        let d = std::env::temp_dir().join(format!("misty-overrides-{}", rand::random::<u32>()));
+        let profil = d.join("profil");
+        std::fs::create_dir_all(&profil).unwrap();
+        std::fs::write(profil.join("instance.json"), "profil").unwrap();
+        let archive = d.join("pack.mrpack");
+        let mut zip = zip::ZipWriter::new(std::fs::File::create(&archive).unwrap());
+        for nom in [
+            "overrides/instance.json",
+            "overrides/Misty-Contenu.json",
+            "overrides/config/instance.json",
+        ] {
+            zip.start_file(nom, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            zip.write_all(b"pack").unwrap();
+        }
+        zip.finish().unwrap();
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(&archive).unwrap()).unwrap();
+        let copies = extraire(&mut zip, "overrides/", &profil).unwrap();
+        assert_eq!(copies, ["config/instance.json"]);
+        assert_eq!(
+            std::fs::read_to_string(profil.join("instance.json")).unwrap(),
+            "profil"
+        );
+        assert!(!profil.join("Misty-Contenu.json").exists());
+        drop(zip);
+        let _ = std::fs::remove_dir_all(d);
     }
 }

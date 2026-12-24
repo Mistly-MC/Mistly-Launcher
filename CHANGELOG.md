@@ -1,5 +1,5 @@
 # Changelog
-## 0.5.4-beta.1
+## 0.5.4
 ### Launcher
 - macOS: Mistly now has a macOS version (macOS 11 or newer, Apple silicon and Intel), with the same updates as on Windows and Linux. Minecraft versions before 1.19 run with Rosetta on Apple silicon
 - No more default account: a new install starts without any account, and Play asks you to choose one (Microsoft or a username) instead of starting the game as "Mistly". The "Mistly" account that old versions added by themselves is removed once, and Discord no longer shows its head
@@ -12,6 +12,15 @@
 - Servers: the servers whose address points elsewhere (DNS SRV record, like shatteredsmp.net) show their players instead of "No answer"
 - Wardrobe: new animated Shattered SMP cape, for the players who joined shatteredsmp.net with Mistly Client; locked for the others
 - macOS: Mistly now has an installer (Mistly Setup), which also repairs and uninstalls
+- macOS and Linux: Forge (1.13 and newer) and NeoForge install: a step of their installer used a Windows setting and failed
+- Security: Minecraft 1.7 to 1.12 writes your session token in its logs; Mistly now hides it in the console, in the log files it keeps and in the reports you send to the team
+- Security: a modpack can no longer replace the files Mistly keeps in a profile
+- Security: on macOS and Linux, the Mistly network and Mist ID files can only be read by your own account
+- Big downloads no longer stop after 5 minutes on a slow connection: they only stop when the server sends nothing for a minute
+- Missing sounds and textures: when Mojang corrects the list of a version that is already installed, Mistly downloads it again
+- Installing a version no longer fails at random when two files of the game are the same
+- Offline, Play no longer asks for a new Microsoft code when only the Internet connection is missing
+- Mist ID: signing in no longer waits 5 seconds when the browser opens a connection in advance
 
 ### Mistly Client (in game)
 - Clips no longer slow the game down on Intel and AMD graphics inside the processor (a player went from 120 to 30 frames a second); if recording still costs the game too much, clips stop and say why

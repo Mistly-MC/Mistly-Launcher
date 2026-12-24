@@ -151,7 +151,7 @@ pub async fn telecharger(version_mc: &str) -> anyhow::Result<Vec<PathBuf>> {
     };
     let mut chemins = Vec::new();
     for f in &fichiers {
-        let chemin = dossier.join(&f.filename);
+        let chemin = dossier.join(download::nom_fichier_sur(&f.filename));
         let sha1 = f.hashes.get("sha1").map(String::as_str);
         let intact = chemin.is_file()
             && sha1.is_none_or(|s| {

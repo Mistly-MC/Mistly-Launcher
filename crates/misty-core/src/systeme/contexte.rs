@@ -42,7 +42,9 @@ impl Contexte {
             dossier,
             http: reqwest::Client::builder()
                 .user_agent(app_info::user_agent())
-                .timeout(Duration::from_secs(300))
+                // pas de durée totale : un gros modpack sur une connexion lente était coupé au bout
+                // de 5 minutes. Seul un serveur muet pendant une minute est abandonné
+                .read_timeout(Duration::from_secs(60))
                 .connect_timeout(Duration::from_secs(20))
                 .build()
                 .expect("client HTTP"),

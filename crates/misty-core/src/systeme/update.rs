@@ -386,8 +386,6 @@ async fn telecharger(
     let site = url.starts_with(SITE);
     let reponse = http::client()
         .get(url)
-        // le délai du client partagé (5 min) est trop court pour une connexion lente
-        .timeout(std::time::Duration::from_secs(3600))
         // un zip ne gagne rien à être recompressé, et la taille reste annoncée
         .header(reqwest::header::ACCEPT_ENCODING, "identity")
         .send()

@@ -29,6 +29,7 @@ use crate::auth::coffre::{self, Secrets};
 use crate::systeme::{http, paths};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
+use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::sync::Mutex;
@@ -137,7 +138,7 @@ pub fn connecte() -> bool {
 
 fn ecrire_profil(p: &Profil) {
     if let Ok(t) = serde_json::to_string(p) {
-        let _ = std::fs::write(fichier(), t);
+        let _ = crate::systeme::fichiers::ecrire_atomique(fichier(), t);
     }
 }
 
@@ -218,61 +219,80 @@ fn page_navigateur(ok: bool) -> String {
     )
 }
 
-/// Attend le retour du navigateur sur `/callback` : (code, state). Les autres requêtes
-/// (favicon…) reçoivent un 404.
+/// Attend le retour du navigateur sur `/callback` : (code, state). Les connexions sont servies en
+/// même temps : un navigateur en ouvre souvent une d'avance, sans rien y envoyer, et elle retardait
+/// la connexion de 5 secondes.
 async fn attendre_retour(
     ecoute: tokio::net::TcpListener,
     etat: &str,
 ) -> Result<String, MistIdErreur> {
+    const EN_MEME_TEMPS: usize = 32;
+    let mut requetes = futures::stream::FuturesUnordered::new();
     loop {
-        let (mut flux, _) = ecoute.accept().await?;
-        let mut tampon = vec![0u8; 8192];
-        let mut lu = 0;
-        // la première ligne suffit ; une requête trop lente ou trop longue est ignorée
-        let lecture = tokio::time::timeout(Duration::from_secs(5), async {
-            while lu < tampon.len() {
-                let n = flux.read(&mut tampon[lu..]).await?;
-                if n == 0 {
-                    break;
-                }
-                lu += n;
-                if tampon[..lu].windows(2).any(|w| w == b"\r\n") {
-                    break;
+        tokio::select! {
+            connexion = ecoute.accept(), if requetes.len() < EN_MEME_TEMPS => {
+                requetes.push(repondre_retour(connexion?.0, etat));
+            }
+            // une requête sans le retour attendu (None) : les autres continuent
+            Some(reponse) = requetes.next(), if !requetes.is_empty() => {
+                if let Some(resultat) = reponse {
+                    return resultat;
                 }
             }
-            Ok::<_, std::io::Error>(())
-        })
-        .await;
-        if !matches!(lecture, Ok(Ok(()))) {
-            continue;
         }
-        let texte = String::from_utf8_lossy(&tampon[..lu]);
-        let premiere = texte.lines().next().unwrap_or("");
-        let Some(p) = parametres(premiere) else {
-            let _ = flux
-                .write_all(
-                    b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-                )
-                .await;
-            continue;
-        };
-        let valeur = |nom: &str| p.iter().find(|(k, _)| k == nom).map(|(_, v)| v.clone());
-        // un autre `state` : pas notre demande (une page qui viserait le port), on continue d'attendre
-        if !valeur("state").is_some_and(|s| egal(&s, etat)) {
-            let _ = flux
-                .write_all(
-                    b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-                )
-                .await;
-            continue;
-        }
-        let code = valeur("code");
-        let _ = flux
-            .write_all(page_navigateur(code.is_some()).as_bytes())
-            .await;
-        let _ = flux.shutdown().await;
-        return code.ok_or(MistIdErreur::Refusee);
     }
+}
+
+/// Une connexion du navigateur. Some : le retour attendu ; None : autre chose (favicon : 404), on
+/// continue d'attendre.
+async fn repondre_retour(
+    mut flux: tokio::net::TcpStream,
+    etat: &str,
+) -> Option<Result<String, MistIdErreur>> {
+    let mut tampon = vec![0u8; 8192];
+    let mut lu = 0;
+    // la première ligne suffit ; une requête trop lente ou trop longue est ignorée
+    let lecture = tokio::time::timeout(Duration::from_secs(5), async {
+        while lu < tampon.len() {
+            let n = flux.read(&mut tampon[lu..]).await?;
+            if n == 0 {
+                break;
+            }
+            lu += n;
+            if tampon[..lu].windows(2).any(|w| w == b"\r\n") {
+                break;
+            }
+        }
+        Ok::<_, std::io::Error>(())
+    })
+    .await;
+    if !matches!(lecture, Ok(Ok(()))) {
+        return None;
+    }
+    let texte = String::from_utf8_lossy(&tampon[..lu]);
+    let premiere = texte.lines().next().unwrap_or("");
+    let Some(p) = parametres(premiere) else {
+        let _ = flux
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+            .await;
+        return None;
+    };
+    let valeur = |nom: &str| p.iter().find(|(k, _)| k == nom).map(|(_, v)| v.clone());
+    // un autre `state` : pas notre demande (une page qui viserait le port), on continue d'attendre
+    if !valeur("state").is_some_and(|s| egal(&s, etat)) {
+        let _ = flux
+            .write_all(
+                b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            )
+            .await;
+        return None;
+    }
+    let code = valeur("code");
+    let _ = flux
+        .write_all(page_navigateur(code.is_some()).as_bytes())
+        .await;
+    let _ = flux.shutdown().await;
+    Some(code.ok_or(MistIdErreur::Refusee))
 }
 
 /// Comparaison en temps constant.
@@ -713,13 +733,28 @@ mod tests {
             let _ = f.read_to_string(&mut r).await;
             r
         };
+        // une connexion ouverte d'avance, muette, ne retarde pas les autres
+        let _muette = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        // une requête commencée avant une autre, et finie après elle, est encore lue
+        let mut lente = tokio::net::TcpStream::connect(("127.0.0.1", port))
+            .await
+            .unwrap();
+        lente.write_all(b"GET /callb").await.unwrap();
+        let debut = Instant::now();
         assert!(envoyer("/favicon.ico").await.starts_with("HTTP/1.1 404"));
         assert!(envoyer("/callback?code=vole&state=mauvais")
             .await
             .starts_with("HTTP/1.1 400"));
-        assert!(envoyer("/callback?code=le-code&state=bon")
+        lente
+            .write_all(b"ack?code=le-code&state=bon HTTP/1.1\r\nHost: x\r\n\r\n")
             .await
-            .contains("Location: https://id.mistly.cc/?msg=launcher"));
+            .unwrap();
+        let mut reponse = String::new();
+        let _ = lente.read_to_string(&mut reponse).await;
+        assert!(reponse.contains("Location: https://id.mistly.cc/?msg=launcher"));
         assert_eq!(attente.await.unwrap().unwrap(), "le-code");
+        assert!(debut.elapsed() < Duration::from_secs(4));
     }
 }

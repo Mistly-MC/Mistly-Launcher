@@ -19,7 +19,9 @@
 //!     qui génèrent le jar patché du jeu) sont exécutés un par un.
 
 use crate::minecraft::install::{telecharger_tout, Tache};
-use crate::minecraft::{java, maven_path, sans_console, version, FileProgress, McDirs};
+use crate::minecraft::{
+    java, maven_path, sans_console, version, FileProgress, McDirs, SEPARATEUR_CLASSPATH,
+};
 use crate::systeme::http;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -537,7 +539,7 @@ fn executer_processor(
     let mut commande = std::process::Command::new(java);
     commande
         .arg("-cp")
-        .arg(classpath.join(";"))
+        .arg(classpath.join(SEPARATEUR_CLASSPATH))
         .arg(&classe)
         .args(&args)
         .current_dir(&dirs.root);

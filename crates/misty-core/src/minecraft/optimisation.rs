@@ -279,7 +279,7 @@ pub async fn telecharger(version_mc: &str, loader: &str) -> anyhow::Result<Vec<P
     };
     let mut chemins = Vec::new();
     for f in &fichiers {
-        let chemin = dossier.join(&f.filename);
+        let chemin = dossier.join(download::nom_fichier_sur(&f.filename));
         let sha1 = f.hashes.get("sha1").map(String::as_str);
         let intact = chemin.is_file()
             && sha1.is_none_or(|s| {
@@ -519,7 +519,7 @@ async fn remplacer(
         let Some(f) = version.fichier_principal() else {
             continue;
         };
-        let essai = dossier.join(format!(".essai-{}", f.filename));
+        let essai = dossier.join(format!(".essai-{}", download::nom_fichier_sur(&f.filename)));
         let sha1 = f.hashes.get("sha1").map(String::as_str);
         if download::fichier(&f.url, &essai, sha1).await.is_err() {
             let _ = fs::remove_file(&essai);
@@ -531,7 +531,7 @@ async fn remplacer(
                 .any(|c| satisfait(&m.version, c) != Some(false))
         });
         if convient {
-            let final_ = dossier.join(&f.filename);
+            let final_ = dossier.join(download::nom_fichier_sur(&f.filename));
             if fs::rename(&essai, &final_).is_ok() {
                 return Some(final_);
             }
