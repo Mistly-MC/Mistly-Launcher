@@ -8,9 +8,14 @@
 - Profiles: every profile now shows how long you played it, next to when you last played (for example "Played yesterday · 3 h 12 min"). Time is counted from this version on
 - Mistly Client: several versions of Mistly can now run at the same time (for example 1.20.1 and 26.4, or 1.8.9 and 1.12.2 with Forge): Mistly Client and the optimization mods of each version are kept in a folder of their own instead of the shared mods folder
 - Mistly Client: when another Minecraft game is still open with the optimization mods of another version (for example after a launcher update), Play now says to close it instead of starting a game that stops on "Incompatible mods found!"
+- Servers: Shattered SMP, our partner, joins the sponsors; in the All tab the sponsors now sit side by side, under their banner
+- Servers: the servers whose address points elsewhere (DNS SRV record, like shatteredsmp.net) show their players instead of "No answer"
+- Wardrobe: new animated Shattered SMP cape, for the players who joined shatteredsmp.net with Mistly Client; locked for the others
+- macOS: Mistly now has an installer (Mistly Setup), which also repairs and uninstalls
 
 ### Mistly Client (in game)
 - Clips no longer slow the game down on Intel and AMD graphics inside the processor (a player went from 120 to 30 frames a second); if recording still costs the game too much, clips stop and say why
+- New animated Shattered SMP cape: it unlocks for good the first time you join shatteredsmp.net with Mistly Client, and the game tells you
 
 ## 0.5.3
 ### Launcher

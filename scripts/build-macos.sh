@@ -56,7 +56,8 @@ for t in 16 32 128; do
 done
 iconutil -c icns "$icones" -o "$app/Contents/Resources/Mistly.icns"
 
-# numéros seuls : macOS refuse « 0.5.4-beta.1 » dans CFBundleVersion
+# numéros seuls : macOS refuse « 0.5.4-beta.1 » dans CFBundleVersion ; la version entière est dans
+# MistlyVersion, que lit l'installateur (Mistly-Installer, src/application.rs)
 numeros="${version%%-*}"
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -71,6 +72,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$numeros</string>
   <key>CFBundleVersion</key><string>$numeros</string>
+  <key>MistlyVersion</key><string>$version</string>
   <key>LSMinimumSystemVersion</key><string>11.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
   <key>NSHighResolutionCapable</key><true/>

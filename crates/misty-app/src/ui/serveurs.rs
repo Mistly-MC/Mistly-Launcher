@@ -134,8 +134,8 @@ fn charger(app: &Rc<App>, force: bool) {
                     .entry(serveur.address.clone())
                     .or_insert(icone);
             }
-            // 270 × 90 à l'écran
-            if let Some(b) = super::images::banniere(&a, &serveur.banner, 540, 180, 32.0).await {
+            // 270 × 90 à l'écran dans l'onglet Sponsors, plus large sur une carte
+            if let Some(b) = super::images::banniere(&a, &serveur.banner, 810, 270, 48.0).await {
                 a.serveurs
                     .borrow_mut()
                     .bannieres

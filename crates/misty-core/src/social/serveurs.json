@@ -13,6 +13,21 @@
       "coming_soon": true
     },
     {
+      "name": "Shattered SMP",
+      "address": "shatteredsmp.net",
+      "category": "sponsor",
+      "tags": [
+        "SMP",
+        "Economy",
+        "PvP"
+      ],
+      "language": "EN",
+      "description": "Survival with an economy, PvP and custom items, on Java and Bedrock. Join it with Mistly Client to unlock its cape.",
+      "website": "https://discord.gg/MVcdjxbhqV",
+      "icon": "https://mistly.cc/assets/servers/shattered-logo.png",
+      "banner": "https://mistly.cc/assets/servers/shattered-banner.jpg"
+    },
+    {
       "name": "Mistly SMP",
       "address": "play.mistly.cc",
       "category": "recommended",

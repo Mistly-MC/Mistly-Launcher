@@ -196,6 +196,145 @@ component LigneServeur inherits Rectangle {
     }
 }
 
+/// Pastille posée sur une bannière : fond plein, lisible sur toutes les images.
+component Pastille inherits Rectangle {
+    in property <string> text;
+    in property <color> fond: #0B0B0FD9;
+    in property <color> encre: #FFFFFF;
+    height: 22px;
+    width: etiquette.preferred-width + 18px;
+    border-radius: 11px;
+    background: root.fond;
+    etiquette := Text {
+        text: root.text;
+        font-family: Theme.sans-font;
+        font-size: 11px;
+        font-weight: 600;
+        color: root.encre;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+/// Un sponsor dans l'onglet « Tous » : sa bannière en haut, puis son icône, son nom, ses joueurs et
+/// ses actions. Deux tiennent sur la même ligne.
+component CarteSponsor inherits Rectangle {
+    in property <ServerItem> s;
+    /// Place pour tous les boutons ; sinon « Copier » et « Ajouter » restent dans l'onglet Sponsors
+    property <bool> large: root.width >= 470px;
+    border-radius: 24px;
+    background: Theme.menu;
+    border-width: 2px;
+    border-color: #E7B53C;
+    VerticalLayout {
+        padding: 10px;
+        spacing: 0px;
+        Rectangle {
+            vertical-stretch: 1;
+            border-radius: 16px;
+            clip: true;
+            background: Theme.control;
+            if root.s.has-banner: Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.s.banner;
+                image-fit: cover;
+            }
+            HorizontalLayout {
+                x: 10px;
+                y: 10px;
+                width: self.preferred-width;
+                height: self.preferred-height;
+                spacing: 6px;
+                Pastille { text: Tr.t("Serveurs_Sponsor"); fond: #E7B53C; encre: #1B1405; }
+                if root.s.soon: Pastille { text: Tr.t("Serveurs_Bientot"); }
+                if root.s.language != "": Pastille { text: root.s.language; }
+            }
+        }
+        HorizontalLayout {
+            height: 72px;
+            padding-left: 8px;
+            padding-right: 6px;
+            padding-top: 10px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                IconeServeur { s: root.s; taille: 46px; }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: root.s.name;
+                    font-family: Theme.sans-font;
+                    font-size: 16px;
+                    font-weight: 600;
+                    color: Theme.ink-strong;
+                    overflow: elide;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 8px;
+                            height: 8px;
+                            border-radius: 4px;
+                            background: root.s.soon ? #E7B53C : root.s.status == 1 ? Theme.online : root.s.status == 2 ? Theme.ink-4 : Theme.border-strong;
+                        }
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.s.soon ? Tr.t("Serveurs_BientotTexte") : root.s.status == 1 ? root.s.players : root.s.status == 2 ? Tr.t("Serveurs_SansReponse") : root.s.address;
+                        font-family: Theme.sans-font;
+                        font-size: 12.5px;
+                        color: root.s.status == 1 ? Theme.online-text : Theme.ink-4;
+                        overflow: elide;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+            if root.s.link != "": VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 40px;
+                    icone: "lien-externe";
+                    tooltip: root.s.link;
+                    clicked => { ServersState.open-link(root.s.link); }
+                }
+            }
+            if !root.s.soon && root.large: VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 40px;
+                    icone: "copier";
+                    tooltip: Tr.t("Serveurs_Copier");
+                    clicked => { ServersState.copy(root.s.address); }
+                }
+            }
+            if !root.s.soon && root.large: VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: 40px;
+                    icone: root.s.added ? "check" : "plus";
+                    actif: root.s.added;
+                    tooltip: root.s.added ? Tr.t("Serveurs_DejaAjoute") : Tr.t("Serveurs_Ajouter");
+                    clicked => { ServersState.add(root.s.address); }
+                }
+            }
+            if !root.s.soon: VerticalLayout {
+                alignment: center;
+                MButton {
+                    kind: 1;
+                    text: Tr.t("Serveurs_Rejoindre");
+                    clicked => { ServersState.join(root.s.address); }
+                }
+            }
+        }
+    }
+}
+
 /// Titre d'une section de la liste.
 component Section inherits Text {
     font-family: Theme.mono-font;
@@ -207,6 +346,7 @@ component Section inherits Text {
 }
 
 export component ServersPage inherits Rectangle {
+    property <bool> cote-a-cote: ServersState.filter == 0 && ServersState.sponsors.length > 1;
     property <[{ cle: string }]> filtres: [
         { cle: "Serveurs_Tous" },
         { cle: "Serveurs_Recommandes" },
@@ -277,7 +417,24 @@ export component ServersPage inherits Rectangle {
                 spacing: 12px;
                 alignment: start;
                 if ServersState.filter != 1: Section { text: Tr.t("Serveurs_Sponsors").to-uppercase(); }
-                for s in ServersState.sponsors: LigneServeur { s: s; }
+                // l'onglet Tous : les sponsors côte à côte, deux par ligne ; ailleurs, une ligne chacun
+                if root.cote-a-cote: sponsors := Rectangle {
+                    property <length> case: (self.width - 12px) / 2;
+                    // la bannière grandit avec la carte : le logo au milieu reste entier
+                    property <length> haut: 92px + clamp((self.case - 20px) / 4.5, 114px, 200px);
+                    height: ceil(ServersState.sponsors.length / 2) * (self.haut + 12px) - 12px;
+                    for s[i] in ServersState.sponsors: CarteSponsor {
+                        x: Math.mod(i, 2) * (sponsors.case + 12px);
+                        y: floor(i / 2) * (sponsors.haut + 12px);
+                        width: sponsors.case;
+                        height: sponsors.haut;
+                        s: s;
+                    }
+                }
+                if !root.cote-a-cote: VerticalLayout {
+                    spacing: 12px;
+                    for s in ServersState.sponsors: LigneServeur { s: s; }
+                }
                 // pas encore de sponsor : comment le devenir
                 if ServersState.filter != 1 && ServersState.sponsors.length == 0: Rectangle {
                     height: 84px;

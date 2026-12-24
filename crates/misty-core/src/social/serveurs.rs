@@ -30,6 +30,8 @@ const INTEGREE: &str = include_str!("serveurs.json");
 const PORT: u16 = 25565;
 /// Un serveur qui ne répond pas dans ce délai est affiché hors ligne
 const DELAI: Duration = Duration::from_secs(5);
+/// Attente de l'enregistrement SRV, comprise dans `DELAI`.
+const DELAI_SRV: Duration = Duration::from_secs(2);
 /// Taille maximale d'une réponse de statut (icône en base64 comprise)
 const REPONSE_MAX: usize = 256 * 1024;
 
@@ -91,11 +93,21 @@ pub fn integree() -> Vec<Serveur> {
     lire(INTEGREE).unwrap_or_default()
 }
 
+/// Adresse de la liste : le site, ou en développement `MISTY_SERVEURS_URL` (une liste pas encore
+/// en ligne).
+fn api() -> String {
+    #[cfg(debug_assertions)]
+    if let Ok(url) = std::env::var("MISTY_SERVEURS_URL") {
+        return url;
+    }
+    API.to_string()
+}
+
 /// La liste du site, sinon celle du launcher. Sponsors d'abord, puis la sélection, puis les autres
 /// (dans l'ordre du fichier).
 pub async fn liste() -> Vec<Serveur> {
     let du_site = async {
-        let texte = tokio::time::timeout(DELAI, http::get_text(API))
+        let texte = tokio::time::timeout(DELAI, http::get_text(&api()))
             .await
             .ok()?
             .ok()?;
@@ -190,13 +202,53 @@ fn paquets_demande(hote: &str, port: u16) -> Vec<u8> {
     sortie
 }
 
+/// Où se connecter pour une adresse sans port : l'enregistrement DNS SRV « _minecraft._tcp » du
+/// domaine, comme le jeu (le serveur peut être ailleurs que sur le port 25565, et le domaine n'avoir
+/// aucune autre adresse). Sans enregistrement, ou si le DNS ne répond pas vite : l'adresse elle-même.
+async fn cible(hote: &str) -> (String, u16) {
+    use hickory_resolver::{proto::rr::RData, TokioResolver};
+    static DNS: std::sync::OnceLock<Option<TokioResolver>> = std::sync::OnceLock::new();
+    let directe = || (hote.to_string(), PORT);
+    if hote.parse::<std::net::IpAddr>().is_ok() {
+        return directe();
+    }
+    let Some(dns) = DNS.get_or_init(|| TokioResolver::builder_tokio().ok()?.build().ok()) else {
+        return directe();
+    };
+    let question = dns.srv_lookup(format!("_minecraft._tcp.{hote}."));
+    let Ok(Ok(reponse)) = tokio::time::timeout(DELAI_SRV, question).await else {
+        return directe();
+    };
+    reponse
+        .answers()
+        .iter()
+        .filter_map(|r| match &r.data {
+            RData::SRV(srv) => Some(srv),
+            _ => None,
+        })
+        .min_by_key(|srv| srv.priority)
+        .map(|srv| {
+            let nom = srv.target.to_utf8();
+            (nom.trim_end_matches('.').to_string(), srv.port)
+        })
+        .filter(|(nom, port)| !nom.is_empty() && *port > 0)
+        .unwrap_or_else(directe)
+}
+
 /// Interroge le serveur (Server List Ping). Erreur : hors ligne, injoignable ou réponse illisible.
 pub async fn ping(adresse: &str) -> anyhow::Result<Statut> {
     let (hote, port) =
         decouper(adresse).ok_or_else(|| anyhow::anyhow!("adresse invalide : {adresse}"))?;
     tokio::time::timeout(DELAI, async {
+        // le jeu ne cherche l'enregistrement SRV que pour le port par défaut
+        let vers = if port == PORT {
+            cible(&hote).await
+        } else {
+            (hote.clone(), port)
+        };
         let debut = Instant::now();
-        let mut flux = tokio::net::TcpStream::connect((hote.as_str(), port)).await?;
+        let mut flux = tokio::net::TcpStream::connect((vers.0.as_str(), vers.1)).await?;
+        // la demande garde l'adresse d'origine : certains réseaux s'en servent pour répondre
         flux.write_all(&paquets_demande(&hote, port)).await?;
         let longueur = lire_varint(&mut flux).await?;
         anyhow::ensure!(
@@ -303,6 +355,17 @@ mod tests {
         assert!(!adresse_valide("ex.net:abc"));
         assert!(!adresse_valide("ex net"));
         assert!(!adresse_valide(""));
+    }
+
+    /// Avec Internet : cargo test -p misty-core -- --ignored ping_par_srv
+    #[tokio::test]
+    #[ignore]
+    async fn ping_par_srv() {
+        assert_ne!(cible("shatteredsmp.net").await.1, PORT);
+        assert_eq!(cible("127.0.0.1").await, ("127.0.0.1".into(), PORT));
+        let pas_de_srv = cible("example.com").await;
+        assert_eq!(pas_de_srv, ("example.com".into(), PORT));
+        assert!(ping("shatteredsmp.net").await.unwrap().max > 0);
     }
 
     #[test]

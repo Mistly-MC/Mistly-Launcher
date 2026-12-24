@@ -76,16 +76,20 @@ pub fn installer(app: &Rc<App>) {
     if let Some(c) = skins::rendre_cape(skins::texture_early()) {
         st.set_misty_early_cape(Image::from_rgba8(images::tampon(&c)));
     }
-    // la cape de l'équipe est animée sur sa tuile, comme en jeu
-    let team: Vec<Image> = skins::TEXTURES_TEAM
-        .iter()
-        .filter_map(|png| skins::rendre_cape(png))
-        .map(|c| Image::from_rgba8(images::tampon(&c)))
-        .collect();
+    // les capes de l'équipe et de Shattered SMP sont animées sur leur tuile, comme en jeu
+    let animation = |textures: &[&[u8]]| -> Vec<Image> {
+        textures
+            .iter()
+            .filter_map(|png| skins::rendre_cape(png))
+            .map(|c| Image::from_rgba8(images::tampon(&c)))
+            .collect()
+    };
+    let team = animation(&skins::TEXTURES_TEAM);
     if let Some(premiere) = team.first() {
         st.set_misty_team_cape(premiere.clone());
     }
     st.set_misty_team_frames(modele(team));
+    st.set_misty_shattered_frames(modele(animation(&skins::TEXTURES_SHATTERED)));
     // les cosmétiques 3D du site : leur aperçu vient du modèle lui-même
     let apercu =
         |cle: &str| skins::apercu_modele(cle).map(|i| Image::from_rgba8(images::tampon(&i)));
@@ -209,6 +213,7 @@ fn tenue(app: &App) -> (Option<Vec<u8>>, bool) {
         2 => return (Some(skins::texture_misty().to_vec()), true),
         3 => Some(skins::texture_early()),
         9 => Some(skins::texture_team()),
+        10 => Some(skins::texture_shattered()),
         _ => None,
     };
     if !st.get_show_cape() {
@@ -236,6 +241,7 @@ fn etat_tenue(app: &Rc<App>) {
         client::CAPE if !desactive(client::CAPE) => 1,
         client::CAPE_EARLY if !desactive(client::CAPE_EARLY) => 3,
         client::CAPE_TEAM if !desactive(client::CAPE_TEAM) => 9,
+        client::CAPE_SHATTERED if !desactive(client::CAPE_SHATTERED) => 10,
         _ => 0,
     });
     let chapeau = client::chapeau();
@@ -308,6 +314,7 @@ fn verifier_early(app: &Rc<App>) {
         st.set_misty_cape_ok(true);
         st.set_misty_cloudly_ok(true);
         st.set_misty_team(false);
+        st.set_misty_shattered(false);
         return;
     };
     let a = app.clone();
@@ -321,6 +328,7 @@ fn verifier_early(app: &Rc<App>) {
                 let a_droit = |id: &str| p.permis.iter().any(|c| c == id);
                 st.set_misty_early(a_droit(client::CAPE_EARLY));
                 st.set_misty_team(a_droit(client::CAPE_TEAM));
+                st.set_misty_shattered(a_droit(client::CAPE_SHATTERED));
                 st.set_misty_cape_ok(a_droit(client::CAPE));
                 st.set_misty_cloudly_ok(a_droit(client::CLOUDLY));
                 st.set_misty_bunny_ok(a_droit(client::OREILLES));
@@ -331,6 +339,7 @@ fn verifier_early(app: &Rc<App>) {
                 st.set_misty_cape_off(off(client::CAPE));
                 st.set_misty_early_off(off(client::CAPE_EARLY));
                 st.set_misty_team_off(off(client::CAPE_TEAM));
+                st.set_misty_shattered_off(off(client::CAPE_SHATTERED));
                 st.set_misty_wings_off(off(client::AILES));
                 st.set_misty_cloudly_off(off(client::CLOUDLY));
                 st.set_misty_bunny_off(off(client::OREILLES));
@@ -396,6 +405,7 @@ fn changer_tenue(app: &Rc<App>) {
         2 => client::ELYTRES,
         3 => client::CAPE_EARLY,
         9 => client::CAPE_TEAM,
+        10 => client::CAPE_SHATTERED,
         _ => "",
     };
     if !(dos.is_empty() && desactive(&client::cosmetique())) {
