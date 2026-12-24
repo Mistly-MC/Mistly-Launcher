@@ -35,6 +35,10 @@ const RELEASES: &str = "https://api.github.com/repos/horizon-rust/horizon/releas
 /// Archive d'un build pour ce système, et ses exécutables.
 const ARCHIVE: &str = if cfg!(windows) {
     "horizon-windows-x64.zip"
+} else if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+    "horizon-macos-arm64.zip"
+} else if cfg!(target_os = "macos") {
+    "horizon-macos-x64.zip"
 } else {
     "horizon-linux-x86_64.tar.gz"
 };

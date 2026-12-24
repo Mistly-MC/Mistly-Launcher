@@ -6,7 +6,7 @@
 
 **The Minecraft launcher, light as the mist.**
 
-Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Linux: a single program (`Misty.exe` / `Misty`), no runtime to install.
+Written in Rust with a [Slint](https://slint.dev) interface, for Windows, Linux and macOS: a single program (`Misty.exe` / `Misty`), no runtime to install.
 
 [![Website](https://img.shields.io/badge/website-mistly.cc-8ab4f8?style=flat-square)](https://mistly.cc/)
 [![Version](https://img.shields.io/github/v/release/Mistly-MC/Mistly-Launcher?label=version&style=flat-square)](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest)
@@ -15,6 +15,7 @@ Written in Rust with a [Slint](https://slint.dev) interface, for Windows and Lin
 [![Slint](https://img.shields.io/badge/UI-Slint-2379F4?style=flat-square)](https://slint.dev)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows)](https://mistly.cc/#download)
 [![Linux](https://img.shields.io/badge/Linux-x86__64-FCC624?style=flat-square&logo=linux&logoColor=black)](https://mistly.cc/#download)
+[![macOS](https://img.shields.io/badge/macOS-11%2B-555555?style=flat-square&logo=apple)](https://mistly.cc/#download)
 [![Discord](https://img.shields.io/badge/Discord-join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.mistly.cc)
 [![License](https://img.shields.io/badge/license-Misty%20(no%20resale)-blue?style=flat-square)](LICENSE.txt)
 
@@ -42,7 +43,7 @@ Download `Mistly-Setup.exe` from [mistly.cc](https://mistly.cc/#download) or the
 - Nothing else to install: Java is downloaded automatically when the game needs it.
 - **Portable version**: download the zip, extract it and run `Misty-<version>/Misty.exe`.
 
-On Linux, see [Linux support](#-linux-support) below.
+On Linux, see [Linux support](#-linux-support) below; on a Mac, see [macOS support](#-macos-support).
 
 Updates install themselves afterwards.
 
@@ -57,9 +58,21 @@ Mistly runs natively on Linux since 0.4.0, from the same code as the Windows ver
 - **Data:** `~/.local/share/Misty` (versions, profiles, settings). Java is downloaded for Linux automatically, like on Windows.
 - **Updates:** install themselves, checked with the same SHA-256 and signature as on Windows.
 - **Uninstall:** delete the extracted folder and `~/.local/share/applications/mistly.desktop`; delete `~/.local/share/Misty` to remove the game data too.
-- **Not yet:** macOS, ARM (aarch64) and 32-bit systems.
+- **Not yet:** ARM (aarch64) and 32-bit systems.
 
 To build it yourself: `scripts/build-linux.sh` (the packages it needs are listed at the top of the script).
+
+## 🍎 macOS support
+
+- **Systems:** macOS 11 or newer, on Apple silicon and Intel (one universal app).
+- **Install:** download `Misty-<version>-macos-universal.dmg` from the [latest release](https://github.com/Mistly-MC/Mistly-Launcher/releases/latest), open it and drag **Mistly Launcher** into **Applications**.
+- **First start:** the app is not notarized by Apple yet, so macOS blocks it once: open **System Settings → Privacy & Security** and click **Open Anyway**.
+- **Old Minecraft versions on Apple silicon:** versions before 1.19 only exist for Intel, and run with Rosetta (`softwareupdate --install-rosetta`), like with the official launcher.
+- **Microsoft sign-in:** kept in the macOS Keychain. macOS may ask for your password again after an update.
+- **Data:** `~/Library/Application Support/Mistly`. Updates install themselves (the app must be in **Applications**, not opened from the disk image).
+- **Uninstall:** move the app to the Trash, and delete the data folder to remove the game data too.
+
+To build it yourself on a Mac: `scripts/build-macos.sh`.
 
 ## 🗂️ Project structure
 
@@ -67,7 +80,7 @@ To build it yourself: `scripts/build-linux.sh` (the packages it needs are listed
 Cargo.toml             Cargo workspace (version, shared dependencies, build profiles)
 CHANGELOG.md           patch notes (embedded in the exe)
 curseforge.key         CurseForge API key (private, ignored by git)
-scripts/               release scripts (build.ps1, build-linux.sh)
+scripts/               release scripts (build.ps1, build-linux.sh, build-macos.sh)
 .github/workflows/     CI (format, clippy, tests) and signed releases from a version tag
 misty-client/          Mistly Client (submodule → Mistly-MC/Mistly-Client): the in-game Fabric mod, used by the tests
 mistly-installer/      Mistly Installer (submodule → Mistly-MC/Mistly-Installer, read-only copy): the installer, built and published by its own repo
@@ -93,7 +106,7 @@ crates/
 
 The version comes from the root `Cargo.toml` only (`[workspace.package]`): the app, `scripts/build.ps1` and the release workflow all read it there, and the release tag (without `v`) must match it.
 
-To publish a release, push a tag such as `0.4.0`: `.github/workflows/release.yml` builds the Windows zip and the Linux archive, signs them with minisign and publishes them. The launcher refuses an update whose signature or SHA-256 checksum doesn't match.
+To publish a release, push a tag such as `0.4.0`: `.github/workflows/release.yml` builds the Windows zip, the Linux archive and the macOS app, signs them with minisign and publishes them. The launcher refuses an update whose signature or SHA-256 checksum doesn't match.
 
 User data lives in `%LOCALAPPDATA%\Misty\` (`~/.local/share/Misty` on Linux) (`reglages.json` settings, `msa.json` Microsoft accounts (names only: the sign-in tokens are kept in the Windows Credential Manager, or the keyring on Linux, one `msa-<uuid>.Misty` entry per account), `instances/<id>/` profiles, plus versions, libraries, assets and Java). The old `data.txt` settings file is converted to `reglages.json` on first start and kept as `data.txt.old`. To add a setting, add a field with `#[serde(default)]` to `Reglages` in `crates/misty-core/src/systeme/reglages.rs`.
 

@@ -223,9 +223,11 @@ pub(super) fn maj_compte(app: &Rc<App>) {
     maj_avatar(app);
 }
 
-pub fn pseudo_actuel(app: &App) -> String {
+/// Le pseudo du compte choisi (Microsoft, sinon hors ligne) ; None tant qu'il n'y a aucun compte :
+/// Mistly n'en invente jamais un.
+pub fn pseudo_actuel(app: &App) -> Option<String> {
     if let Some(s) = account::session() {
-        return s.pseudo;
+        return Some(s.pseudo);
     }
     let i = h(app).get_account_index();
     app.home
@@ -234,12 +236,27 @@ pub fn pseudo_actuel(app: &App) -> String {
         .get(i.max(0) as usize)
         .filter(|p| !p.is_empty())
         .cloned()
-        .unwrap_or_else(|| "Mistly".into())
+}
+
+/// Avant une partie : sans aucun compte, l'écran de choix (Microsoft ou un pseudo) s'ouvre et la
+/// partie n'est pas lancée. Renvoie true s'il y a un compte.
+pub(super) fn compte_present(app: &App) -> bool {
+    if pseudo_actuel(app).is_some() {
+        return true;
+    }
+    app.ui.global::<AppState>().set_account_choice(true);
+    false
 }
 
 /// Tête du skin (mc-heads.net). Si le téléchargement échoue, le bloc d'herbe reste visible.
 pub(super) fn maj_avatar(app: &Rc<App>) {
-    let pseudo = pseudo_actuel(app);
+    let Some(pseudo) = pseudo_actuel(app) else {
+        // aucun compte : ni tête, ni petite image dans le statut Discord
+        h(app).set_has_avatar(false);
+        h(app).set_avatar(Default::default());
+        discord::retirer_joueur();
+        return;
+    };
     let a = app.clone();
     let premium = account::session().is_some();
     // petite image du statut Discord : la tête de ce compte
@@ -264,7 +281,7 @@ pub(super) fn maj_avatar(app: &Rc<App>) {
                     misty_core::media::skins::rendre_tete(&png)
                 })
                 .await;
-            if pseudo_actuel(&a) != pseudo {
+            if pseudo_actuel(&a).as_ref() != Some(&pseudo) {
                 return;
             }
             if let Some(tete) = tete {
@@ -281,7 +298,7 @@ pub(super) fn maj_avatar(app: &Rc<App>) {
             urlencoding::encode(&pseudo)
         );
         let image = images::depuis_url(&a, &url).await;
-        if pseudo_actuel(&a) != pseudo {
+        if pseudo_actuel(&a).as_ref() != Some(&pseudo) {
             return; // le compte a changé entre-temps
         }
         h(&a).set_has_avatar(image.is_some());

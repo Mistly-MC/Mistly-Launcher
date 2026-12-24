@@ -46,6 +46,28 @@ fn plateforme() -> &'static str {
     }
 }
 
+/// Mac à puce Apple : les vieux Java de Mojang (Java 8, 16 et le 17 de la 1.18) n'existent que
+/// pour Intel, et les versions du jeu d'avant la 1.19 n'ont que des bibliothèques Intel. macOS les
+/// fait tourner avec Rosetta, comme avec le launcher officiel.
+fn plateforme_de(composant: &str, intel: bool) -> &'static str {
+    let vieux = matches!(
+        composant,
+        "jre-legacy" | "java-runtime-alpha" | "java-runtime-beta"
+    );
+    if cfg!(all(target_os = "macos", target_arch = "aarch64")) && (intel || vieux) {
+        "mac-os"
+    } else {
+        plateforme()
+    }
+}
+
+/// Dossier « bin » d'un Java de Mojang : macOS le range dans un paquet « jre.bundle ».
+const DOSSIER_BIN: &str = if cfg!(target_os = "macos") {
+    "jre.bundle/Contents/Home/bin"
+} else {
+    "bin"
+};
+
 /// Java sans console qui lance le jeu : javaw.exe sous Windows, java ailleurs.
 const JAVA_JEU: &str = if cfg!(windows) { "javaw.exe" } else { "java" };
 /// Java avec console (outils en ligne de commande comme les installateurs).
@@ -84,9 +106,22 @@ pub async fn assurer(
     majeure: u32,
     progression: &FileProgress,
 ) -> anyhow::Result<PathBuf> {
+    assurer_pour(dirs, composant, majeure, false, progression).await
+}
+
+/// Comme `assurer`. `intel` : le jeu n'a que des bibliothèques Intel pour macOS
+/// (`version::macos_intel`), il lui faut un Java Intel même sur une puce Apple.
+pub async fn assurer_pour(
+    dirs: &McDirs,
+    composant: &str,
+    majeure: u32,
+    intel: bool,
+    progression: &FileProgress,
+) -> anyhow::Result<PathBuf> {
+    let plateforme = plateforme_de(composant, intel);
     // Même organisation que la version C# : runtime\windows-x64\<composant>
-    let dossier = dirs.runtime().join(plateforme()).join(composant);
-    let javaw = dossier.join("bin").join(JAVA_JEU);
+    let dossier = dirs.runtime().join(plateforme).join(composant);
+    let javaw = dossier.join(DOSSIER_BIN).join(JAVA_JEU);
     let marqueur = dossier.join(".misty-version");
 
     // Java déjà là : une connexion lente ne doit pas retarder le lancement (le client HTTP attend
@@ -110,13 +145,13 @@ pub async fn assurer(
     };
 
     // Composant indisponible pour cette plateforme : on prend un Java de version proche
-    let mut entree = tous[plateforme()][composant]
+    let mut entree = tous[plateforme][composant]
         .as_array()
         .and_then(|a| a.first())
         .cloned();
     if entree.is_none() {
         let secours = composant_pour(majeure);
-        entree = tous[plateforme()][secours]
+        entree = tous[plateforme][secours]
             .as_array()
             .and_then(|a| a.first())
             .cloned();
@@ -124,7 +159,7 @@ pub async fn assurer(
     let Some(entree) = entree else {
         anyhow::bail!(crate::minecraft::InstallErreur::JavaIndisponible {
             majeure,
-            plateforme: plateforme(),
+            plateforme,
         })
     };
     let url_manifeste = entree["manifest"]["url"]

@@ -173,7 +173,8 @@ pub async fn installer(
     // Java d'abord (première étape de l'écran « Launching »)
     ETAPE.store(ETAPE_JAVA, Ordering::Relaxed);
     let (composant, majeure) = version::java_requis(&json);
-    let java = java::assurer(dirs, &composant, majeure, &progression).await?;
+    let intel = version::macos_intel(&json);
+    let java = java::assurer_pour(dirs, &composant, majeure, intel, &progression).await?;
 
     ETAPE.store(ETAPE_VERSION, Ordering::Relaxed);
     let mut fichiers: Vec<Tache> = Vec::new();
@@ -307,8 +308,12 @@ pub fn extraire_natives(libs: &[FichierLib], dossier: &Path) -> anyhow::Result<(
             } else {
                 // Nouveau format : seulement les natives (DLL, .so), rangées par architecture ("windows/x64/...") → on aplatit
                 let n = nom.to_lowercase();
-                let autre_arch =
-                    cfg!(target_arch = "x86_64") && (n.contains("/arm64/") || n.contains("/x86/"));
+                let autre_arch = if cfg!(target_arch = "x86_64") {
+                    n.contains("/arm64/") || n.contains("/x86/")
+                } else {
+                    // Mac à puce Apple : LWJGL range ses natives Intel dans « macos/x64/ »
+                    cfg!(target_arch = "aarch64") && (n.contains("/x64/") || n.contains("/x86/"))
+                };
                 if !n.ends_with(super::EXTENSION_NATIVE) || autre_arch {
                     continue;
                 }

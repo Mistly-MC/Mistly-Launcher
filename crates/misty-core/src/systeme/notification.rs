@@ -12,7 +12,7 @@
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
 //! Notification Windows (toast) : un titre et un texte, au nom de l'application (son AUMID, celui
-//! des raccourcis). Ailleurs, rien.
+//! des raccourcis). macOS : une notification de `osascript`. Linux : rien.
 //!
 //! Windows n'affiche la notification d'une application de bureau que s'il connaît son AUMID : par
 //! un raccourci du menu Démarrer qui le porte, ou par sa clé dans
@@ -29,7 +29,19 @@ pub fn afficher(titre: &str, texte: &str) {
             crate::systeme::journal::info(&format!("Notification impossible : {e}"));
         }
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        // titre et texte passés en arguments : jamais lus comme du code AppleScript
+        let _ = std::process::Command::new("/usr/bin/osascript")
+            .args(["-e", "on run argv"])
+            .args([
+                "-e",
+                "display notification (item 2 of argv) with title (item 1 of argv)",
+            ])
+            .args(["-e", "end run", "--", titre, texte])
+            .spawn();
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     let _ = (titre, texte);
 }
 

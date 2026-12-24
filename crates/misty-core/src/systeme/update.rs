@@ -65,15 +65,20 @@ pub enum Etape {
 
 /// Archive d'une version pour ce système, telle que publiée dans la release GitHub (dossier
 /// « Misty-x.y.z » à la racine) : Misty-x.y.z.zip sous Windows, Misty-x.y.z-linux-x86_64.tar.gz
-/// sous Linux. Une seule archive en .zip par release : les launchers d'avant 0.4 prennent le
+/// sous Linux, Misty-x.y.z-macos-universal.tar.gz sous macOS. Une seule archive en .zip par release : les launchers d'avant 0.4 prennent le
 /// premier .zip qu'ils trouvent.
 pub fn nom_archive(version: &str) -> String {
-    if cfg!(windows) {
-        format!("Misty-{version}.zip")
-    } else {
-        format!("Misty-{version}-linux-x86_64.tar.gz")
-    }
+    format!("Misty-{version}{FIN_ARCHIVE}")
 }
+
+/// Fin du nom de l'archive de ce système.
+const FIN_ARCHIVE: &str = if cfg!(windows) {
+    ".zip"
+} else if cfg!(target_os = "macos") {
+    "-macos-universal.tar.gz"
+} else {
+    "-linux-x86_64.tar.gz"
+};
 
 fn url_site() -> String {
     format!("{SITE}/download/portable")
@@ -124,12 +129,7 @@ pub const TAG_DEV: &str = "dev-latest";
 /// Version d'un build de développement, lue dans le nom de son archive pour ce système
 /// (« Misty-0.5.1-dev.42.zip » -> « 0.5.1-dev.42 »).
 fn version_de_l_archive(nom: &str) -> Option<String> {
-    let fin = if cfg!(windows) {
-        ".zip"
-    } else {
-        "-linux-x86_64.tar.gz"
-    };
-    let v = nom.strip_prefix("Misty-")?.strip_suffix(fin)?;
+    let v = nom.strip_prefix("Misty-")?.strip_suffix(FIN_ARCHIVE)?;
     (v.contains("-dev.") && v.starts_with(|c: char| c.is_ascii_digit())).then(|| v.to_string())
 }
 
@@ -359,8 +359,12 @@ pub fn comparer_versions(a: &str, b: &str) -> std::cmp::Ordering {
     Ordering::Equal
 }
 
-/// Dossier qui contient les dossiers "Misty-{version}".
+/// Dossier qui contient les dossiers "Misty-{version}". macOS : un dossier de travail dans les
+/// données (l'application est remplacée ensuite, voir `remplacer_application`).
 fn racine() -> PathBuf {
+    if cfg!(target_os = "macos") {
+        return paths::data_dir().join("maj");
+    }
     let dossier_actuel = format!("Misty-{}", app_info::VERSION);
     let app = paths::app_dir().to_string_lossy().to_string();
     match app.find(&dossier_actuel) {
@@ -513,6 +517,11 @@ pub async fn installer(
     let racine = racine();
     let zip = racine.join(nom_archive(&release.version));
     let nouveau_dossier = racine.join(format!("Misty-{}", release.version));
+    #[cfg(target_os = "macos")]
+    {
+        let _ = fs::remove_dir_all(&racine);
+        fs::create_dir_all(&racine)?;
+    }
 
     // chaque source à son tour : GitHub, puis la copie du site. Un zip refusé à la vérification
     // est supprimé et la source suivante est essayée ; rien n'est extrait sans vérification.
@@ -548,6 +557,76 @@ pub async fn installer(
         .await??;
     }
     let _ = fs::remove_file(&zip);
+    #[cfg(target_os = "macos")]
+    {
+        let nouvelle = nouveau_dossier.join(NOM_APPLICATION);
+        if !nouvelle
+            .join("Contents/MacOS")
+            .join(paths::NOM_EXE)
+            .exists()
+        {
+            return Err(MajErreur::ExeAbsent(release.version.clone()));
+        }
+        let actuelle = crate::systeme::lanceur::application()
+            .ok_or_else(|| std::io::Error::other("not running from an application (.app)"))?;
+        let ancienne = racine.join("ancienne.app");
+        remplacer_application(&nouvelle, &actuelle, &ancienne)?;
+        // supprimé au prochain démarrage (`finaliser`)
+        reglages::modifier(|r| r.ancien_dossier = racine.to_string_lossy().to_string());
+        avancement(Etape::Lancement);
+        // -n : une nouvelle instance, pas celle qui se ferme
+        std::process::Command::new("/usr/bin/open")
+            .arg("-n")
+            .arg(&actuelle)
+            .args(["--args", crate::systeme::instance::ARG_APRES_MAJ])
+            .spawn()?;
+        Ok(())
+    }
+    #[cfg(not(target_os = "macos"))]
+    demarrer_nouvelle(release, &racine, &nouveau_dossier, &avancement)
+}
+
+/// Nom de l'application dans l'archive macOS (scripts/build-macos.sh).
+#[cfg(target_os = "macos")]
+const NOM_APPLICATION: &str = "Mistly Launcher.app";
+
+/// Met `nouvelle` à la place de `actuelle`, gardée dans `ancienne` ; si la place ne peut pas être
+/// prise (dossier protégé, autre disque), l'actuelle est remise et rien n'a changé.
+#[cfg(any(target_os = "macos", test))]
+fn remplacer_application(nouvelle: &Path, actuelle: &Path, ancienne: &Path) -> std::io::Result<()> {
+    deplacer(actuelle, ancienne)?;
+    if let Err(e) = deplacer(nouvelle, actuelle) {
+        let _ = fs::remove_dir_all(actuelle);
+        deplacer(ancienne, actuelle)?;
+        return Err(e);
+    }
+    Ok(())
+}
+
+/// Déplace un dossier ; copié puis supprimé s'il change de disque. Les liens symboliques et les
+/// droits sont gardés (`fs::copy` garde les droits).
+#[cfg(any(target_os = "macos", test))]
+fn deplacer(source: &Path, destination: &Path) -> std::io::Result<()> {
+    match fs::rename(source, destination) {
+        Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {
+            if let Err(e) = copier_dossier(source, destination) {
+                let _ = fs::remove_dir_all(destination);
+                return Err(std::io::Error::other(e.to_string()));
+            }
+            fs::remove_dir_all(source)
+        }
+        r => r,
+    }
+}
+
+/// Démarre la version extraite dans son dossier « Misty-<version> ».
+#[cfg(not(target_os = "macos"))]
+fn demarrer_nouvelle(
+    release: &ReleaseInfo,
+    racine: &Path,
+    nouveau_dossier: &Path,
+    avancement: &(impl Fn(Etape) + Send + Sync),
+) -> Result<(), MajErreur> {
     if !nouveau_dossier.join(paths::NOM_EXE).exists() {
         return Err(MajErreur::ExeAbsent(release.version.clone()));
     }
@@ -567,7 +646,7 @@ pub async fn installer(
     // elle attend que celle-ci soit fermée (instance unique)
     std::process::Command::new(nouveau_dossier.join(paths::NOM_EXE))
         .arg(crate::systeme::instance::ARG_APRES_MAJ)
-        .current_dir(&nouveau_dossier)
+        .current_dir(nouveau_dossier)
         .spawn()?;
     Ok(())
 }
@@ -658,6 +737,30 @@ mod tests {
     use crate::systeme::loc;
 
     #[test]
+    fn application_remplacee_ou_remise() {
+        let d = std::env::temp_dir().join(format!("misty-app-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        let ecrire = |app: &str, texte: &str| {
+            fs::create_dir_all(d.join(app).join("Contents")).unwrap();
+            fs::write(d.join(app).join("Contents/v"), texte).unwrap();
+        };
+        let lire = |app: &str| fs::read_to_string(d.join(app).join("Contents/v")).unwrap();
+        ecrire("actuelle.app", "1");
+        ecrire("nouvelle.app", "2");
+        let p = |n: &str| d.join(n);
+        remplacer_application(&p("nouvelle.app"), &p("actuelle.app"), &p("ancienne.app")).unwrap();
+        assert_eq!(
+            (lire("actuelle.app"), lire("ancienne.app")),
+            ("2".into(), "1".into())
+        );
+        // la nouvelle manque : l'actuelle est toujours là
+        let r = remplacer_application(&p("absente.app"), &p("actuelle.app"), &p("autre.app"));
+        assert!(r.is_err());
+        assert_eq!(lire("actuelle.app"), "2");
+        let _ = fs::remove_dir_all(&d);
+    }
+
+    #[test]
     fn ordre_des_versions() {
         assert!(est_plus_recente("0.3.7", "0.3.6"));
         assert!(est_plus_recente("0.2.3.9.5.1", "0.2.3.9.5"));
@@ -695,11 +798,7 @@ mod tests {
                 "0.5.2-beta.1"
             ]
         );
-        let ext = if cfg!(windows) {
-            ".zip"
-        } else {
-            "-linux-x86_64.tar.gz"
-        };
+        let ext = FIN_ARCHIVE;
         assert_eq!(
             version_de_l_archive(&format!("Misty-0.5.1-dev.42{ext}")).as_deref(),
             Some("0.5.1-dev.42")

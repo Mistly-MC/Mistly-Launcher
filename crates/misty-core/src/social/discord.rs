@@ -67,6 +67,8 @@ enum Message {
     Definir(Statut),
     /// Compte choisi dans le launcher : (pseudo, UUID si compte Microsoft)
     Joueur(String, Option<String>),
+    /// Plus aucun compte dans le launcher
+    SansJoueur,
     Reappliquer,
     Arreter,
 }
@@ -95,6 +97,11 @@ pub fn definir_joueur(pseudo: &str, uuid: Option<&str>) {
         pseudo.to_string(),
         uuid.map(str::to_string),
     ));
+}
+
+/// Aucun compte dans le launcher : pas de petite image dans le statut.
+pub fn retirer_joueur() {
+    let _ = canal().lock().unwrap().send(Message::SansJoueur);
 }
 
 /// À appeler quand l'option ou la langue change.
@@ -130,6 +137,11 @@ fn boucle(rx: mpsc::Receiver<Message>) {
                     continue;
                 }
                 joueur = nouveau;
+            }
+            Message::SansJoueur => {
+                if joueur.take().is_none() {
+                    continue;
+                }
             }
             Message::Reappliquer => {}
             Message::Arreter => {

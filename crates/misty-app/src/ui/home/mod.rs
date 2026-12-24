@@ -296,8 +296,6 @@ pub fn installer(app: &Rc<App>) {
         lancer(async move { horizon_rafraichir(&a).await });
     });
     let a = app.clone();
-    s.on_horizon_filter_changed(move || horizon_afficher(&a));
-    let a = app.clone();
     s.on_horizon_remove(move |tag| {
         let a = a.clone();
         lancer(async move { horizon_supprimer(&a, tag.to_string()).await });
