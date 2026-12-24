@@ -307,7 +307,7 @@ async fn demarre_avec_le_pack() {
         let mut jars = optimisation::telecharger(version, loaders::FABRIC)
             .await
             .unwrap();
-        jars.push(client::telecharger(version).await.unwrap());
+        jars.push(client::telecharger(version, loaders::FABRIC).await.unwrap());
         for jar in &jars {
             std::fs::copy(jar, mods.join(jar.file_name().unwrap())).unwrap();
         }
@@ -432,7 +432,8 @@ async fn deux_versions_en_meme_temps() {
         let _ = java::assurer(&dirs, java::composant_pour(majeure), majeure, &prog).await;
         // comme lancer_jeu au jeu rapide Fabric
         let a_part = client::dossier_a_part(version);
-        let jar = std::fs::read(client::telecharger(version).await.unwrap()).unwrap();
+        let jar =
+            std::fs::read(client::telecharger(version, loaders::FABRIC).await.unwrap()).unwrap();
         client::preparer(&a_part, version, loaders::FABRIC, true, Some(&jar), None);
         let pack = optimisation::telecharger(version, loaders::FABRIC)
             .await
@@ -552,7 +553,8 @@ async fn deux_versions_forge_en_meme_temps() {
         let _ = java::assurer(&dirs, java::composant_pour(majeure), majeure, &prog).await;
         // comme lancer_jeu au jeu rapide Forge d'une version de Mistly Client
         let a_part = client::dossier_a_part(version);
-        let jar = std::fs::read(client::telecharger(version).await.unwrap()).unwrap();
+        let jar =
+            std::fs::read(client::telecharger(version, loaders::FORGE).await.unwrap()).unwrap();
         client::preparer(&a_part, version, loaders::FORGE, true, Some(&jar), None);
         let pack = optimisation::telecharger(version, loaders::FORGE)
             .await
