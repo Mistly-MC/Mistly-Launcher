@@ -31,6 +31,7 @@ use crate::auth::AuthErreur;
 use crate::{systeme::http, systeme::paths, systeme::reglages};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::RwLock;
 
 /// Identifiant d'application des comptes ajoutés avant 0.4.1 (ancien launcher officiel).
@@ -206,6 +207,18 @@ static SESSION: RwLock<Option<Session>> = RwLock::new(None);
 
 pub fn session() -> Option<Session> {
     SESSION.read().unwrap().clone()
+}
+
+/// La dernière connexion a échoué pour de bon (code annulé, compte refusé) : on ne l'attend plus.
+static ECHOUEE: AtomicBool = AtomicBool::new(false);
+
+/// Le compte Microsoft que le joueur utilise, quand sa session n'est pas encore là : au démarrage,
+/// ou sans Internet. Pendant ce temps le launcher n'est pas « hors ligne » pour autant.
+pub fn attendu() -> Option<CompteInfo> {
+    if session().is_some() || !reglages::lire().premium || ECHOUEE.load(Ordering::Relaxed) {
+        return None;
+    }
+    comptes().into_iter().find(|c| c.actif)
 }
 
 fn fichier_cache() -> std::path::PathBuf {
@@ -396,6 +409,15 @@ pub fn dossier_webview() -> std::path::PathBuf {
 
 /// Connexion : session en cache si elle est encore valide, sinon renouvellement, sinon fenêtre de connexion.
 pub async fn connecter() -> Result<Session, AuthErreur> {
+    ECHOUEE.store(false, Ordering::Relaxed);
+    let r = ouvrir_session().await;
+    // sans Internet, le compte reste le bon
+    let echouee = matches!(&r, Err(e) if !matches!(e, AuthErreur::Reseau(_)));
+    ECHOUEE.store(echouee, Ordering::Relaxed);
+    r
+}
+
+async fn ouvrir_session() -> Result<Session, AuthErreur> {
     let maintenant = chrono::Utc::now().timestamp();
     let cache = compte_actif();
 
