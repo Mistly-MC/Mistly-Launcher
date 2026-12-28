@@ -1,4 +1,9 @@
 # Changelog
+## 0.5.5-beta.1
+### Launcher
+- Fixed: on Windows, Minecraft 1.14.4 to 1.21.11 could close by itself as it started, without any crash report
+- Fixed: with Mistly Client, Minecraft 1.14.4 to 1.16.5 started without the protection against Java4Shell, and on some processors (AVX-512) a warning came before the server list
+
 ## 0.5.4
 ### Launcher
 - macOS: Mistly now has a macOS version (macOS 11 or newer, Apple silicon and Intel), with the same updates as on Windows and Linux. Minecraft versions before 1.19 run with Rosetta on Apple silicon

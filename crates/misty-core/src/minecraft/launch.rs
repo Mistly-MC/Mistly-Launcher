@@ -183,7 +183,8 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
             paths::data_dir().to_string_lossy()
         ),
     ];
-    args.extend(protection_base64(version::java_requis(&v.json).1).map(String::from));
+    args.extend(protection_base64(v.java_majeure).map(String::from));
+    args.extend(compilateurs_gardes(v.java_majeure).map(String::from));
     let classe = v
         .json
         .get("mainClass")
@@ -317,6 +318,15 @@ fn protection_base64(java_majeure: u32) -> Option<&'static str> {
     (java_majeure >= 11).then_some("-XX:-UseBASE64Intrinsics")
 }
 
+/// Windows : le jeu pouvait se fermer dès le démarrage, sans rapport de crash. Avant LWJGL 3.4,
+/// lwjgl.dll lit un pointeur nul si un thread se termine pendant qu'elle se charge, et Java 11 et
+/// plus termine justement ses threads de compilation inoccupés : cette option les garde tous.
+/// Java 8 la refuserait, et Java 25 lance un Minecraft (26.1 et plus) dont le LWJGL est corrigé.
+fn compilateurs_gardes(java_majeure: u32) -> Option<&'static str> {
+    (cfg!(windows) && (11..25).contains(&java_majeure))
+        .then_some("-XX:-UseDynamicNumberOfCompilerThreads")
+}
+
 /// Arguments du JSON (texte simple, ou objet avec règles et valeur(s)).
 fn lire_arguments(liste: &[Value]) -> Vec<String> {
     let mut resultat = Vec::new();
@@ -343,7 +353,11 @@ fn lire_arguments(liste: &[Value]) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{arguments_mods_forge, arguments_serveur, chemin_relatif, protection_base64};
+    use super::{
+        arguments_mods_forge, arguments_serveur, chemin_relatif, preparer, protection_base64,
+        Joueur, McDirs, Options, VersionInstallee,
+    };
+    use crate::systeme::contexte;
     use std::path::{Path, PathBuf};
 
     #[test]
@@ -422,6 +436,70 @@ mod tests {
             arguments_serveur(&ancienne, "ex.net:25570"),
             ["--server", "ex.net", "--port", "25570"]
         );
+    }
+
+    /// Les options `-XX:-…` d'une version qui demande Java 8, comme de la 1.14.4 à la 1.16.5, lancée
+    /// avec ce Java : Mistly Client en prend un plus récent.
+    fn options_xx(java_majeure: u32) -> Vec<String> {
+        let base = std::env::temp_dir().join(format!(
+            "misty-options-java-{java_majeure}-{}",
+            std::process::id()
+        ));
+        let garde = contexte::pour_test(&base);
+        let version = VersionInstallee {
+            id: "essai".into(),
+            json: serde_json::json!({
+                "mainClass": "net.minecraft.client.main.Main",
+                "javaVersion": { "component": "jre-legacy", "majorVersion": 8 }
+            }),
+            jar: base.join("essai.jar"),
+            java: base.join("java"),
+            java_majeure,
+            assets_index: "1".into(),
+            game_assets: base.join("assets"),
+            map_to_resources: false,
+            logging: None,
+        };
+        let options = Options {
+            joueur: Joueur {
+                pseudo: "Essai".into(),
+                uuid: "0".into(),
+                jeton: "0".into(),
+                xuid: String::new(),
+                type_compte: "legacy".into(),
+            },
+            ram_mo: 2048,
+            dossier_jeu: base.join("game"),
+            fenetre: None,
+            plein_ecran: false,
+            serveur: None,
+            mods_en_plus: None,
+        };
+        let commande = preparer(&McDirs::misty(), &version, &options).unwrap();
+        drop(garde);
+        let _ = std::fs::remove_dir_all(&base);
+        commande
+            .get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .filter(|a| a.starts_with("-XX:-"))
+            .collect()
+    }
+
+    #[test]
+    fn options_du_java_qui_lance_le_jeu() {
+        let base64 = "-XX:-UseBASE64Intrinsics";
+        let compilateurs = "-XX:-UseDynamicNumberOfCompilerThreads";
+        // Java 8 ne les connaît pas : elles l'empêcheraient de démarrer
+        assert!(options_xx(8).is_empty());
+        let avant_lwjgl_3_4: &[&str] = if cfg!(windows) {
+            &[base64, compilateurs]
+        } else {
+            &[base64]
+        };
+        for java in [16, 17, 21] {
+            assert_eq!(options_xx(java), avant_lwjgl_3_4, "Java {java}");
+        }
+        assert_eq!(options_xx(25), [base64]);
     }
 
     #[test]

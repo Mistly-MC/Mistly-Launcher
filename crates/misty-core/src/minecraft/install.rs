@@ -74,6 +74,9 @@ pub struct VersionInstallee {
     pub json: Value,
     pub jar: PathBuf,
     pub java: PathBuf,
+    /// Version de ce Java : celle que demande le jeu, ou la plus récente dont Mistly Client a
+    /// besoin (17 au lieu de 8, de la 1.14.4 à la 1.16.5).
+    pub java_majeure: u32,
     pub assets_index: String,
     /// Dossier des assets tel que l'attend le jeu (virtuel pour les très vieilles versions).
     pub game_assets: PathBuf,
@@ -271,6 +274,7 @@ pub async fn installer(
         json,
         jar,
         java,
+        java_majeure: majeure,
         assets_index,
         game_assets,
         map_to_resources,
