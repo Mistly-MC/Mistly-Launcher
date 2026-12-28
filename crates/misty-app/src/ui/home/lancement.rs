@@ -416,7 +416,10 @@ pub(super) async fn lancer_jeu(
             })
             .await;
         match java {
-            Ok(java) => installee.java = java,
+            Ok(java) => {
+                installee.java = java;
+                installee.java_majeure = majeure;
+            }
             Err(e) if est_annule(&e) => return abandon(app),
             Err(e) => journal::info(&format!(
                 "Java {majeure} pour Mistly Client indisponible ({e:#}) : la partie démarre avec le Java de Mojang"
