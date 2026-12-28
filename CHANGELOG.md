@@ -1,6 +1,8 @@
 # Changelog
 ## 0.5.5-beta.1
 ### Launcher
+- Fixed: with a Microsoft account and a Mist ID, the launcher started as the offline account and lost the account's sign-in to the Mistly network. It had to prove the account to Mojang again each time it opened, until Mojang refused ("429 Too Many Requests") and the friends stayed offline
+- Mistly network: after a "429" from Mojang, nothing more is asked before the time Mojang gives, even with Reconnect
 - Fixed: on Windows, Minecraft 1.14.4 to 1.21.11 could close by itself as it started, without any crash report
 - Fixed: with Mistly Client, Minecraft 1.14.4 to 1.16.5 started without the protection against Java4Shell, and on some processors (AVX-512) a warning came before the server list
 

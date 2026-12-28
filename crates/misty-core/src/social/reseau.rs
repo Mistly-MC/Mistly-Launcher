@@ -20,6 +20,9 @@
 //!   (le jeton Minecraft ne part que chez Mojang, jamais chez Mistly), puis `POST /login` avec
 //!   le pseudo et l'identifiant de serveur. Une preuve à la fois, et une attente qui double à
 //!   chaque échec (Mojang répond 429 si un compte rejoint trop souvent).
+//! - Au démarrage, le compte Microsoft met un moment à se charger : le launcher est déjà ce
+//!   compte (`account::attendu`), avec son jeton gardé. Le prendre pour un compte hors ligne
+//!   écraserait ce jeton, et il faudrait une preuve de plus à chaque ouverture.
 //! - Comptes hors ligne : réseau Mistly seulement avec un Mist ID (`auth::mistid`). Le pseudo est
 //!   lié au Mist ID (Mistly ID refuse le pseudo d'un compte premium), puis
 //!   `POST /login/mistid` avec le jeton d'accès Mist ID donne le jeton Mistly de l'UUID hors ligne.
@@ -37,6 +40,8 @@ const MOJANG_JOIN: &str = "https://sessionserver.mojang.com/session/minecraft/jo
 /// Attente après une preuve ratée, doublée à chaque échec.
 const ATTENTE_MIN: Duration = Duration::from_secs(30);
 const ATTENTE_MAX: Duration = Duration::from_secs(30 * 60);
+/// Après un 429 de Mojang qui ne dit pas combien de temps attendre.
+const LIMITE_MOJANG: Duration = Duration::from_secs(60);
 
 /// Pages du launcher que le site connaît.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -204,7 +209,10 @@ pub fn statut() -> Statut {
     };
     Statut {
         connexion,
-        pseudo: session.map(|s| s.pseudo).or_else(pseudo_hors_ligne),
+        pseudo: session
+            .map(|s| s.pseudo)
+            .or_else(|| account::attendu().map(|c| c.pseudo))
+            .or_else(pseudo_hors_ligne),
         jeton,
         telemetrie: r.telemetrie == Some(true),
         journal: j
@@ -281,12 +289,15 @@ fn lire_fichier() -> Option<(String, String)> {
     Some((uuid, jeton.to_string()))
 }
 
-/// UUID (avec tirets) du compte qui a droit au réseau Mistly : le compte Microsoft actif, sinon
-/// le pseudo hors ligne choisi quand un Mist ID est connecté.
+/// UUID (avec tirets) du compte qui a droit au réseau Mistly : le compte Microsoft actif (même
+/// pas encore chargé), sinon le pseudo hors ligne choisi quand un Mist ID est connecté.
 pub fn compte() -> Option<String> {
     match account::session() {
         Some(s) => super::amis::tirets(&s.uuid),
         None => {
+            if let Some(c) = account::attendu() {
+                return super::amis::tirets(&c.uuid);
+            }
             let pseudo = pseudo_hors_ligne()?;
             super::amis::tirets(&account::uuid_hors_ligne(&pseudo))
         }
@@ -315,10 +326,28 @@ static ATTENTE: Mutex<Attente> = Mutex::new(Attente {
 /// Une seule preuve à la fois (chacune remplace le jeton précédent sur le site).
 static PREUVE: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-fn echec() {
+/// Jusqu'à quand Mojang refuse les « join » (429).
+static LIMITE: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Le temps qu'il reste avant de pouvoir redemander un « join » à Mojang.
+fn limite() -> Option<Duration> {
+    LIMITE
+        .lock()
+        .unwrap()
+        .and_then(|l| l.checked_duration_since(Instant::now()))
+        .filter(|d| !d.is_zero())
+}
+
+/// Prépare le prochain essai et renvoie l'attente : jamais avant la fin du refus de Mojang.
+fn echec() -> Duration {
     let mut a = ATTENTE.lock().unwrap();
-    a.prochaine = Some(Instant::now() + a.delai);
+    let mut attente = a.delai;
+    if account::session().is_some() {
+        attente = attente.max(limite().unwrap_or_default());
+    }
+    a.prochaine = Some(Instant::now() + attente);
     a.delai = (a.delai * 2).min(ATTENTE_MAX);
+    attente
 }
 
 /// Le jeton Mistly du compte Microsoft actif : celui du fichier, sinon une nouvelle preuve.
@@ -335,6 +364,10 @@ pub async fn jeton() -> Option<String> {
     // une autre demande vient peut-être de le faire
     if let Some((_, jeton)) = lire_fichier().filter(|(u, _)| *u == moi) {
         return Some(jeton);
+    }
+    // pas encore de session Microsoft : rien à prouver pour l'instant, et ce n'est pas un échec
+    if account::attendu().is_some() {
+        return None;
     }
     if ATTENTE
         .lock()
@@ -359,11 +392,10 @@ pub async fn jeton() -> Option<String> {
             Some(jeton)
         }
         Err(e) => {
-            echec();
-            let delai = ATTENTE.lock().unwrap().delai / 2;
+            let attente = echec();
             noter(format!(
                 "cannot connect ({e:#}), next try in {} s",
-                delai.as_secs()
+                attente.as_secs()
             ));
             JOURNAL.lock().unwrap().preuve = Some((SystemTime::now(), Err(format!("{e:#}"))));
             None
@@ -381,10 +413,16 @@ pub fn jeton_refuse(jeton: &str) {
 
 /// « Rejoint » le serveur `serveur` chez Mojang avec ce compte : la preuve de compte premium
 /// que vérifient mistly.cc et Mistly ID (`hasJoined`). Le jeton ne part que chez Mojang.
+/// Après un 429, plus aucune demande ne part avant le temps donné par Mojang, même avec
+/// « Se reconnecter » : chacune prolongerait le refus, et le jeu ne pourrait plus rejoindre de
+/// serveur.
 pub(crate) async fn rejoindre_mojang(
     session: &account::Session,
     serveur: &str,
 ) -> anyhow::Result<()> {
+    if let Some(reste) = limite() {
+        anyhow::bail!("Mojang : 429, asked to wait {} s", reste.as_secs() + 1);
+    }
     let r = http::client()
         .post(MOJANG_JOIN)
         .timeout(Duration::from_secs(10))
@@ -395,10 +433,26 @@ pub(crate) async fn rejoindre_mojang(
         }))
         .send()
         .await?;
+    if r.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        let demande = r
+            .headers()
+            .get(reqwest::header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok()?.trim().parse().ok())
+            .map(Duration::from_secs);
+        refuse_par_mojang(demande);
+    }
     if !r.status().is_success() {
         anyhow::bail!("Mojang : {}", r.status());
     }
     Ok(())
+}
+
+/// Mojang a répondu 429, avec le temps d'attente demandé s'il l'a dit.
+fn refuse_par_mojang(demande: Option<Duration>) {
+    let attente = demande
+        .unwrap_or(LIMITE_MOJANG)
+        .clamp(LIMITE_MOJANG, ATTENTE_MAX);
+    *LIMITE.lock().unwrap() = Some(Instant::now() + attente);
 }
 
 async fn prouver() -> anyhow::Result<String> {
@@ -577,6 +631,8 @@ pub fn demarrer(contexte: &Contexte) {
                 "disconnected by the player: nothing sent until Reconnect"
             } else if !reglages::lire().accueil_termine() {
                 "waiting for the welcome screens to be finished"
+            } else if account::attendu().is_some() && lire_fichier().map(|(u, _)| u) != compte() {
+                "waiting for the Microsoft account to be loaded"
             } else {
                 ""
             };
@@ -626,7 +682,82 @@ pub fn quitter(contexte: &Contexte) {
 
 #[cfg(test)]
 mod tests {
-    use super::PageLauncher;
+    use super::*;
+
+    const PREMIUM: &str = "ec561538-f3fd-461d-aff5-086b22154bce";
+
+    /// Au démarrage, le compte Microsoft enregistré n'est pas encore chargé : le launcher ne doit
+    /// pas se prendre pour le compte hors ligne du même Mist ID, dont la preuve écraserait le
+    /// jeton du compte premium (et chaque ouverture en demanderait une nouvelle à Mojang : 429).
+    #[test]
+    fn compte_microsoft_attendu_au_demarrage() {
+        let d = std::env::temp_dir().join(format!("mistly-reseau-{}", rand::random::<u32>()));
+        let _garde = crate::systeme::contexte::pour_test(&d);
+        let simple = PREMIUM.replace('-', "");
+        std::fs::write(
+            d.join("msa.json"),
+            serde_json::json!({ "actif": simple, "comptes": [{ "pseudo": "Alex", "uuid": simple }] })
+                .to_string(),
+        )
+        .unwrap();
+        std::fs::write(d.join("mistid.json"), r#"{ "id": "m1", "nom": "Alex" }"#).unwrap();
+        reglages::modifier(|r| {
+            r.premium = true;
+            r.pseudo = "Steve".into();
+        });
+        assert_eq!(compte().as_deref(), Some(PREMIUM));
+
+        // le jeton gardé du compte premium sert tout de suite, sans nouvelle preuve
+        std::fs::write(
+            fichier(),
+            serde_json::json!({ "uuid": PREMIUM, "token": "garde" }).to_string(),
+        )
+        .unwrap();
+        compte_change();
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        assert_eq!(rt.block_on(jeton()).as_deref(), Some("garde"));
+
+        // hors ligne choisi par le joueur : c'est bien le pseudo
+        reglages::modifier(|r| r.premium = false);
+        let steve = super::super::amis::tirets(&account::uuid_hors_ligne("Steve"));
+        assert_eq!(compte(), steve);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    /// Mojang a répondu 429 : plus aucun « join » avant la fin de l'attente.
+    #[test]
+    fn pas_de_join_pendant_un_429() {
+        // réponse sans durée, ou trop courte : une minute au moins ; jamais plus de 30 minutes
+        for (demande, attendue) in [
+            (None, 60),
+            (Some(5), 60),
+            (Some(120), 120),
+            (Some(9999), 1800),
+        ] {
+            refuse_par_mojang(demande.map(Duration::from_secs));
+            let reste = limite().unwrap().as_secs_f32();
+            assert!(
+                (reste - attendue as f32).abs() < 2.0,
+                "{demande:?} : {reste}"
+            );
+        }
+        let session = account::Session {
+            pseudo: "Alex".into(),
+            uuid: PREMIUM.into(),
+            jeton: "faux".into(),
+            xuid: String::new(),
+        };
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        // refusé ici, sans requête (ce runtime ne sait pas en faire)
+        let e = rt.block_on(rejoindre_mojang(&session, "x")).unwrap_err();
+        assert!(e.to_string().contains("asked to wait"), "{e}");
+        *LIMITE.lock().unwrap() = None;
+        assert!(limite().is_none());
+    }
 
     #[test]
     fn codes_des_pages() {
