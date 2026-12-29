@@ -127,5 +127,16 @@ image="$travail/dmg"
 mkdir -p "$image"
 cp -R "$app" "$image/"
 ln -s /Applications "$image/Applications"
-hdiutil create -quiet -volname "Mistly Launcher" -srcfolder "$image" -ov -format UDZO "$publish/$nom.dmg"
+# Taille donnée, avec de la marge : hdiutil estime parfois trop juste et manque de place (l'image est
+# compressée, la marge ne pèse rien). Sans -quiet, qui cacherait aussi la raison d'un échec. macOS
+# tient parfois encore le volume provisoire (« Resource busy ») : on réessaie.
+taille="$(($(du -sm "$image" | cut -f1) + 100))"
+essai=1
+until hdiutil create -volname "Mistly Launcher" -srcfolder "$image" -size "${taille}m" -fs HFS+ -ov \
+  -format UDZO "$publish/$nom.dmg"; do
+  [ "$essai" -lt 4 ] || { echo "Image disque impossible après $essai essais" >&2; exit 1; }
+  echo "Image disque : essai $essai raté, on recommence dans $((essai * 5)) s" >&2
+  sleep "$((essai * 5))"
+  essai=$((essai + 1))
+done
 echo "Archives : $publish/$nom.tar.gz et $publish/$nom.dmg"
