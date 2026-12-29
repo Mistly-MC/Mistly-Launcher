@@ -197,7 +197,7 @@ export component AccueilComposant inherits Rectangle {
         HorizontalLayout {
             alignment: start;
             PlayButton {
-                width: root.c.ready ? 232px : 260px;
+                width: max(232px, self.largeur-utile);
                 height: 68px;
                 text: root.c.ready ? Tr.t("Home_Bouton_Jouer") : Tr.t("Serveurs_Bientot").to-uppercase();
                 enabled: root.c.ready;

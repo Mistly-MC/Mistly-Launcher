@@ -426,7 +426,29 @@ export component MainWindow inherits Window {
 
         Chargement { }
 
-        // ═══ Bulle d'aide (au-dessus des pages) ═══
+        // ═══ Fenêtres modales des pages (sur toute la fenêtre, barre latérale comprise) ═══
+        // (elles apparaissent en fondu en glissant vers le haut)
+        if ProfilesState.creating: Apparition { ProfileCreateOverlay { } }
+        if ImportState.open: Apparition { ImportOverlay { } }
+        if ProfilesState.waiting: Apparition { ProfileWaitOverlay { } }
+        if ProfilesState.pack-open: Apparition { ModpackInstallOverlay { } }
+        if ProfilesState.manual-open: Apparition { ManualDownloadsOverlay { } }
+
+        // ═══ Console du jeu ═══
+        // sous la rangée du haut, qui reste utilisable (onglets, tuile Logs, boutons de la fenêtre)
+        // (gardée en mémoire : elle s'ouvre et se ferme en fondu)
+        Onglet {
+            actif: ConsoleState.open;
+            // toute la largeur : son fond cache la page jusqu'aux bords (sans bandes sur les côtés)
+            x: 0;
+            y: root.barre;
+            width: parent.width;
+            // jusqu'en bas (son fond cache la page) ; sa marge du bas est à l'intérieur
+            height: parent.height - self.y;
+            ConsoleOverlay { marge: root.marge; }
+        }
+
+        // ═══ Bulle d'aide (au-dessus des pages et de la console) ═══
         if Bulle.visible && !DialogState.visible: Rectangle {
             width: bulle-texte.preferred-width + 20px;
             height: 28px;
@@ -450,28 +472,6 @@ export component MainWindow inherits Window {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-        }
-
-        // ═══ Fenêtres modales des pages (sur toute la fenêtre, barre latérale comprise) ═══
-        // (elles apparaissent en fondu en glissant vers le haut)
-        if ProfilesState.creating: Apparition { ProfileCreateOverlay { } }
-        if ImportState.open: Apparition { ImportOverlay { } }
-        if ProfilesState.waiting: Apparition { ProfileWaitOverlay { } }
-        if ProfilesState.pack-open: Apparition { ModpackInstallOverlay { } }
-        if ProfilesState.manual-open: Apparition { ManualDownloadsOverlay { } }
-
-        // ═══ Console du jeu ═══
-        // sous la rangée du haut, qui reste utilisable (onglets, tuile Logs, boutons de la fenêtre)
-        // (gardée en mémoire : elle s'ouvre et se ferme en fondu)
-        Onglet {
-            actif: ConsoleState.open;
-            // toute la largeur : son fond cache la page jusqu'aux bords (sans bandes sur les côtés)
-            x: 0;
-            y: root.barre;
-            width: parent.width;
-            // jusqu'en bas (son fond cache la page) ; sa marge du bas est à l'intérieur
-            height: parent.height - self.y;
-            ConsoleOverlay { marge: root.marge; }
         }
 
         // ═══ Mise à jour : avancement (bloque la fenêtre jusqu'au redémarrage) ═══

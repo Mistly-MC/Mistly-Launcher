@@ -740,14 +740,14 @@ export component HomePage inherits Rectangle {
                             alignment: start;
                             spacing: 14px;
                             if HomeState.edition != 2: PlayButton {
-                                width: 232px;
+                                width: max(232px, self.largeur-utile);
                                 height: 68px;
                                 text: HomeState.play-text;
                                 enabled: HomeState.play-enabled;
                                 clicked => { HomeState.play(); }
                             }
                             if HomeState.edition == 2: PlayButton {
-                                width: 232px;
+                                width: max(232px, self.largeur-utile);
                                 height: 68px;
                                 text: Tr.t("Home_Bouton_Jouer");
                                 enabled: HomeState.bedrock-available;

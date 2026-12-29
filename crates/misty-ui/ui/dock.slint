@@ -16,8 +16,9 @@
 // la place des boutons de la fenêtre (dessinés par main.slint, au-dessus de tout).
 // Toute la barre sert aussi à déplacer la fenêtre (double-clic : agrandir).
 
+import { LogoComposant } from "composants.slint";
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { HomeState, AppState, SettingsState, FriendsState, ComposantsState, ComposantItem } from "state.slint";
+import { HomeState, AppState, SettingsState, FriendsState, ComposantsState } from "state.slint";
 import { SkinState } from "skin.slint";
 import { Icon, Thumb, IconeNuit, BoutonRond } from "widgets.slint";
 
@@ -139,75 +140,8 @@ component Edition inherits Rectangle {
     }
 }
 
-/// Un composant ajouté, à côté d'Horizon : sa pastille de couleur et son nom (la pastille seule dans
-/// une fenêtre étroite).
-component EditionComposant inherits Rectangle {
-    in property <ComposantItem> c;
-    in property <bool> actif;
-    in property <bool> compact;
-    callback clicked;
-    height: 38px;
-    width: contenu.preferred-width;
-    border-radius: 19px;
-    background: root.actif ? Theme.active : zone.has-hover ? Theme.glass-hover : transparent;
-    animate background { duration: Theme.normal; easing: ease-out; }
-    contenu := HorizontalLayout {
-        padding-left: root.compact ? 7px : 10px;
-        padding-right: root.compact ? 7px : 14px;
-        spacing: 8px;
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: root.compact ? 24px : 20px;
-                height: self.width;
-                border-radius: 7px;
-                background: root.c.accent;
-                Text {
-                    width: parent.width;
-                    height: parent.height;
-                    text: root.c.initial;
-                    font-family: Theme.pixel-font;
-                    font-weight: 700;
-                    font-size: 11px;
-                    color: #14161B;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-        }
-        if !root.compact: Text {
-            text: root.c.name;
-            font-family: Theme.ui-font;
-            font-size: 13.5px;
-            font-weight: 500;
-            color: root.actif ? Theme.on-active : zone.has-hover ? Theme.ink : Theme.ink-4;
-            vertical-alignment: center;
-            animate color { duration: Theme.normal; }
-        }
-    }
-    zone := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            Bulle.visible = false;
-            root.clicked();
-        }
-    }
-    property <bool> survol: zone.has-hover && root.compact;
-    changed survol => {
-        if (self.survol) {
-            Bulle.texte = root.c.name;
-            Bulle.x = root.absolute-position.x + root.width / 2;
-            Bulle.y = root.absolute-position.y + root.height + 8px;
-            Bulle.a-droite = false;
-            Bulle.visible = true;
-        } else if (Bulle.texte == root.c.name) {
-            Bulle.visible = false;
-        }
-    }
-}
-
-/// Le choix de l'édition : Mistly Client (par défaut) · Java · Bedrock · Horizon, puis les
-/// composants ajoutés.
+/// Le choix de l'édition : Mistly Client (par défaut) · Java · Bedrock · Horizon. Les composants
+/// ajoutés sont dans le menu du logo (BoutonLogo).
 component SelecteurEdition inherits Rectangle {
     in property <bool> compact;
     height: 48px;
@@ -219,7 +153,7 @@ component SelecteurEdition inherits Rectangle {
     // la pastille blanche glisse sous l'édition choisie
     property <length> pastille-x: HomeState.edition == 0 ? e0.x : HomeState.edition == 1 ? e1.x : HomeState.edition == 2 ? e2.x : e3.x;
     property <length> pastille-l: HomeState.edition == 0 ? e0.width : HomeState.edition == 1 ? e1.width : HomeState.edition == 2 ? e2.width : e3.width;
-    // (un composant dessine la sienne : la liste n'a pas de place fixe)
+    // (aucune quand un composant est ouvert : le logo le montre)
     if HomeState.edition < 4: Rectangle {
         x: root.pastille-x;
         y: (parent.height - self.height) / 2;
@@ -264,12 +198,6 @@ component SelecteurEdition inherits Rectangle {
             compact: root.compact;
             actif: HomeState.edition == 3;
             clicked => { HomeState.edition-selected(3); }
-        }
-        for c[i] in ComposantsState.added: EditionComposant {
-            c: c;
-            compact: root.compact;
-            actif: HomeState.edition == 4 + i;
-            clicked => { HomeState.edition-selected(4 + i); }
         }
     }
 }
@@ -481,6 +409,170 @@ component BoutonCompte inherits Rectangle {
     }
 }
 
+/// Une ligne du menu du logo : une tuile, un nom, et une coche sur ce qui est ouvert.
+component LigneLogo inherits Rectangle {
+    in property <string> text;
+    in property <bool> actif;
+    callback clicked;
+    height: 46px;
+    border-radius: 14px;
+    background: zone.has-hover ? Theme.popup-hover : root.actif ? Theme.accent-soft : transparent;
+    animate background { duration: Theme.fast; }
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+        Text {
+            text: root.text;
+            font-family: Theme.ui-font;
+            font-size: 13.5px;
+            font-weight: root.actif ? 600 : 500;
+            color: Theme.ink;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        if root.actif: VerticalLayout {
+            alignment: center;
+            IconeNuit {
+                nom: "check";
+                taille: 15px;
+                couleur: Theme.ink-2;
+            }
+        }
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+/// Le logo, en haut à gauche : un clic ramène à l'accueil. Dès qu'un composant est ajouté, il ouvre
+/// un menu pour passer de Mistly au composant, et porte le logo de celui qui est ouvert.
+component BoutonLogo inherits Rectangle {
+    property <bool> menu: ComposantsState.added.length > 0;
+    property <int> edition: HomeState.edition;
+    property <bool> composant: root.menu && root.edition >= 4 && root.edition - 4 < ComposantsState.added.length;
+    /// l'édition à retrouver en revenant à Mistly
+    property <int> derniere: 0;
+    changed edition => {
+        if (self.edition < 4) {
+            self.derniere = self.edition;
+        }
+    }
+    width: root.menu ? 66px : 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: zone.has-hover ? Theme.glass-hover : Theme.control;
+    border-width: 1.5px;
+    border-color: zone.has-hover ? Theme.ink-3 : Theme.border-strong;
+    animate background, border-color { duration: Theme.fast; }
+    if !root.composant: IconeNuit {
+        x: 9px;
+        y: (parent.height - self.height) / 2;
+        nom: "nuage";
+        taille: 22px;
+        couleur: Theme.ink;
+    }
+    if root.composant: LogoComposant {
+        x: 6px;
+        y: (parent.height - self.height) / 2;
+        c: ComposantsState.added[root.edition - 4];
+        taille: 28px;
+    }
+    if root.menu: IconeNuit {
+        x: 42px;
+        y: (parent.height - self.height) / 2;
+        nom: "chevron";
+        taille: 14px;
+        couleur: Theme.ink-3;
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Bulle.visible = false;
+            if (root.menu) {
+                choix.show();
+            } else {
+                AppState.nav-clicked(0);
+            }
+        }
+    }
+    choix := PopupWindow {
+        x: 0;
+        y: root.height + 10px;
+        width: 240px;
+        height: lignes.preferred-height;
+        Rectangle {
+            background: Theme.popup;
+            border-radius: 20px;
+            border-width: 1.5px;
+            border-color: Theme.border-strong;
+            drop-shadow-blur: 24px;
+            drop-shadow-color: Theme.shadow;
+            lignes := VerticalLayout {
+                padding: 8px;
+                spacing: 2px;
+                LigneLogo {
+                    text: "Mistly";
+                    actif: !root.composant;
+                    clicked => {
+                        AppState.nav-clicked(0);
+                        HomeState.edition-selected(root.derniere);
+                    }
+                    Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        border-radius: 8.4px;
+                        background: Theme.surface-2;
+                        IconeNuit {
+                            nom: "nuage";
+                            taille: 16px;
+                            couleur: Theme.ink;
+                        }
+                    }
+                }
+                for c[i] in ComposantsState.added: LigneLogo {
+                    text: c.name;
+                    actif: HomeState.edition == 4 + i;
+                    clicked => {
+                        AppState.nav-clicked(0);
+                        HomeState.edition-selected(4 + i);
+                    }
+                    LogoComposant {
+                        c: c;
+                        taille: 28px;
+                    }
+                }
+                Rectangle {
+                    height: 9px;
+                    Rectangle {
+                        height: 1.5px;
+                        background: Theme.border;
+                    }
+                }
+                LigneLogo {
+                    text: Tr.t("Onglet_Composants");
+                    clicked => { AppState.nav-clicked(11); }
+                    Rectangle {
+                        width: 28px;
+                        height: 28px;
+                        IconeNuit {
+                            nom: "composants";
+                            taille: 16px;
+                            couleur: Theme.icon;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 export component BarreHaut inherits Rectangle {
     /// fenêtre étroite : le nom MISTLY et l'étiquette RUST se cachent
     in property <bool> compact;
@@ -502,29 +594,13 @@ export component BarreHaut inherits Rectangle {
         padding-left: 24px;
         padding-right: 24px + root.place-fenetre;
         spacing: 16px;
-        // logo : la tuile au nuage et MISTLY en pixel
+        // logo : la tuile au nuage (ou au composant ouvert) et MISTLY en pixel
         HorizontalLayout {
             spacing: 14px;
             alignment: start;
             VerticalLayout {
                 alignment: center;
-                Rectangle {
-                    width: 40px;
-                    height: 40px;
-                    border-radius: 12px;
-                    background: Theme.control;
-                    border-width: 1.5px;
-                    border-color: Theme.border-strong;
-                    IconeNuit {
-                        nom: "nuage";
-                        taille: 22px;
-                        couleur: Theme.ink;
-                    }
-                    TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { AppState.nav-clicked(0); }
-                    }
-                }
+                BoutonLogo { }
             }
             if !root.compact: Text {
                 text: "MISTLY";

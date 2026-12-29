@@ -2,7 +2,8 @@
 ## 0.5.5-beta.1
 ### Launcher
 - Import a modpack: the window now lists the modpacks already installed on your computer with CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher and GDLauncher. Tick the ones you want: they are copied to Mistly, and nothing changes in the other launcher. A file or a share code still works
-- New Components tab: add the launcher of one of our partners to the top bar, next to Horizon. The first one is Sparnacraft, our sponsor: its page is there, its client will come later. The tab can be hidden in Settings → Appearance
+- New Components tab: add the launcher of one of our partners, then switch to it from the logo at the top left. The first one is Sparnacraft, our sponsor: its page is there, its client will come later. The tab can be hidden in Settings → Appearance
+- Fixed: with the console open, the name of a tab was cut when you put your mouse on it
 - Fixed: with a Microsoft account and a Mist ID, the launcher started as the offline account and lost the account's sign-in to the Mistly network. It had to prove the account to Mojang again each time it opened, until Mojang refused ("429 Too Many Requests") and the friends stayed offline
 - Mistly network: after a "429" from Mojang, nothing more is asked before the time Mojang gives, even with Reconnect
 - Fixed: on Windows, Minecraft 1.14.4 to 1.21.11 could close by itself as it started, without any crash report
