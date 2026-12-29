@@ -248,7 +248,10 @@ pub fn installer(app: &Rc<App>) {
     // Édition (barre du haut) : Mistly Client, Java (vanilla), Bedrock, Horizon
     s.set_bedrock_supported(misty_core::minecraft::bedrock::PRISE_EN_CHARGE);
     bedrock_detecter(app);
-    s.set_edition(reglages::lire().edition.min(3) as i32);
+    s.set_edition(match misty_core::systeme::composants::choisi() {
+        Some(i) => 4 + i as i32,
+        None => reglages::lire().edition.min(3) as i32,
+    });
     let a = app.clone();
     s.on_edition_selected(move |e| choisir_edition(&a, e));
     let a = app.clone();
@@ -386,18 +389,29 @@ pub fn installer(app: &Rc<App>) {
     });
 }
 
-/// L'édition affichée suit ce que JOUER lance (sauf Bedrock, choisi seulement dans la barre).
+/// L'édition affichée suit ce que JOUER lance (sauf Bedrock et les composants, choisis seulement
+/// dans la barre).
 pub(super) fn marquer_edition(app: &App, edition: i32) {
     let s = h(app);
-    if s.get_edition() != 2 {
+    if s.get_edition() != 2 && s.get_edition() < 4 {
         s.set_edition(edition);
     }
 }
 
 /// Choix de l'édition dans la barre du haut : Mistly Client (Fabric + Mistly Client), Java
-/// (jeu rapide vanilla), Bedrock (version du Microsoft Store) ou Horizon.
+/// (jeu rapide vanilla), Bedrock (version du Microsoft Store) ou Horizon ; 4 et plus : un composant
+/// ajouté, qui a sa propre page.
 fn choisir_edition(app: &Rc<App>, edition: i32) {
     let s = h(app);
+    let composant = usize::try_from(edition - 4)
+        .ok()
+        .and_then(|i| misty_core::systeme::composants::ajoutes().get(i).copied());
+    let choisi = composant.map(|c| c.id.to_string()).unwrap_or_default();
+    reglages::modifier(|r| r.composant_choisi = choisi);
+    if composant.is_some() {
+        s.set_edition(edition);
+        return;
+    }
     let edition = edition.clamp(0, 3);
     s.set_edition(edition);
     reglages::modifier(|r| r.edition = edition as u8);

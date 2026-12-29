@@ -1053,7 +1053,6 @@
 
   "Code_Invalide": "Kode ini tidak valid: 8 huruf dan angka, seperti AB3K-7MNP.",
   "Code_Inconnu": "Kode ini tidak ada atau sudah kedaluwarsa (kode berlaku 24 jam).",
-  "Code_Choix_Texte": "Impor modpack dari file, atau dari kode yang diberikan teman.",
   "Code_DepuisFichier": "Dari file (.mrpack, .zip)",
   "Code_DepuisCode": "Dengan kode berbagi",
   "Code_Saisie_Titre": "Impor dengan kode",
@@ -1237,5 +1236,22 @@
   "Param_FondPerso_Texte": "Tangkapan layar dari galeri ada di belakang Beranda dan Pengaturan",
   "Param_FondPerso_Retirer": "Hapus",
   "Chat_Ecrit": "sedang mengetik…",
-  "Lancement_ModsBloques": "Permainan Minecraft lain masih terbuka dan memakai mod versi lain. Tutup permainan itu, lalu tekan Main lagi."
+  "Lancement_ModsBloques": "Permainan Minecraft lain masih terbuka dan memakai mod versi lain. Tutup permainan itu, lalu tekan Main lagi.",
+
+  "Onglet_Composants": "Komponen",
+  "Comp_Intro": "Tambahkan launcher ke bilah atas, di samping Horizon.",
+  "Comp_Ajouter": "Tambah",
+  "Comp_Retirer": "Hapus",
+  "Comp_Ouvrir": "Buka",
+  "Comp_PasPret": "Klien ini belum siap. Nanti kamu bisa menjalankannya dari sini.",
+  "Comp_Sparnacraft": "Launcher Sparnacraft, di dalam Mistly.",
+  "Import_Installes": "Sudah terpasang di komputer ini",
+  "Import_Recherche": "Mencari di launcher lain…",
+  "Import_Aucun": "Tidak ada modpack di CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher atau GDLauncher.",
+  "Import_Deja": "Sudah diimpor",
+  "Import_ToutCocher": "Pilih semua",
+  "Import_ToutDecocher": "Batalkan pilihan",
+  "Import_Bouton": "Impor",
+  "Import_Note": "Modpack disalin: tidak ada yang berubah di launcher lain.",
+  "Import_Copie": "Menyalin {0}"
 }

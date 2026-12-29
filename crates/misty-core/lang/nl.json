@@ -1053,7 +1053,6 @@
 
   "Code_Invalide": "Deze code is ongeldig: 8 letters en cijfers, zoals AB3K-7MNP.",
   "Code_Inconnu": "Deze code bestaat niet of is verlopen (codes zijn 24 uur geldig).",
-  "Code_Choix_Texte": "Importeer een modpack uit een bestand of met een code van een vriend.",
   "Code_DepuisFichier": "Uit een bestand (.mrpack, .zip)",
   "Code_DepuisCode": "Met een deelcode",
   "Code_Saisie_Titre": "Importeren met een code",
@@ -1237,5 +1236,22 @@
   "Param_FondPerso_Texte": "Een screenshot uit de galerij staat achter Home en Instellingen",
   "Param_FondPerso_Retirer": "Verwijderen",
   "Chat_Ecrit": "is aan het typen…",
-  "Lancement_ModsBloques": "Er is nog een ander Minecraft-spel open dat de mods van een andere versie gebruikt. Sluit het en klik dan opnieuw op Spelen."
+  "Lancement_ModsBloques": "Er is nog een ander Minecraft-spel open dat de mods van een andere versie gebruikt. Sluit het en klik dan opnieuw op Spelen.",
+
+  "Onglet_Composants": "Onderdelen",
+  "Comp_Intro": "Voeg een launcher toe aan de bovenste balk, naast Horizon.",
+  "Comp_Ajouter": "Toevoegen",
+  "Comp_Retirer": "Verwijderen",
+  "Comp_Ouvrir": "Openen",
+  "Comp_PasPret": "De client is nog niet klaar. Je kunt hem straks hier starten.",
+  "Comp_Sparnacraft": "De launcher van Sparnacraft, in Mistly.",
+  "Import_Installes": "Al geïnstalleerd op deze computer",
+  "Import_Recherche": "Zoeken in je andere launchers…",
+  "Import_Aucun": "Geen modpack gevonden in CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher of GDLauncher.",
+  "Import_Deja": "Al geïmporteerd",
+  "Import_ToutCocher": "Alles selecteren",
+  "Import_ToutDecocher": "Selectie wissen",
+  "Import_Bouton": "Importeren",
+  "Import_Note": "Modpacks worden gekopieerd: in de andere launcher verandert niets.",
+  "Import_Copie": "{0} kopiëren"
 }

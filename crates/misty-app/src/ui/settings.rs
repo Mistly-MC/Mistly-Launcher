@@ -1430,6 +1430,7 @@ const ONGLETS: &[&str] = &[
     "skin",
     "profils",
     "serveurs",
+    "composants",
     "galerie",
     "amis",
     "dossier",
@@ -1455,6 +1456,7 @@ pub fn appliquer_barre(app: &App) {
     etat.set_nav_galerie(visible("galerie"));
     etat.set_nav_amis(visible("amis"));
     etat.set_nav_serveurs(visible("serveurs"));
+    etat.set_nav_composants(visible("composants"));
     etat.set_nav_dossier(visible("dossier"));
 }
 

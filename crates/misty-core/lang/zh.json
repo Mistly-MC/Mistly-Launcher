@@ -1053,7 +1053,6 @@
 
   "Code_Invalide": "代码无效：应为 8 位字母和数字，例如 AB3K-7MNP。",
   "Code_Inconnu": "此代码不存在或已过期（代码有效期为 24 小时）。",
-  "Code_Choix_Texte": "从文件或好友提供的代码导入整合包。",
   "Code_DepuisFichier": "从文件（.mrpack、.zip）",
   "Code_DepuisCode": "使用分享码",
   "Code_Saisie_Titre": "使用代码导入",
@@ -1237,5 +1236,22 @@
   "Param_FondPerso_Texte": "图库中的截图显示在主页和设置后面",
   "Param_FondPerso_Retirer": "移除",
   "Chat_Ecrit": "正在输入…",
-  "Lancement_ModsBloques": "另一个 Minecraft 游戏仍在运行，正在使用其他版本的模组。请关闭它，然后再次点击开始游戏。"
+  "Lancement_ModsBloques": "另一个 Minecraft 游戏仍在运行，正在使用其他版本的模组。请关闭它，然后再次点击开始游戏。",
+
+  "Onglet_Composants": "组件",
+  "Comp_Intro": "在顶部栏的 Horizon 旁边添加一个启动器。",
+  "Comp_Ajouter": "添加",
+  "Comp_Retirer": "移除",
+  "Comp_Ouvrir": "打开",
+  "Comp_PasPret": "它的客户端尚未就绪。完成后可以从这里启动。",
+  "Comp_Sparnacraft": "Mistly 中的 Sparnacraft 启动器。",
+  "Import_Installes": "已安装在此电脑上",
+  "Import_Recherche": "正在查找其他启动器…",
+  "Import_Aucun": "在 CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher 或 GDLauncher 中未找到整合包。",
+  "Import_Deja": "已导入",
+  "Import_ToutCocher": "全选",
+  "Import_ToutDecocher": "取消全选",
+  "Import_Bouton": "导入",
+  "Import_Note": "整合包会被复制：另一个启动器不会有任何改变。",
+  "Import_Copie": "正在复制 {0}"
 }

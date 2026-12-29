@@ -51,6 +51,8 @@ minisign-verify = "0.3"
 hex = "0.4"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
 dirs = "7"
+# Lecture de la base de l'application Modrinth (contenu/autres.rs), SQLite compilé avec
+rusqlite = { version = "0.44", features = ["bundled"] }
 # Divers
 anyhow = "1"
 # Erreurs typées de misty-core (une par domaine, avec leur clé de traduction)

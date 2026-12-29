@@ -15,7 +15,7 @@
 // dialogue et les boutons de la fenêtre.
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { AppState, AvisState, DebugState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, FriendsState, ServersState } from "state.slint";
+import { AppState, AvisState, DebugState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, FriendsState, ServersState, ImportState, ImportItem, ComposantsState, ComposantItem } from "state.slint";
 import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, ChromeButton, MButton, SlimProgress, Spinner, OutlinedText, IconeNuit, IconeAuto } from "widgets.slint";
 import { BarreHaut } from "dock.slint";
 import { ChoixCompte } from "bienvenue.slint";
@@ -29,6 +29,8 @@ import { FriendsPage } from "friends.slint";
 import { Nouveautes } from "nouveautes.slint";
 import { FenetreAvis } from "avis.slint";
 import { ServersPage } from "servers.slint";
+import { ImportOverlay } from "import.slint";
+import { ComposantsPage } from "composants.slint";
 import { SkinState } from "skin.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 import { VersionPicker } from "versions.slint";
@@ -36,7 +38,7 @@ import { ConsoleOverlay, ConsoleState, LogLine, LogPane } from "console.slint";
 
 export { ConsoleState, LogLine, LogPane }
 export { BienvenueState, ConnexionState }
-export { Theme, Tr, Assets, Bulle, AppState, AvisState, DebugState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, SkinState, FriendsState, ServersState }
+export { Theme, Tr, Assets, Bulle, AppState, AvisState, DebugState, DialogState, RecapState, HomeState, ProfilesState, InstanceState, BrowserState, SettingsState, GalerieState, SkinState, FriendsState, ServersState, ImportState, ImportItem, ComposantsState, ComposantItem }
 
 /// Bouton rond de la fenêtre (réduire, agrandir, fermer) : 30 px, rouge au survol pour fermer.
 component BoutonFenetre inherits Rectangle {
@@ -346,7 +348,7 @@ export component MainWindow inherits Window {
         // (barre du haut comprise), voilée vers la gauche (le texte). Horizon garde son paysage. ═══
         Rectangle {
             property <int> ed: HomeState.edition;
-            opacity: AppState.page == 0 && SkinState.tab == 0 && self.ed != 3 && !HomeState.picker-open && !SettingsState.open && !ConsoleState.open && Theme.images-fond ? Theme.bg-visibility / 10 : 0;
+            opacity: AppState.page == 0 && SkinState.tab == 0 && self.ed < 3 && !HomeState.picker-open && !SettingsState.open && !ConsoleState.open && Theme.images-fond ? Theme.bg-visibility / 10 : 0;
             visible: self.opacity > 0.01;
             animate opacity { duration: 260ms; easing: ease-out; }
             Image {
@@ -399,6 +401,7 @@ export component MainWindow inherits Window {
                         Onglet { actif: AppState.page == 3; GaleriePage { } }
                         Onglet { actif: AppState.page == 8; FriendsPage { } }
                         Onglet { actif: AppState.page == 10; ServersPage { } }
+                        Onglet { actif: AppState.page == 11; ComposantsPage { } }
                         // Le détail d'un profil et l'éditeur sont recréés à chaque ouverture.
                         if AppState.page == 5: Apparition { InstancePage { } }
                     }
@@ -452,6 +455,7 @@ export component MainWindow inherits Window {
         // ═══ Fenêtres modales des pages (sur toute la fenêtre, barre latérale comprise) ═══
         // (elles apparaissent en fondu en glissant vers le haut)
         if ProfilesState.creating: Apparition { ProfileCreateOverlay { } }
+        if ImportState.open: Apparition { ImportOverlay { } }
         if ProfilesState.waiting: Apparition { ProfileWaitOverlay { } }
         if ProfilesState.pack-open: Apparition { ModpackInstallOverlay { } }
         if ProfilesState.manual-open: Apparition { ManualDownloadsOverlay { } }

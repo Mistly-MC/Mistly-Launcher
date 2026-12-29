@@ -17,11 +17,12 @@
 // le fond. Sur l'onglet Skin (garde-robe), le studio.
 
 import { Theme, Tr, Assets } from "theme.slint";
-import { HomeState, AppState, FriendsState, FriendCard, ProfileItem } from "state.slint";
+import { ComposantsState, HomeState, AppState, FriendsState, FriendCard, ProfileItem } from "state.slint";
 import { Icon, PixelLabel, PlayButton, IconeNuit, BoutonRond, Puce, CarteNuit, Thumb, MButton } from "widgets.slint";
 import { Saison, Chute, Chauves, Fusees } from "saison.slint";
 import { SkinState, SkinPanel } from "skin.slint";
 import { ConsoleState } from "console.slint";
+import { AccueilComposant } from "composants.slint";
 
 // ───────────────────────── Morceaux de l'accueil ─────────────────────────
 
@@ -643,7 +644,11 @@ component Lancement inherits Rectangle {
 
 export component HomePage inherits Rectangle {
     // ═══════════ Jouer : l'accueil de l'édition choisie ═══════════
-    if SkinState.tab == 0: Rectangle {
+    // un composant ajouté (le launcher d'un sponsor) : sa propre page
+    if SkinState.tab == 0 && HomeState.edition >= 4 && HomeState.edition - 4 < ComposantsState.added.length: AccueilComposant {
+        c: ComposantsState.added[HomeState.edition - 4];
+    }
+    if SkinState.tab == 0 && HomeState.edition < 4: Rectangle {
         property <int> ed: HomeState.edition;
         // Horizon : son paysage en pixel art (thème clair : le même, de jour)
         property <image> scene: Theme.dark ? Assets.scene-horizon : Assets.scene-horizon-clair;
@@ -939,5 +944,5 @@ export component HomePage inherits Rectangle {
     }
 
     // ═══════════ Lancement (Figma « Launching ») : pendant l'installation d'une version ═══════════
-    if SkinState.tab == 0 && HomeState.edition != 2 && (HomeState.can-cancel || HomeState.preparing-mods || (HomeState.progress > 0 && HomeState.progress < 1)): Lancement { }
+    if SkinState.tab == 0 && HomeState.edition != 2 && HomeState.edition < 4 && (HomeState.can-cancel || HomeState.preparing-mods || (HomeState.progress > 0 && HomeState.progress < 1)): Lancement { }
 }

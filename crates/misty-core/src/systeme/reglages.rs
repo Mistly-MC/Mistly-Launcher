@@ -276,6 +276,12 @@ pub struct Reglages {
     /// Édition choisie dans la barre du haut : 0 Mistly Client · 1 Java · 2 Bedrock · 3 Horizon
     #[serde(default)]
     pub edition: u8,
+    /// Composants ajoutés à la barre du haut (systeme/composants.rs), dans l'ordre
+    #[serde(default)]
+    pub composants: Vec<String>,
+    /// Le composant affiché sur l'accueil à la place de l'édition ("" : aucun)
+    #[serde(default)]
+    pub composant_choisi: String,
     /// Serveurs et barres d'objets partagés entre toutes les versions et tous les profils (partage)
     #[serde(default = "vrai")]
     pub partage: bool,
