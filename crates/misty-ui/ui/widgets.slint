@@ -542,7 +542,17 @@ export component PlayButton inherits Rectangle {
     /// Icône au-dessus du texte (bouton Logs, à côté de Jouer)
     in property <string> icon;
     in property <length> icon-size: 24px;
+    /// Largeur qu'il faut au texte (il change de longueur avec la langue)
+    out property <length> largeur-utile: mesure.preferred-width + root.font-size * 0.75 + 14px + 64px;
     callback clicked;
+    mesure := Text {
+        visible: false;
+        text: root.text;
+        font-family: Theme.pixel-font;
+        font-weight: 700;
+        font-size: root.font-size;
+        letter-spacing: 2px;
+    }
 
     property <bool> survol: touch.has-hover && root.enabled;
     property <bool> appui: touch.pressed && root.enabled;
