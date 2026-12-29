@@ -1053,7 +1053,6 @@
 
   "Code_Invalide": "Код недійсний: 8 літер і цифр, наприклад AB3K-7MNP.",
   "Code_Inconnu": "Такого коду немає або термін його дії минув (код діє 24 години).",
-  "Code_Choix_Texte": "Імпортуйте модпак із файлу або за кодом від друга.",
   "Code_DepuisFichier": "З файлу (.mrpack, .zip)",
   "Code_DepuisCode": "За кодом",
   "Code_Saisie_Titre": "Імпорт за кодом",
@@ -1237,5 +1236,22 @@
   "Param_FondPerso_Texte": "Знімок із галереї стоїть за головною і налаштуваннями",
   "Param_FondPerso_Retirer": "Прибрати",
   "Chat_Ecrit": "друкує…",
-  "Lancement_ModsBloques": "Інша гра Minecraft ще відкрита й використовує моди іншої версії. Закрийте її та знову натисніть «Грати»."
+  "Lancement_ModsBloques": "Інша гра Minecraft ще відкрита й використовує моди іншої версії. Закрийте її та знову натисніть «Грати».",
+
+  "Onglet_Composants": "Компоненти",
+  "Comp_Intro": "Додайте лаунчер на верхню панель, поруч із Horizon.",
+  "Comp_Ajouter": "Додати",
+  "Comp_Retirer": "Прибрати",
+  "Comp_Ouvrir": "Відкрити",
+  "Comp_PasPret": "Клієнт ще не готовий. Його можна буде запустити звідси.",
+  "Comp_Sparnacraft": "Лаунчер Sparnacraft усередині Mistly.",
+  "Import_Installes": "Уже встановлені на цьому комп'ютері",
+  "Import_Recherche": "Пошук в інших лаунчерах…",
+  "Import_Aucun": "Модпаків не знайдено в CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher та GDLauncher.",
+  "Import_Deja": "Уже імпортовано",
+  "Import_ToutCocher": "Вибрати всі",
+  "Import_ToutDecocher": "Зняти вибір",
+  "Import_Bouton": "Імпортувати",
+  "Import_Note": "Модпаки копіюються: в іншому лаунчері нічого не змінюється.",
+  "Import_Copie": "Копіювання {0}"
 }

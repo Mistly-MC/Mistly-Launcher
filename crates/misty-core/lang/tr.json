@@ -1053,7 +1053,6 @@
 
   "Code_Invalide": "Bu kod geçersiz: AB3K-7MNP gibi 8 harf ve rakam.",
   "Code_Inconnu": "Bu kod yok veya süresi doldu (kodlar 24 saat geçerlidir).",
-  "Code_Choix_Texte": "Bir modpack'i dosyadan veya bir arkadaşının verdiği koddan içe aktar.",
   "Code_DepuisFichier": "Dosyadan (.mrpack, .zip)",
   "Code_DepuisCode": "Paylaşım koduyla",
   "Code_Saisie_Titre": "Kodla içe aktar",
@@ -1237,5 +1236,22 @@
   "Param_FondPerso_Texte": "Galeriden bir ekran görüntüsü Ana sayfa ve Ayarlar'ın arkasında",
   "Param_FondPerso_Retirer": "Kaldır",
   "Chat_Ecrit": "yazıyor…",
-  "Lancement_ModsBloques": "Başka bir Minecraft oyunu hâlâ açık ve başka bir sürümün modlarını kullanıyor. Onu kapatıp yeniden Oyna'ya bas."
+  "Lancement_ModsBloques": "Başka bir Minecraft oyunu hâlâ açık ve başka bir sürümün modlarını kullanıyor. Onu kapatıp yeniden Oyna'ya bas.",
+
+  "Onglet_Composants": "Bileşenler",
+  "Comp_Intro": "Üst çubuğa, Horizon'un yanına bir launcher ekle.",
+  "Comp_Ajouter": "Ekle",
+  "Comp_Retirer": "Kaldır",
+  "Comp_Ouvrir": "Aç",
+  "Comp_PasPret": "İstemcisi henüz hazır değil. Hazır olunca buradan başlatabilirsin.",
+  "Comp_Sparnacraft": "Mistly içinde Sparnacraft launcher'ı.",
+  "Import_Installes": "Bu bilgisayarda zaten yüklü",
+  "Import_Recherche": "Diğer launcher'larda aranıyor…",
+  "Import_Aucun": "CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher veya GDLauncher içinde mod paketi bulunamadı.",
+  "Import_Deja": "Zaten içe aktarıldı",
+  "Import_ToutCocher": "Tümünü seç",
+  "Import_ToutDecocher": "Seçimi temizle",
+  "Import_Bouton": "İçe aktar",
+  "Import_Note": "Mod paketleri kopyalanır: diğer launcher'da hiçbir şey değişmez.",
+  "Import_Copie": "{0} kopyalanıyor"
 }

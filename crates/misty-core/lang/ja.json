@@ -1053,7 +1053,6 @@
 
   "Code_Invalide": "無効なコードです：AB3K-7MNP のような英数字 8 文字です。",
   "Code_Inconnu": "このコードは存在しないか期限切れです（コードの有効期限は 24 時間）。",
-  "Code_Choix_Texte": "ファイル、またはフレンドからもらったコードで Modpack をインポートします。",
   "Code_DepuisFichier": "ファイルから（.mrpack、.zip）",
   "Code_DepuisCode": "共有コードで",
   "Code_Saisie_Titre": "コードでインポート",
@@ -1237,5 +1236,22 @@
   "Param_FondPerso_Texte": "ギャラリーのスクリーンショットがホームと設定の背景になります",
   "Param_FondPerso_Retirer": "削除",
   "Chat_Ecrit": "が入力中…",
-  "Lancement_ModsBloques": "別の Minecraft がまだ開いていて、別バージョンの Mod を使用中です。閉じてから、もう一度プレイを押してください。"
+  "Lancement_ModsBloques": "別の Minecraft がまだ開いていて、別バージョンの Mod を使用中です。閉じてから、もう一度プレイを押してください。",
+
+  "Onglet_Composants": "コンポーネント",
+  "Comp_Intro": "上部バーの Horizon の隣にランチャーを追加します。",
+  "Comp_Ajouter": "追加",
+  "Comp_Retirer": "削除",
+  "Comp_Ouvrir": "開く",
+  "Comp_PasPret": "クライアントはまだ準備中です。完成したらここから起動できます。",
+  "Comp_Sparnacraft": "Mistly の中で使える Sparnacraft のランチャー。",
+  "Import_Installes": "このパソコンにインストール済み",
+  "Import_Recherche": "ほかのランチャーを検索中…",
+  "Import_Aucun": "CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher、GDLauncher にモッドパックが見つかりませんでした。",
+  "Import_Deja": "インポート済み",
+  "Import_ToutCocher": "すべて選択",
+  "Import_ToutDecocher": "選択を解除",
+  "Import_Bouton": "インポート",
+  "Import_Note": "モッドパックはコピーされます。元のランチャーは何も変わりません。",
+  "Import_Copie": "{0} をコピー中"
 }

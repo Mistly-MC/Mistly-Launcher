@@ -75,7 +75,8 @@ pub fn installer(app: &Rc<App>) {
     let a = app.clone();
     s.on_import_modpack(move || {
         let a = a.clone();
-        lancer(async move { importer_modpack(&a).await });
+        p(&a).set_creating(false);
+        lancer(async move { super::importer::ouvrir(&a).await });
     });
     let a = app.clone();
     s.on_modpacks(move || {
@@ -656,23 +657,8 @@ pub async fn mettre_a_jour_modpack(app: &Rc<App>, inst: Instance) {
     }
 }
 
-/// Import d'un modpack : depuis un fichier (.mrpack Modrinth ou .zip CurseForge) ou depuis un
-/// code de partage.
-async fn importer_modpack(app: &Rc<App>) {
-    let Some(choix) = dialogs::choisir(
-        app,
-        &loc::t("Profil_ImporterModpack"),
-        &loc::t("Code_Choix_Texte"),
-        &[loc::t("Code_DepuisFichier"), loc::t("Code_DepuisCode")],
-    )
-    .await
-    else {
-        return;
-    };
-    if choix == 1 {
-        importer_code(app).await;
-        return;
-    }
+/// Import d'un modpack depuis un fichier : .mrpack (Modrinth) ou .zip (CurseForge).
+pub async fn importer_fichier(app: &Rc<App>) {
     let Some(fichier) = dialogs::choisir_fichier(
         &loc::t("Profil_ImporterTitre"),
         &loc::t("Profil_ImporterFiltre"),
@@ -701,7 +687,7 @@ async fn importer_modpack(app: &Rc<App>) {
 }
 
 /// Import d'un profil partagé par un ami avec un code (valable 24 h).
-async fn importer_code(app: &Rc<App>) {
+pub async fn importer_code(app: &Rc<App>) {
     let mut message = loc::t("Code_Saisie_Texte");
     let code = loop {
         let Some(texte) = dialogs::saisir(

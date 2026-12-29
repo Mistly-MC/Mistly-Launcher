@@ -1,0 +1,214 @@
+//  ███╗   ███╗██╗███████╗████████╗██╗     ██╗   ██╗
+//  ████╗ ████║██║██╔════╝╚══██╔══╝██║     ╚██╗ ██╔╝
+//  ██╔████╔██║██║███████╗   ██║   ██║      ╚████╔╝
+//  ██║╚██╔╝██║██║╚════██║   ██║   ██║       ╚██╔╝
+//  ██║ ╚═╝ ██║██║███████║   ██║   ███████╗   ██║
+//  ╚═╝     ╚═╝╚═╝╚══════╝   ╚═╝   ╚══════╝   ╚═╝
+//
+//  Mistly Launcher · https://mistly.cc
+//  Code : https://github.com/Mistly-MC/Mistly-Launcher
+//  Discord : https://discord.mistly.cc
+//  Contact : hi@mistly.cc
+//  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
+//
+// Composants : les launchers que l'on peut ajouter à la barre du haut, à côté d'Horizon (ceux des
+// sponsors), et la page d'accueil de chacun (voir ui/composants.rs et systeme/composants.rs).
+
+import { Theme, Tr } from "theme.slint";
+import { ComposantsState, ComposantItem, HomeState } from "state.slint";
+import { MButton, PlayButton, EnTetePage, Etiquette, CarteNuit } from "widgets.slint";
+import { ScrollView } from "std-widgets.slint";
+
+/// L'initiale du composant sur sa couleur (en attendant un logo).
+export component LogoComposant inherits Rectangle {
+    in property <ComposantItem> c;
+    in property <length> taille: 48px;
+    width: root.taille;
+    height: root.taille;
+    border-radius: root.taille * 0.3;
+    background: root.c.accent;
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.c.initial;
+        font-family: Theme.pixel-font;
+        font-weight: 700;
+        font-size: root.taille * 0.46;
+        color: #14161B;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component CarteComposant inherits Rectangle {
+    in property <ComposantItem> c;
+    border-radius: 24px;
+    background: Theme.menu;
+    border-width: 1.5px;
+    border-color: root.c.added ? root.c.accent : Theme.border;
+    clip: true;
+    animate border-color { duration: Theme.normal; }
+    VerticalLayout {
+        padding: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            height: 52px;
+            spacing: 14px;
+            LogoComposant { c: root.c; taille: 52px; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 6px;
+                Text {
+                    text: root.c.name;
+                    font-family: Theme.sans-font;
+                    font-size: 18px;
+                    font-weight: 600;
+                    color: Theme.ink-strong;
+                    overflow: elide;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    if root.c.sponsor: Etiquette { text: Tr.t("Serveurs_Sponsor"); couleur: Theme.dark ? #E7B53C : #A87408; }
+                    if !root.c.ready: Etiquette { text: Tr.t("Serveurs_Bientot"); couleur: Theme.ink-3; }
+                }
+            }
+        }
+        Text {
+            vertical-stretch: 1;
+            text: root.c.description;
+            font-family: Theme.sans-font;
+            font-size: 13.5px;
+            color: Theme.ink-2;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            MButton {
+                kind: root.c.added ? 0 : 1;
+                text: root.c.added ? Tr.t("Comp_Retirer") : Tr.t("Comp_Ajouter");
+                clicked => { ComposantsState.toggle(root.c.id); }
+            }
+            if root.c.added: MButton {
+                kind: 1;
+                text: Tr.t("Comp_Ouvrir");
+                clicked => { ComposantsState.open(root.c.id); }
+            }
+        }
+    }
+}
+
+/// Onglet Composants : le catalogue.
+export component ComposantsPage inherits Rectangle {
+    VerticalLayout {
+        spacing: 4px;
+        EnTetePage { titre: Tr.t("Onglet_Composants"); }
+        HorizontalLayout {
+            height: 44px;
+            padding-left: 8px;
+            Text {
+                text: Tr.t("Comp_Intro");
+                font-family: Theme.sans-font;
+                font-size: 14px;
+                color: Theme.ink-3;
+            }
+        }
+        zone := ScrollView {
+            vertical-stretch: 1;
+            property <int> colonnes: max(1, floor((self.visible-width + 16px) / (340px + 16px)));
+            property <length> case: (self.visible-width - (self.colonnes - 1) * 16px) / self.colonnes;
+            content-width: self.visible-width;
+            content-height: ceil(ComposantsState.catalogue.length / self.colonnes) * (210px + 16px);
+            for c[i] in ComposantsState.catalogue: CarteComposant {
+                x: mod(i, zone.colonnes) * (zone.case + 16px);
+                y: floor(i / zone.colonnes) * (210px + 16px);
+                width: zone.case;
+                height: 210px;
+                c: c;
+            }
+        }
+    }
+}
+
+/// L'accueil d'un composant : son nom, sa couleur, et JOUER quand son client est prêt.
+export component AccueilComposant inherits Rectangle {
+    in property <ComposantItem> c;
+    // sa couleur, posée sur le fond, qui s'éteint vers la gauche (le texte)
+    Rectangle {
+        background: @radial-gradient(circle, root.c.accent.with-alpha(Theme.dark ? 0.30 : 0.42) 0%, root.c.accent.with-alpha(0) 68%);
+        x: parent.width * 0.42;
+        y: -parent.height * 0.25;
+        width: parent.width * 0.8;
+        height: self.width;
+    }
+    // son nom en grandes lettres de pixels tout en bas, comme « MISTLY » sur l'accueil
+    Text {
+        property <length> taille: min(96px, parent.width * 0.9 / max(6, root.c.name.character-count) / 1.1);
+        x: 0;
+        y: parent.height - self.height - 20px;
+        width: parent.width;
+        text: root.c.name.to-uppercase();
+        font-family: Theme.pixel-font;
+        font-weight: 700;
+        font-size: self.taille;
+        letter-spacing: self.taille * 0.25;
+        color: Theme.ink.with-alpha(0.06);
+        horizontal-alignment: center;
+    }
+    VerticalLayout {
+        alignment: center;
+        padding-left: 48px;
+        padding-right: 48px;
+        padding-bottom: 60px;
+        spacing: 22px;
+        HorizontalLayout {
+            spacing: 24px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                LogoComposant { c: root.c; taille: 96px; }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text {
+                    text: root.c.name;
+                    font-size: min(64px, max(42px, (root.width - 480px) / 10));
+                    font-weight: 600;
+                    letter-spacing: -2px;
+                    color: Theme.ink-strong;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 10px;
+                    if root.c.sponsor: Etiquette { text: Tr.t("Serveurs_Sponsor"); couleur: Theme.dark ? #E7B53C : #A87408; }
+                    Text {
+                        text: root.c.description;
+                        font-size: 16px;
+                        color: Theme.ink-2;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            PlayButton {
+                width: root.c.ready ? 232px : 260px;
+                height: 68px;
+                text: root.c.ready ? Tr.t("Home_Bouton_Jouer") : Tr.t("Serveurs_Bientot").to-uppercase();
+                enabled: root.c.ready;
+                clicked => { ComposantsState.play(root.c.id); }
+            }
+        }
+        if !root.c.ready: Text {
+            text: Tr.t("Comp_PasPret");
+            font-size: 14px;
+            color: Theme.ink-3;
+            wrap: word-wrap;
+        }
+    }
+}

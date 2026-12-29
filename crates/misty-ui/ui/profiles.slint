@@ -293,6 +293,15 @@ export component ProfileCreateOverlay inherits Rectangle {
                     color: Theme.ink-strong;
                     vertical-alignment: center;
                 }
+                VerticalLayout {
+                    alignment: center;
+                    padding-right: 10px;
+                    MButton {
+                        text: Tr.t("Profil_ImporterModpack");
+                        icon: "\u{E8E5}";
+                        clicked => { ProfilesState.import-modpack(); }
+                    }
+                }
                 BoutonRond {
                     icone: "fermer";
                     taille: 44px;

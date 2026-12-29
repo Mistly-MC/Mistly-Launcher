@@ -1083,7 +1083,6 @@
 
   "Code_Invalide": "Este código não é válido: 8 letras e números, como AB3K-7MNP.",
   "Code_Inconnu": "Este código não existe ou expirou (os códigos duram 24 horas).",
-  "Code_Choix_Texte": "Importa um modpack de um ficheiro ou de um código dado por um amigo.",
   "Code_DepuisFichier": "De um ficheiro (.mrpack, .zip)",
   "Code_DepuisCode": "Com um código de partilha",
   "Code_Saisie_Titre": "Importar com um código",
@@ -1267,5 +1266,22 @@
   "Param_FondPerso_Texte": "Uma captura da galeria está atrás do Início e das Configurações",
   "Param_FondPerso_Retirer": "Remover",
   "Chat_Ecrit": "está digitando…",
-  "Lancement_ModsBloques": "Outra partida de Minecraft ainda está aberta e mantém em uso os mods de outra versão. Feche-a e clique em Jogar de novo."
+  "Lancement_ModsBloques": "Outra partida de Minecraft ainda está aberta e mantém em uso os mods de outra versão. Feche-a e clique em Jogar de novo.",
+
+  "Onglet_Composants": "Componentes",
+  "Comp_Intro": "Adicione um launcher à barra superior, ao lado do Horizon.",
+  "Comp_Ajouter": "Adicionar",
+  "Comp_Retirer": "Remover",
+  "Comp_Ouvrir": "Abrir",
+  "Comp_PasPret": "O cliente ainda não está pronto. Você poderá iniciá-lo daqui.",
+  "Comp_Sparnacraft": "O launcher do Sparnacraft, dentro do Mistly.",
+  "Import_Installes": "Já instalados neste computador",
+  "Import_Recherche": "Procurando nos seus outros launchers…",
+  "Import_Aucun": "Nenhum modpack encontrado em CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher ou GDLauncher.",
+  "Import_Deja": "Já importado",
+  "Import_ToutCocher": "Selecionar tudo",
+  "Import_ToutDecocher": "Limpar seleção",
+  "Import_Bouton": "Importar",
+  "Import_Note": "Os modpacks são copiados: nada muda no outro launcher.",
+  "Import_Copie": "Copiando {0}"
 }

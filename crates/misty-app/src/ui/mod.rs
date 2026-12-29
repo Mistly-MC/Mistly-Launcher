@@ -25,6 +25,7 @@ pub mod arriere_plan;
 pub mod avis;
 pub mod browser;
 pub mod changelog;
+pub mod composants;
 pub mod console;
 pub mod couleur;
 pub mod dialogs;
@@ -32,6 +33,7 @@ pub mod echelle;
 pub mod galerie;
 pub mod home;
 pub mod images;
+pub mod importer;
 pub mod instance;
 pub mod news;
 pub mod nouveautes;
@@ -69,6 +71,8 @@ pub mod page {
     pub const DECOUVRIR: i32 = 9;
     /// Serveurs : sponsors, sélection de Mistly et autres serveurs
     pub const SERVEURS: i32 = 10;
+    /// Composants : les launchers à ajouter à la barre du haut
+    pub const COMPOSANTS: i32 = 11;
 }
 
 /// L'application : la fenêtre, le contexte (dont le runtime) et l'état de chaque page.
@@ -87,6 +91,7 @@ pub struct App {
     pub settings: RefCell<settings::Etat>,
     pub amis: RefCell<amis::Etat>,
     pub serveurs: RefCell<serveurs::Etat>,
+    pub importer: RefCell<importer::Etat>,
     pub skin: RefCell<skin::Etat>,
     /// Liens des news du carrousel de l'accueil (vide = notes de version du launcher)
     pub news_urls: RefCell<Vec<String>>,
@@ -127,6 +132,7 @@ impl App {
             settings: RefCell::default(),
             amis: RefCell::default(),
             serveurs: RefCell::default(),
+            importer: RefCell::default(),
             news_urls: RefCell::default(),
             skin: RefCell::default(),
         })
@@ -340,6 +346,8 @@ pub fn installer(app: &Rc<App>) {
     dialogs::installer(app);
     installer_debug(app);
     accueil::installer(app);
+    // avant l'accueil, qui rouvre le dernier composant affiché
+    composants::installer(app);
     home::installer(app);
     profiles::installer(app);
     instance::installer(app);
@@ -354,6 +362,7 @@ pub fn installer(app: &Rc<App>) {
     news::installer(app);
     console::installer(app);
     serveurs::installer(app);
+    importer::installer(app);
 
     // captures d'écran de développement : MISTY_CAPTURE_PAGE=<numéro de `page`> ouvre cette page
     if cfg!(debug_assertions) {
@@ -373,6 +382,17 @@ pub fn installer(app: &Rc<App>) {
                     h.set_install_step(3);
                     h.set_files_text("412 / 660 files · 18.0 MB/s".into());
                     h.set_progress(0.62);
+                } else if n == 92 {
+                    // l'accueil du premier composant (ajouté s'il ne l'est pas)
+                    if misty_core::systeme::composants::ajoutes().is_empty() {
+                        a.ui.global::<crate::ComposantsState>()
+                            .invoke_toggle(misty_core::systeme::composants::CATALOGUE[0].id.into());
+                    }
+                    a.ui.global::<crate::HomeState>().invoke_edition_selected(4);
+                } else if n == 93 {
+                    // la fenêtre d'import, avec les modpacks des autres launchers de ce PC
+                    a.ui.global::<crate::ProfilesState>()
+                        .invoke_import_modpack();
                 } else if n == 94 {
                     // le choix de version, onglet Snapshots : un seul groupe, ses versions au milieu
                     let h = a.ui.global::<crate::HomeState>();
@@ -605,7 +625,7 @@ pub fn maj_discord(app: &App, force: bool) {
         match app.ui.global::<AppState>().get_page() {
             page::ACCUEIL if app.ui.global::<SkinState>().get_tab() == 1 => discord::Page::Skin,
             page::SKIN => discord::Page::Skin,
-            page::ACCUEIL => discord::Page::Accueil,
+            page::ACCUEIL | page::COMPOSANTS => discord::Page::Accueil,
             // Découvrir s'affiche dans la page des profils (onglet Découvrir de la barre)
             page::PROFILS if app.ui.global::<AppState>().get_nav() == page::DECOUVRIR => {
                 discord::Page::Decouvrir
@@ -1169,6 +1189,7 @@ pub fn langue_changee(app: &Rc<App>) {
     tr.set_rev(tr.get_rev() + 1);
     discord::reappliquer();
     home::langue_changee(app);
+    composants::afficher(app);
     profiles::rafraichir_liste(app);
     instance::langue_changee(app);
     browser::langue_changee(app);

@@ -31,6 +31,7 @@ minisign-verify.workspace = true
 hex.workspace = true
 image.workspace = true
 dirs.workspace = true
+rusqlite.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 rand.workspace = true

@@ -15,6 +15,7 @@
 
 pub mod app_info;
 pub mod archive;
+pub mod composants;
 pub mod contexte;
 pub mod diagnostic;
 pub mod download;

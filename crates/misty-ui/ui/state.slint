@@ -42,6 +42,7 @@ export global AppState {
     in property <bool> nav-decouvrir: true;
     in property <bool> nav-amis: true;
     in property <bool> nav-serveurs: true;
+    in property <bool> nav-composants: true;
     in property <bool> nav-dossier: true;
     /// Premier lancement : écran partagé en deux, Premium (compte Microsoft) ou Hors ligne (pseudo)
     in-out property <bool> account-choice;
@@ -211,6 +212,7 @@ export struct VersionGroup {
 
 export global HomeState {
     /// Édition choisie dans la barre du haut : 0 Mistly Client · 1 Java (vanilla) · 2 Bedrock · 3 Horizon
+    /// (4 et plus : le composant ajouté n° edition - 4, voir ComposantsState)
     in-out property <int> edition: 0;
     callback edition-selected(int);
     /// Bedrock (version du Microsoft Store) installé sur ce PC (Windows seulement)
@@ -461,6 +463,71 @@ export global ProfilesState {
     callback create-version-selected(int);
     callback create();
     callback cancel-create();
+}
+
+// ───────────────────────── Import d'un modpack ─────────────────────────
+
+/// Un modpack trouvé dans un autre launcher
+export struct ImportItem {
+    /// sa place dans la liste complète (la liste affichée peut être filtrée)
+    id: int,
+    name: string,
+    /// « 1.20.1 · Fabric · 42 mods »
+    detail: string,
+    launcher: string,
+    icon: image,
+    has-icon: bool,
+    checked: bool,
+    /// un profil de Mistly a déjà ce nom et cette version
+    known: bool,
+}
+
+export global ImportState {
+    in property <bool> open;
+    /// recherche dans les autres launchers
+    in property <bool> searching;
+    in property <[ImportItem]> items;
+    in property <[string]> filters;
+    in-out property <int> filter-index;
+    in property <int> checked-count;
+    /// tous ceux de la liste affichée sont cochés
+    in property <bool> all-checked;
+    /// copie en cours : ce qui est copié, et la part faite (0 à 1)
+    in property <bool> running;
+    in property <string> status;
+    in property <float> progress;
+    callback filter-changed();
+    callback toggle(int);
+    callback toggle-all();
+    callback start();
+    callback from-file();
+    callback from-code();
+    /// ferme la fenêtre, ou arrête la copie en cours
+    callback close();
+}
+
+// ───────────────────────── Composants ─────────────────────────
+
+/// Un launcher que l'on peut ajouter à la barre du haut (celui d'un sponsor, par exemple)
+export struct ComposantItem {
+    id: string,
+    name: string,
+    initial: string,
+    accent: color,
+    description: string,
+    sponsor: bool,
+    /// son client peut être lancé
+    ready: bool,
+    added: bool,
+}
+
+export global ComposantsState {
+    in property <[ComposantItem]> catalogue;
+    /// ceux de la barre du haut, dans l'ordre où ils ont été ajoutés
+    in property <[ComposantItem]> added;
+    callback toggle(string);
+    callback open(string);
+    callback play(string);
 }
 
 // ───────────────────────── Détail d'un profil ─────────────────────────

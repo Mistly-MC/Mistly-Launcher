@@ -17,7 +17,7 @@
 // Toute la barre sert aussi à déplacer la fenêtre (double-clic : agrandir).
 
 import { Theme, Tr, Assets, Bulle } from "theme.slint";
-import { HomeState, AppState, SettingsState, FriendsState } from "state.slint";
+import { HomeState, AppState, SettingsState, FriendsState, ComposantsState, ComposantItem } from "state.slint";
 import { SkinState } from "skin.slint";
 import { Icon, Thumb, IconeNuit, BoutonRond } from "widgets.slint";
 
@@ -139,7 +139,75 @@ component Edition inherits Rectangle {
     }
 }
 
-/// Le choix de l'édition : Mistly Client (par défaut) · Java · Bedrock · Horizon.
+/// Un composant ajouté, à côté d'Horizon : sa pastille de couleur et son nom (la pastille seule dans
+/// une fenêtre étroite).
+component EditionComposant inherits Rectangle {
+    in property <ComposantItem> c;
+    in property <bool> actif;
+    in property <bool> compact;
+    callback clicked;
+    height: 38px;
+    width: contenu.preferred-width;
+    border-radius: 19px;
+    background: root.actif ? Theme.active : zone.has-hover ? Theme.glass-hover : transparent;
+    animate background { duration: Theme.normal; easing: ease-out; }
+    contenu := HorizontalLayout {
+        padding-left: root.compact ? 7px : 10px;
+        padding-right: root.compact ? 7px : 14px;
+        spacing: 8px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.compact ? 24px : 20px;
+                height: self.width;
+                border-radius: 7px;
+                background: root.c.accent;
+                Text {
+                    width: parent.width;
+                    height: parent.height;
+                    text: root.c.initial;
+                    font-family: Theme.pixel-font;
+                    font-weight: 700;
+                    font-size: 11px;
+                    color: #14161B;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if !root.compact: Text {
+            text: root.c.name;
+            font-family: Theme.ui-font;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: root.actif ? Theme.on-active : zone.has-hover ? Theme.ink : Theme.ink-4;
+            vertical-alignment: center;
+            animate color { duration: Theme.normal; }
+        }
+    }
+    zone := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            Bulle.visible = false;
+            root.clicked();
+        }
+    }
+    property <bool> survol: zone.has-hover && root.compact;
+    changed survol => {
+        if (self.survol) {
+            Bulle.texte = root.c.name;
+            Bulle.x = root.absolute-position.x + root.width / 2;
+            Bulle.y = root.absolute-position.y + root.height + 8px;
+            Bulle.a-droite = false;
+            Bulle.visible = true;
+        } else if (Bulle.texte == root.c.name) {
+            Bulle.visible = false;
+        }
+    }
+}
+
+/// Le choix de l'édition : Mistly Client (par défaut) · Java · Bedrock · Horizon, puis les
+/// composants ajoutés.
 component SelecteurEdition inherits Rectangle {
     in property <bool> compact;
     height: 48px;
@@ -151,7 +219,8 @@ component SelecteurEdition inherits Rectangle {
     // la pastille blanche glisse sous l'édition choisie
     property <length> pastille-x: HomeState.edition == 0 ? e0.x : HomeState.edition == 1 ? e1.x : HomeState.edition == 2 ? e2.x : e3.x;
     property <length> pastille-l: HomeState.edition == 0 ? e0.width : HomeState.edition == 1 ? e1.width : HomeState.edition == 2 ? e2.width : e3.width;
-    Rectangle {
+    // (un composant dessine la sienne : la liste n'a pas de place fixe)
+    if HomeState.edition < 4: Rectangle {
         x: root.pastille-x;
         y: (parent.height - self.height) / 2;
         width: root.pastille-l;
@@ -195,6 +264,12 @@ component SelecteurEdition inherits Rectangle {
             compact: root.compact;
             actif: HomeState.edition == 3;
             clicked => { HomeState.edition-selected(3); }
+        }
+        for c[i] in ComposantsState.added: EditionComposant {
+            c: c;
+            compact: root.compact;
+            actif: HomeState.edition == 4 + i;
+            clicked => { HomeState.edition-selected(4 + i); }
         }
     }
 }
@@ -412,6 +487,8 @@ export component BarreHaut inherits Rectangle {
     /// place laissée à droite pour les boutons de la fenêtre (dessinés par main.slint)
     in property <length> place-fenetre: 110px;
     height: 76px;
+    /// boutons un peu plus petits et serrés dans une fenêtre étroite : tous les onglets tiennent
+    property <length> bouton: root.compact ? 40px : 44px;
     // déplacer la fenêtre : toute la barre, sauf ses boutons (qui reçoivent le clic avant)
     TouchArea {
         pointer-event(e) => {
@@ -472,12 +549,12 @@ export component BarreHaut inherits Rectangle {
         }
         Rectangle { horizontal-stretch: 1; }
         HorizontalLayout {
-            spacing: 8px;
+            spacing: root.compact ? 5px : 8px;
             alignment: end;
             VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "accueil";
                     tooltip: Tr.t("Onglet_Jouer");
                     actif: AppState.nav == 0 && !SettingsState.open;
@@ -487,7 +564,7 @@ export component BarreHaut inherits Rectangle {
             if AppState.nav-decouvrir: VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "decouvrir";
                     tooltip: Tr.t("Nav_Decouvrir");
                     actif: AppState.nav == 9 && !SettingsState.open;
@@ -497,7 +574,7 @@ export component BarreHaut inherits Rectangle {
             if AppState.nav-skin: VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "garde-robe";
                     tooltip: Tr.t("Onglet_Skin");
                     actif: AppState.nav == 7 && !SettingsState.open;
@@ -507,7 +584,7 @@ export component BarreHaut inherits Rectangle {
             if AppState.nav-profils: VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "instances";
                     tooltip: Tr.t("Onglet_Profils");
                     actif: (AppState.nav == 1 || AppState.page == 5) && !SettingsState.open;
@@ -517,17 +594,27 @@ export component BarreHaut inherits Rectangle {
             if AppState.nav-serveurs: VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "globe";
                     tooltip: Tr.t("Onglet_Serveurs");
                     actif: AppState.nav == 10 && !SettingsState.open;
                     clicked => { AppState.nav-clicked(10); }
                 }
             }
+            if AppState.nav-composants: VerticalLayout {
+                alignment: center;
+                BoutonRond {
+                    taille: root.bouton;
+                    icone: "composants";
+                    tooltip: Tr.t("Onglet_Composants");
+                    actif: AppState.nav == 11 && !SettingsState.open;
+                    clicked => { AppState.nav-clicked(11); }
+                }
+            }
             if AppState.nav-amis: VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "amis";
                     tooltip: Tr.t("Onglet_Amis");
                     // messages non lus et demandes d'ami reçues
@@ -539,7 +626,7 @@ export component BarreHaut inherits Rectangle {
             if AppState.nav-galerie: VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "galerie";
                     tooltip: Tr.t("Home_Galerie");
                     actif: AppState.nav == 3 && !SettingsState.open;
@@ -549,7 +636,7 @@ export component BarreHaut inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 BoutonRond {
-                    taille: 44px;
+                    taille: root.bouton;
                     icone: "reglages";
                     tooltip: Tr.t("Nav_Options");
                     actif: SettingsState.open;
@@ -560,7 +647,7 @@ export component BarreHaut inherits Rectangle {
                 alignment: center;
                 padding-left: 4px;
                 BoutonCompte {
-                    taille: 44px;
+                    taille: root.bouton;
                 }
             }
         }
