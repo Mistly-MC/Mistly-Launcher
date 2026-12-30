@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "Yılbaşı teması 4 Ocak'a kadar açık.",
   "Debug_Saison_Paques": "Paskalya",
   "Debug_Saison_NouvelAn": "Yılbaşı",
+  "Param_Coins": "Köşeler",
+  "Param_Coins_Texte": "Tüm launcher'da yuvarlak veya kare.",
+  "Param_Coins_Arrondis": "Yuvarlak",
+  "Param_Coins_Carres": "Kare",
   "Param_ImagesFond": "Arka plan görselleri",
   "Param_ImagesFond_Texte": "Ana sayfa ve ayarların arkasındaki oyun ekran görüntüleri. Kapalı: düz bir arka plan. Emeği geçen: made by EnderMythex.",
 

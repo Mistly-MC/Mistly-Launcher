@@ -1252,6 +1252,10 @@
   "Param_Saison_NouvelAn": "Le thème du Nouvel An est actif jusqu'au 4 janvier.",
   "Debug_Saison_Paques": "Pâques",
   "Debug_Saison_NouvelAn": "Nouvel An",
+  "Param_Coins": "Coins",
+  "Param_Coins_Texte": "Arrondis ou carrés, dans tout le launcher.",
+  "Param_Coins_Arrondis": "Arrondis",
+  "Param_Coins_Carres": "Carrés",
   "Param_ImagesFond": "Images de fond",
   "Param_ImagesFond_Texte": "Captures du jeu derrière l'accueil et les options. Désactivé : un fond uni. Crédit : made by EnderMythex.",
 

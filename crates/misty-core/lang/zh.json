@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "新年主题将持续到 1 月 4 日。",
   "Debug_Saison_Paques": "复活节",
   "Debug_Saison_NouvelAn": "新年",
+  "Param_Coins": "边角",
+  "Param_Coins_Texte": "整个启动器使用圆角或直角。",
+  "Param_Coins_Arrondis": "圆角",
+  "Param_Coins_Carres": "直角",
   "Param_ImagesFond": "背景图片",
   "Param_ImagesFond_Texte": "主页和设置后方的游戏截图。关闭后为纯色背景。作者：made by EnderMythex。",
 

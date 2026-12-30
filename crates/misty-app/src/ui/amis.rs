@@ -62,6 +62,8 @@ pub struct Etat {
     demandes: Demandes,
     en_ligne: HashMap<String, Activite>,
     tetes: HashMap<String, Image>,
+    /// Les mêmes, avant d'être découpées en rond
+    brutes: HashMap<String, Image>,
     /// têtes déjà demandées (une fois par lancement)
     demandees: HashSet<String>,
     /// noms déjà demandés à Mojang (demandes que le site donne sans nom), une fois par lancement
@@ -519,12 +521,29 @@ fn charger_tetes(app: &Rc<App>, uuids: Vec<String>) {
             let u = uuid.clone();
             // un échec reste « demandé » jusqu'à la prochaine ouverture de la page (pas de boucle)
             if let Some(img) = a.bg(async move { amis::tete(&u).await }).await {
-                let image = super::images::rond(&Image::from_rgba8(super::images::tampon(&img)));
-                a.amis.borrow_mut().tetes.insert(uuid, image);
+                let image = Image::from_rgba8(super::images::tampon(&img));
+                {
+                    let mut etat = a.amis.borrow_mut();
+                    etat.tetes.insert(uuid.clone(), super::images::rond(&image));
+                    etat.brutes.insert(uuid, image);
+                }
                 afficher(&a);
             }
         }
     });
+}
+
+/// Coins arrondis ou carrés : les têtes déjà là, refaites.
+pub fn coins_changes(app: &Rc<App>) {
+    {
+        let mut etat = app.amis.borrow_mut();
+        etat.tetes = etat
+            .brutes
+            .iter()
+            .map(|(u, i)| (u.clone(), super::images::rond(i)))
+            .collect();
+    }
+    afficher(app);
 }
 
 /// Noms des joueurs que le site ne connaît pas (ils n'ont jamais ouvert Mistly), demandés à Mojang.

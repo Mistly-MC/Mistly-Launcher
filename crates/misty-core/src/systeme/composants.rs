@@ -12,7 +12,7 @@
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
 //! Composants : des launchers en plus dans la barre du haut, à côté d'Horizon. Un sponsor a ainsi le
-//! sien sans quitter Mistly. Le joueur les ajoute dans l'onglet Composants.
+//! sien sans quitter Mistly. Le joueur les ajoute dans l'onglet Serveurs, filtre Composants.
 //!
 //! Pour un nouveau composant : une ligne dans `CATALOGUE` et sa description dans les langues.
 

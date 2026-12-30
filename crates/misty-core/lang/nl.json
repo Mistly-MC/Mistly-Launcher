@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "Het Nieuwjaarsthema is actief tot 4 januari.",
   "Debug_Saison_Paques": "Pasen",
   "Debug_Saison_NouvelAn": "Nieuwjaar",
+  "Param_Coins": "Hoeken",
+  "Param_Coins_Texte": "Afgerond of recht, in de hele launcher.",
+  "Param_Coins_Arrondis": "Afgerond",
+  "Param_Coins_Carres": "Recht",
   "Param_ImagesFond": "Achtergrondafbeeldingen",
   "Param_ImagesFond_Texte": "Screenshots van het spel achter Home en Instellingen. Uit: een effen achtergrond. Credits: made by EnderMythex.",
 

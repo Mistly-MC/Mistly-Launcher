@@ -1252,6 +1252,10 @@
   "Param_Saison_NouvelAn": "Новогодняя тема включена до 4 января.",
   "Debug_Saison_Paques": "Пасха",
   "Debug_Saison_NouvelAn": "Новый год",
+  "Param_Coins": "Углы",
+  "Param_Coins_Texte": "Скруглённые или прямые, во всём лаунчере.",
+  "Param_Coins_Arrondis": "Скруглённые",
+  "Param_Coins_Carres": "Прямые",
   "Param_ImagesFond": "Фоновые изображения",
   "Param_ImagesFond_Texte": "Скриншоты игры за главной страницей и настройками. Выкл.: однотонный фон. Автор: made by EnderMythex.",
 

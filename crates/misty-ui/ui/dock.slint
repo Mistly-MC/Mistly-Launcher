@@ -24,7 +24,7 @@ import { Icon, Thumb, IconeNuit, BoutonRond } from "widgets.slint";
 
 /// Tuile : la brique des anciennes pages (même rayon, même fond, même bord partout).
 export component Tuile inherits Rectangle {
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
@@ -41,7 +41,7 @@ export component TuileIcone inherits Rectangle {
     /// la bulle s'ouvre sous la tuile (rangée du haut)
     in property <bool> bulle-dessous: false;
     callback clicked;
-    border-radius: min(self.width, self.height) / 2;
+    border-radius: Theme.coin(min(self.width, self.height) / 2);
     background: root.active ? Theme.active : zone.has-hover && root.enabled ? Theme.glass-hover : Theme.control;
     border-width: 1.5px;
     border-color: root.active ? Theme.active : zone.has-hover && root.enabled ? Theme.ink-3 : Theme.border-strong;
@@ -86,7 +86,7 @@ component Edition inherits Rectangle {
     callback clicked;
     height: 38px;
     width: contenu.preferred-width;
-    border-radius: 19px;
+    border-radius: Theme.coin(19px);
     // la pastille de l'édition choisie est dessinée par le sélecteur (elle glisse de l'une à l'autre)
     background: !root.actif && zone.has-hover ? Theme.glass-hover : transparent;
     animate background { duration: Theme.normal; easing: ease-out; }
@@ -116,7 +116,7 @@ component Edition inherits Rectangle {
             Rectangle {
                 height: 18px;
                 width: tag.preferred-width + 12px;
-                border-radius: 6px;
+                border-radius: Theme.coin(6px);
                 background: root.actif ? Theme.on-active : Theme.border-field;
                 animate background { duration: Theme.normal; }
                 tag := Text {
@@ -146,7 +146,7 @@ component SelecteurEdition inherits Rectangle {
     in property <bool> compact;
     height: 48px;
     width: rang.preferred-width;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.surface-2;
     border-width: 1.5px;
     border-color: Theme.border-field;
@@ -159,7 +159,7 @@ component SelecteurEdition inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: root.pastille-l;
         height: 38px;
-        border-radius: 19px;
+        border-radius: Theme.coin(19px);
         background: Theme.active;
         animate x, width { duration: 320ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
     }
@@ -207,7 +207,7 @@ component BoutonCompte inherits Rectangle {
     in property <length> taille: 48px;
     width: root.taille;
     height: root.taille;
-    border-radius: root.taille / 2;
+    border-radius: Theme.coin(root.taille / 2);
     border-width: 1.5px;
     border-color: zone.has-hover ? Theme.ink-3 : Theme.border-strong;
     background: Theme.control;
@@ -258,7 +258,7 @@ component BoutonCompte inherits Rectangle {
         height: comptes.preferred-height;
         Rectangle {
             background: Theme.popup;
-            border-radius: 20px;
+            border-radius: Theme.coin(20px);
             border-width: 1.5px;
             border-color: Theme.border-strong;
             drop-shadow-blur: 24px;
@@ -269,7 +269,7 @@ component BoutonCompte inherits Rectangle {
                 // en tête : le Mist ID connecté (son @nom), un clic ouvre le compte
                 if SettingsState.mistid-connected && SettingsState.mistid-username != "": Rectangle {
                     height: 50px;
-                    border-radius: 14px;
+                    border-radius: Theme.coin(14px);
                     background: zone-mistid.has-hover ? Theme.popup-hover : transparent;
                     animate background { duration: Theme.fast; }
                     HorizontalLayout {
@@ -281,7 +281,7 @@ component BoutonCompte inherits Rectangle {
                             Rectangle {
                                 width: 26px;
                                 height: 26px;
-                                border-radius: 13px;
+                                border-radius: Theme.coin(13px);
                                 background: Theme.accent-soft;
                                 IconeNuit {
                                     nom: "nuage";
@@ -325,7 +325,7 @@ component BoutonCompte inherits Rectangle {
                 }
                 for c[i] in HomeState.all-accounts: Rectangle {
                     height: 42px;
-                    border-radius: 14px;
+                    border-radius: Theme.coin(14px);
                     background: ligne.has-hover ? Theme.popup-hover : i == HomeState.all-index ? Theme.accent-soft : transparent;
                     animate background { duration: Theme.fast; }
                     HorizontalLayout {
@@ -337,7 +337,7 @@ component BoutonCompte inherits Rectangle {
                             Rectangle {
                                 width: 26px;
                                 height: 26px;
-                                border-radius: 13px;
+                                border-radius: Theme.coin(13px);
                                 background: Theme.surface-2;
                                 border-width: i == HomeState.all-index ? 2px : 0px;
                                 border-color: Theme.online;
@@ -376,7 +376,7 @@ component BoutonCompte inherits Rectangle {
                 }
                 Rectangle {
                     height: 42px;
-                    border-radius: 14px;
+                    border-radius: Theme.coin(14px);
                     background: ajout.has-hover ? Theme.popup-hover : transparent;
                     opacity: HomeState.ms-busy ? 0.5 : 1;
                     HorizontalLayout {
@@ -415,7 +415,7 @@ component LigneLogo inherits Rectangle {
     in property <bool> actif;
     callback clicked;
     height: 46px;
-    border-radius: 14px;
+    border-radius: Theme.coin(14px);
     background: zone.has-hover ? Theme.popup-hover : root.actif ? Theme.accent-soft : transparent;
     animate background { duration: Theme.fast; }
     HorizontalLayout {
@@ -466,7 +466,7 @@ component BoutonLogo inherits Rectangle {
     }
     width: root.menu ? 66px : 40px;
     height: 40px;
-    border-radius: 12px;
+    border-radius: Theme.coin(12px);
     background: zone.has-hover ? Theme.glass-hover : Theme.control;
     border-width: 1.5px;
     border-color: zone.has-hover ? Theme.ink-3 : Theme.border-strong;
@@ -509,7 +509,7 @@ component BoutonLogo inherits Rectangle {
         height: lignes.preferred-height;
         Rectangle {
             background: Theme.popup;
-            border-radius: 20px;
+            border-radius: Theme.coin(20px);
             border-width: 1.5px;
             border-color: Theme.border-strong;
             drop-shadow-blur: 24px;
@@ -527,7 +527,7 @@ component BoutonLogo inherits Rectangle {
                     Rectangle {
                         width: 28px;
                         height: 28px;
-                        border-radius: 8.4px;
+                        border-radius: Theme.coin(8.4px);
                         background: Theme.surface-2;
                         IconeNuit {
                             nom: "nuage";
@@ -675,16 +675,6 @@ export component BarreHaut inherits Rectangle {
                     tooltip: Tr.t("Onglet_Serveurs");
                     actif: AppState.nav == 10 && !SettingsState.open;
                     clicked => { AppState.nav-clicked(10); }
-                }
-            }
-            if AppState.nav-composants: VerticalLayout {
-                alignment: center;
-                BoutonRond {
-                    taille: root.bouton;
-                    icone: "composants";
-                    tooltip: Tr.t("Onglet_Composants");
-                    actif: AppState.nav == 11 && !SettingsState.open;
-                    clicked => { AppState.nav-clicked(11); }
                 }
             }
             if AppState.nav-amis: VerticalLayout {

@@ -84,7 +84,7 @@ component Pastille inherits Rectangle {
     callback clicked;
     height: root.hauteur;
     min-width: lib.preferred-width + 40px;
-    border-radius: self.height / 2;
+    border-radius: Theme.coin(self.height / 2);
     background: root.principal
         ? (!root.enabled ? Theme.active.with-alpha(0.35) : zone.pressed ? Theme.active.darker(0.12) : zone.has-hover ? Theme.active.brighter(0.06) : Theme.active)
         : (zone.has-hover && root.enabled ? Theme.border-strong : Theme.control);
@@ -114,7 +114,7 @@ component Radio inherits Rectangle {
     in property <bool> coche;
     width: 18px;
     height: 18px;
-    border-radius: 9px;
+    border-radius: Theme.coin(9px);
     border-width: root.coche ? 5.5px : 1.5px;
     border-color: root.coche ? Theme.active : Theme.border-strong;
     animate border-width, border-color { duration: Theme.normal; easing: ease-out; }
@@ -125,7 +125,7 @@ component Case inherits Rectangle {
     in property <bool> coche;
     width: 20px;
     height: 20px;
-    border-radius: 6px;
+    border-radius: Theme.coin(6px);
     background: root.coche ? Theme.active : transparent;
     border-width: 1.5px;
     border-color: root.coche ? Theme.active : Theme.border-strong;
@@ -145,7 +145,7 @@ component Marque inherits HorizontalLayout {
     Rectangle {
         width: root.taille * 1.8;
         height: root.taille * 1.8;
-        border-radius: root.taille * 0.55;
+        border-radius: Theme.coin(root.taille * 0.55);
         background: Theme.control;
         border-width: 1.5px;
         border-color: Theme.border-strong;
@@ -212,7 +212,7 @@ export component Connexion inherits VerticalLayout {
             Rectangle {
                 width: 380px;
                 height: 58px;
-                border-radius: 29px;
+                border-radius: Theme.coin(29px);
                 background: mid.pressed ? Theme.active.darker(0.12) : mid.has-hover ? Theme.active.brighter(0.06) : Theme.active;
                 transform-scale: mid.pressed ? 0.98 : 1;
                 animate background { duration: Theme.fast; }
@@ -274,7 +274,7 @@ export component Connexion inherits VerticalLayout {
             alignment: center;
             Rectangle {
                 height: 30px;
-                border-radius: 15px;
+                border-radius: Theme.coin(15px);
                 background: Theme.surface;
                 border-width: 1px;
                 border-color: Theme.border;
@@ -308,7 +308,7 @@ export component Connexion inherits VerticalLayout {
             Rectangle {
                 width: 380px;
                 height: 58px;
-                border-radius: 29px;
+                border-radius: Theme.coin(29px);
                 background: ms.pressed ? Theme.active.darker(0.12) : ms.has-hover ? Theme.active.brighter(0.06) : Theme.active;
                 transform-scale: ms.pressed ? 0.98 : 1;
                 animate background { duration: Theme.fast; }
@@ -350,7 +350,7 @@ export component Connexion inherits VerticalLayout {
             Rectangle {
                 width: 380px;
                 height: 62px;
-                border-radius: 31px;
+                border-radius: Theme.coin(31px);
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: champ.has-focus ? Theme.border-strong : Theme.border;
@@ -364,7 +364,7 @@ export component Connexion inherits VerticalLayout {
                         Rectangle {
                             width: 42px;
                             height: 42px;
-                            border-radius: 21px;
+                            border-radius: Theme.coin(21px);
                             background: Theme.control;
                             border-width: 1.5px;
                             border-color: Theme.border-strong;
@@ -415,7 +415,7 @@ export component Connexion inherits VerticalLayout {
                         Rectangle {
                             width: 42px;
                             height: 42px;
-                            border-radius: 21px;
+                            border-radius: Theme.coin(21px);
                             background: !root.pseudo-ok ? Theme.control : fleche.has-hover ? Theme.border-strong : Theme.control;
                             border-width: 1.5px;
                             border-color: Theme.border-strong;
@@ -469,7 +469,7 @@ export component ConnexionCode inherits Rectangle {
     carte := Rectangle {
         width: 460px;
         height: contenu.preferred-height;
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.surface;
         border-width: 1.5px;
         border-color: Theme.border-field;
@@ -513,7 +513,7 @@ export component ConnexionCode inherits Rectangle {
             // le code, en grand
             Rectangle {
                 height: 84px;
-                border-radius: 20px;
+                border-radius: Theme.coin(20px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: Theme.border-field;
@@ -598,7 +598,7 @@ component Etape inherits Rectangle {
     in property <bool> faite;
     height: 36px;
     width: ligne.preferred-width + 24px;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     background: root.courante ? Theme.active : transparent;
     border-width: 1.5px;
     border-color: root.courante ? Theme.active : Theme.border-strong;
@@ -611,7 +611,7 @@ component Etape inherits Rectangle {
             Rectangle {
                 width: 22px;
                 height: 22px;
-                border-radius: 11px;
+                border-radius: Theme.coin(11px);
                 background: root.courante ? Theme.on-active : root.faite ? Theme.active : Theme.control;
                 if root.faite: Coche { couleur: Theme.on-active; }
                 if !root.faite: Text {
@@ -651,7 +651,7 @@ component Document inherits Rectangle {
             Rectangle {
                 width: 44px;
                 height: 44px;
-                border-radius: 22px;
+                border-radius: Theme.coin(22px);
                 background: Theme.control;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -703,7 +703,7 @@ component Liste inherits Rectangle {
     in property <string> titre;
     in property <[string]> lignes;
     in property <bool> oui;
-    border-radius: 22px;
+    border-radius: Theme.coin(22px);
     background: Theme.surface;
     border-width: 1.5px;
     border-color: Theme.border;
@@ -748,7 +748,7 @@ component ChoixTelemetrie inherits Rectangle {
     in property <string> texte;
     callback clicked;
     height: 84px;
-    border-radius: 22px;
+    border-radius: Theme.coin(22px);
     background: root.coche ? Theme.control : zone.has-hover ? Theme.surface-2 : Theme.surface;
     border-width: 1.5px;
     border-color: root.coche ? Theme.active : Theme.border;
@@ -878,7 +878,7 @@ export component Bienvenue inherits Rectangle {
                         y: Math.floor(i / 3) * 88px;
                         width: grille.colonne;
                         height: 76px;
-                        border-radius: 22px;
+                        border-radius: Theme.coin(22px);
                         background: self.coche ? Theme.control : zl.has-hover ? Theme.surface-2 : Theme.surface;
                         border-width: 1.5px;
                         border-color: self.coche ? Theme.active : Theme.border;
@@ -961,7 +961,7 @@ export component Bienvenue inherits Rectangle {
                     }
                 }
                 Rectangle {
-                    border-radius: 24px;
+                    border-radius: Theme.coin(24px);
                     background: Theme.surface;
                     border-width: 1.5px;
                     border-color: Theme.border;
@@ -991,7 +991,7 @@ export component Bienvenue inherits Rectangle {
                 }
                 Rectangle {
                     height: 60px;
-                    border-radius: 20px;
+                    border-radius: Theme.coin(20px);
                     background: Theme.surface-2;
                     border-width: 1.5px;
                     border-color: BienvenueState.accepte ? Theme.border-strong : Theme.border-field;

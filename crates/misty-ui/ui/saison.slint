@@ -237,7 +237,7 @@ export component Fusees inherits Rectangle {
             y: fusee.sommet - self.height / 2;
             width: 22px * (1 - fusee.eclat * 3);
             height: self.width;
-            border-radius: self.width / 2;
+            border-radius: Theme.coin(self.width / 2);
             background: #FFFFFF;
             opacity: 0.9;
         }

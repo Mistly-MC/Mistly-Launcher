@@ -23,7 +23,7 @@ import { ScrollView } from "std-widgets.slint";
 component Miniature inherits Rectangle {
     in property <GalerieItem> c;
     callback clicked;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     clip: true;
     background: Theme.control;
     border-width: 1.5px;

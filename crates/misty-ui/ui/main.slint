@@ -30,7 +30,6 @@ import { Nouveautes } from "nouveautes.slint";
 import { FenetreAvis } from "avis.slint";
 import { ServersPage } from "servers.slint";
 import { ImportOverlay } from "import.slint";
-import { ComposantsPage } from "composants.slint";
 import { SkinState } from "skin.slint";
 import { ScrollView, Palette } from "std-widgets.slint";
 import { VersionPicker } from "versions.slint";
@@ -47,7 +46,7 @@ component BoutonFenetre inherits Rectangle {
     callback clicked;
     width: 30px;
     height: 30px;
-    border-radius: 15px;
+    border-radius: Theme.coin(15px);
     border-width: 1.5px;
     border-color: zone.has-hover && root.fermer ? Theme.danger : zone.has-hover ? Theme.ink-3 : Theme.border-strong;
     background: zone.has-hover ? (root.fermer ? Theme.danger : Theme.glass-hover) : Theme.control;
@@ -133,7 +132,7 @@ component Chargement inherits Rectangle {
         Rectangle {
             width: 50px;
             height: 50px;
-            border-radius: 16px;
+            border-radius: Theme.coin(16px);
             background: Theme.control;
             border-width: 1.5px;
             border-color: Theme.border-strong;
@@ -176,7 +175,7 @@ component Chargement inherits Rectangle {
         for n in 16: Rectangle {
             width: 22px;
             height: 22px;
-            border-radius: 2px;
+            border-radius: Theme.coin(2px);
             background: (n + 1) / 16 <= root.avance ? Theme.active : (n / 16 < root.avance ? Theme.ink-3 : Theme.control);
             animate background { duration: 120ms; }
         }
@@ -207,7 +206,7 @@ component Chargement inherits Rectangle {
         y: root.height - 40px - self.height;
         height: 53px;
         width: ligne-astuce.preferred-width;
-        border-radius: 26.5px;
+        border-radius: Theme.coin(26.5px);
         background: Theme.surface;
         border-width: 1.5px;
         border-color: Theme.border;
@@ -220,7 +219,7 @@ component Chargement inherits Rectangle {
                 Rectangle {
                     width: 36px;
                     height: 22px;
-                    border-radius: 6px;
+                    border-radius: Theme.coin(6px);
                     background: Theme.control;
                     Text {
                         text: Tr.t("Charg_Astuce");
@@ -323,7 +322,7 @@ export component MainWindow inherits Window {
         // Tout le contenu est découpé aux coins arrondis de la fenêtre
         Rectangle {
         clip: true;
-        border-radius: AppState.maximized || AppState.coins-carres ? 0px : 18px;
+        border-radius: AppState.maximized || AppState.coins-carres ? 0px : Theme.coin(18px);
         background: Theme.bg;
         animate background { duration: 450ms; easing: ease-in-out; }
 
@@ -401,7 +400,6 @@ export component MainWindow inherits Window {
                         Onglet { actif: AppState.page == 3; GaleriePage { } }
                         Onglet { actif: AppState.page == 8; FriendsPage { } }
                         Onglet { actif: AppState.page == 10; ServersPage { } }
-                        Onglet { actif: AppState.page == 11; ComposantsPage { } }
                         // Le détail d'un profil et l'éditeur sont recréés à chaque ouverture.
                         if AppState.page == 5: Apparition { InstancePage { } }
                     }
@@ -455,7 +453,7 @@ export component MainWindow inherits Window {
             // reste dans la fenêtre
             x: clamp(Bulle.a-droite ? Bulle.x : Bulle.x - self.width / 2, 6px, root.width - self.width - 6px);
             y: Bulle.a-droite ? Bulle.y - self.height / 2 : Bulle.y;
-            border-radius: 14px;
+            border-radius: Theme.coin(14px);
             background: Theme.dark ? Theme.control : #1C2335;
             border-width: 1.5px;
             border-color: Theme.dark ? Theme.border-strong : transparent;
@@ -481,7 +479,7 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: 420px;
                 height: maj.preferred-height;
-                border-radius: 28px;
+                border-radius: Theme.coin(28px);
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: Theme.border-field;
@@ -495,7 +493,7 @@ export component MainWindow inherits Window {
                         Rectangle {
                             width: 34px;
                             height: 34px;
-                            border-radius: 17px;
+                            border-radius: Theme.coin(17px);
                             background: Theme.blue;
                             Icon {
                                 text: "\u{E896}";
@@ -567,7 +565,7 @@ export component MainWindow inherits Window {
             carte := Rectangle {
                 width: min(500px, parent.width - 80px);
                 height: contenu.preferred-height;
-                border-radius: 28px;
+                border-radius: Theme.coin(28px);
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -587,7 +585,7 @@ export component MainWindow inherits Window {
                         Rectangle {
                             width: 44px;
                             height: 44px;
-                            border-radius: 22px;
+                            border-radius: Theme.coin(22px);
                             background: DialogState.danger ? Theme.danger.with-alpha(0.16) : Theme.control;
                             border-width: 1.5px;
                             border-color: DialogState.danger ? Theme.danger.with-alpha(0.5) : Theme.border-strong;
@@ -619,7 +617,7 @@ export component MainWindow inherits Window {
                     // mode « saisie » : un champ, Entrée valide
                     if DialogState.input: Rectangle {
                         height: 48px;
-                        border-radius: 24px;
+                        border-radius: Theme.coin(24px);
                         background: Theme.surface-2;
                         border-width: 1.5px;
                         border-color: saisie-dialogue.has-focus ? Theme.border-strong : Theme.border-field;
@@ -652,7 +650,7 @@ export component MainWindow inherits Window {
                     // options (mode « choix dans une liste ») : une ligne par choix
                     if DialogState.choices.length > 0: Rectangle {
                         height: min(300px, DialogState.choices.length * 60px + 8px);
-                        border-radius: 20px;
+                        border-radius: Theme.coin(20px);
                         background: Theme.surface-2;
                         border-width: 1.5px;
                         border-color: Theme.border;
@@ -669,7 +667,7 @@ export component MainWindow inherits Window {
                                 y: i * 60px;
                                 width: parent.width;
                                 height: 56px;
-                                border-radius: 16px;
+                                border-radius: Theme.coin(16px);
                                 background: choix.has-hover ? Theme.control : transparent;
                                 animate background { duration: Theme.fast; }
                                 HorizontalLayout {
@@ -681,7 +679,7 @@ export component MainWindow inherits Window {
                                         Rectangle {
                                             width: 36px;
                                             height: 36px;
-                                            border-radius: 18px;
+                                            border-radius: Theme.coin(18px);
                                             background: Theme.control;
                                             border-width: 1.5px;
                                             border-color: Theme.border-strong;
@@ -743,7 +741,7 @@ export component MainWindow inherits Window {
             Rectangle {
                 width: min(420px, parent.width - 80px);
                 height: debug-contenu.preferred-height;
-                border-radius: 24px;
+                border-radius: Theme.coin(24px);
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -777,7 +775,7 @@ export component MainWindow inherits Window {
                     ]: ligne := Rectangle {
                         property <bool> actif: DebugState.saison == choix.v;
                         height: 42px;
-                        border-radius: 12px;
+                        border-radius: Theme.coin(12px);
                         background: self.actif ? Theme.active : zone.has-hover ? Theme.glass-hover : Theme.control;
                         animate background { duration: Theme.normal; }
                         HorizontalLayout {

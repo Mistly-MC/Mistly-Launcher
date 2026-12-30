@@ -27,7 +27,7 @@ export component ManualDownloadsOverlay inherits Rectangle {
     Rectangle {
         width: min(620px, parent.width - 80px);
         height: min(560px, parent.height - 60px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border;
@@ -42,7 +42,7 @@ export component ManualDownloadsOverlay inherits Rectangle {
                 Rectangle {
                     width: 52px;
                     height: 52px;
-                    border-radius: 26px;
+                    border-radius: Theme.coin(26px);
                     background: Theme.control;
                     border-width: 1.5px;
                     border-color: Theme.border-strong;
@@ -77,14 +77,14 @@ export component ManualDownloadsOverlay inherits Rectangle {
                     x: i * (barre.l + 4px);
                     width: barre.l;
                     height: parent.height;
-                    border-radius: 2px;
+                    border-radius: Theme.coin(2px);
                     background: it.status == 3 ? Theme.online : it.status == 2 ? Theme.active : Theme.control;
                     animate background { duration: 200ms; }
                 }
             }
             Rectangle {
                 vertical-stretch: 1;
-                border-radius: 20px;
+                border-radius: Theme.coin(20px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: Theme.border;
@@ -110,7 +110,7 @@ export component ManualDownloadsOverlay inherits Rectangle {
                                 Rectangle {
                                     width: 10px;
                                     height: 10px;
-                                    border-radius: 5px;
+                                    border-radius: Theme.coin(5px);
                                     background: it.status == 3 ? Theme.online : it.status == 2 ? Theme.active : it.status == 1 ? Theme.ink-3 : Theme.border-strong;
                                 }
                             }
@@ -179,7 +179,7 @@ component CarteLoader inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked;
     height: 72px;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     background: root.choisi ? Theme.control : zone.has-hover ? Theme.surface-2 : Theme.surface;
     border-width: root.choisi ? 2px : 1.5px;
     border-color: root.choisi ? Theme.ink : Theme.border-field;
@@ -220,7 +220,7 @@ component CarteVersion inherits Rectangle {
     in property <string> etiquette;
     callback clicked;
     height: 48px;
-    border-radius: 16px;
+    border-radius: Theme.coin(16px);
     background: root.choisi ? Theme.control : zone.has-hover ? Theme.surface-2 : Theme.surface;
     border-width: root.choisi ? 2px : 1.5px;
     border-color: root.choisi ? Theme.ink : Theme.border-field;
@@ -267,7 +267,7 @@ export component ProfileCreateOverlay inherits Rectangle {
     Rectangle {
         width: min(840px, parent.width - 80px);
         height: min(600px, parent.height - 60px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border;
@@ -317,7 +317,7 @@ export component ProfileCreateOverlay inherits Rectangle {
                     Rectangle {
                         width: 56px;
                         height: 56px;
-                        border-radius: 28px;
+                        border-radius: Theme.coin(28px);
                         background: Theme.control;
                         border-width: 1.5px;
                         border-color: Theme.border-strong;
@@ -355,7 +355,7 @@ export component ProfileCreateOverlay inherits Rectangle {
                         y: 0;
                         width: parent.width;
                         height: parent.height;
-                        border-radius: 18px;
+                        border-radius: Theme.coin(18px);
                         background: Theme.surface-2;
                         border-width: 1.5px;
                         border-color: Theme.border;
@@ -428,7 +428,7 @@ component LigneVersionPack inherits Rectangle {
     in property <bool> choisi;
     callback clicked;
     height: 56px;
-    border-radius: 16px;
+    border-radius: Theme.coin(16px);
     background: root.choisi ? Theme.control : zone.has-hover ? Theme.surface-2 : transparent;
     border-width: 1.5px;
     border-color: root.choisi ? Theme.ink : transparent;
@@ -462,7 +462,7 @@ component LigneVersionPack inherits Rectangle {
             Rectangle {
                 height: 22px;
                 width: actuelle.preferred-width + 16px;
-                border-radius: 11px;
+                border-radius: Theme.coin(11px);
                 background: Theme.online-bg;
                 actuelle := Text {
                     text: Tr.t("Pack_Actuelle").to-uppercase();
@@ -479,7 +479,7 @@ component LigneVersionPack inherits Rectangle {
             Rectangle {
                 height: 22px;
                 width: genre.preferred-width + 16px;
-                border-radius: 11px;
+                border-radius: Theme.coin(11px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -539,7 +539,7 @@ export component ModpackInstallOverlay inherits Rectangle {
     Rectangle {
         width: min(860px, parent.width - 80px);
         height: min(600px, parent.height - 60px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border;
@@ -555,7 +555,7 @@ export component ModpackInstallOverlay inherits Rectangle {
                 Rectangle {
                     width: 56px;
                     height: 56px;
-                    border-radius: 18px;
+                    border-radius: Theme.coin(18px);
                     background: Theme.control;
                     border-width: 1.5px;
                     border-color: Theme.border-strong;
@@ -609,7 +609,7 @@ export component ModpackInstallOverlay inherits Rectangle {
                     Rubrique { text: Tr.t("Pack_Versions"); }
                     Rectangle {
                         vertical-stretch: 1;
-                        border-radius: 20px;
+                        border-radius: Theme.coin(20px);
                         background: Theme.surface-2;
                         border-width: 1.5px;
                         border-color: Theme.border;
@@ -654,7 +654,7 @@ export component ModpackInstallOverlay inherits Rectangle {
                     Rubrique { text: Tr.t("Pack_Recap"); }
                     Rectangle {
                         vertical-stretch: 1;
-                        border-radius: 20px;
+                        border-radius: Theme.coin(20px);
                         background: Theme.surface-2;
                         border-width: 1.5px;
                         border-color: Theme.border;
@@ -692,7 +692,7 @@ export component ModpackInstallOverlay inherits Rectangle {
                                         Rectangle {
                                             width: 20px;
                                             height: 20px;
-                                            border-radius: 6px;
+                                            border-radius: Theme.coin(6px);
                                             border-width: 1.5px;
                                             border-color: ProfilesState.pack-misty ? Theme.active : case-misty.has-hover ? Theme.ink-3 : Theme.border-strong;
                                             background: ProfilesState.pack-misty ? Theme.active : transparent;
@@ -788,7 +788,7 @@ export component ProfileWaitOverlay inherits Rectangle {
         Rectangle {
             width: 420px;
             height: attente.preferred-height;
-            border-radius: 24px;
+            border-radius: Theme.coin(24px);
             background: Theme.surface;
             border-width: 2px;
             border-color: Theme.glass-border;
@@ -820,7 +820,7 @@ component LigneInstance inherits Rectangle {
     callback delete();
     callback pin();
     height: 80px;
-    border-radius: 22px;
+    border-radius: Theme.coin(22px);
     background: zone.has-hover ? Theme.surface-2 : Theme.surface;
     border-width: 1.5px;
     border-color: zone.has-hover ? Theme.border-strong : Theme.border;
@@ -838,7 +838,7 @@ component LigneInstance inherits Rectangle {
             Rectangle {
                 width: 48px;
                 height: 48px;
-                border-radius: 24px;
+                border-radius: Theme.coin(24px);
                 clip: true;
                 background: Theme.control;
                 border-width: 1.5px;
@@ -887,7 +887,7 @@ component LigneInstance inherits Rectangle {
                 Rectangle {
                     height: 24px;
                     width: puce.preferred-width + 20px;
-                    border-radius: 12px;
+                    border-radius: Theme.coin(12px);
                     background: Theme.control;
                     border-width: 1.5px;
                     border-color: Theme.border-field;
@@ -954,7 +954,7 @@ component LigneInstance inherits Rectangle {
             Rectangle {
                 width: 56px;
                 height: 44px;
-                border-radius: 22px;
+                border-radius: Theme.coin(22px);
                 background: jouer.pressed ? Theme.active.darker(0.12) : jouer.has-hover ? Theme.active.brighter(0.06) : Theme.active;
                 animate background { duration: Theme.fast; }
                 IconeNuit {
@@ -978,7 +978,7 @@ component CarteInstance inherits Rectangle {
     callback open();
     callback play();
     callback pin();
-    border-radius: 22px;
+    border-radius: Theme.coin(22px);
     clip: true;
     background: zone.has-hover ? Theme.surface-2 : Theme.surface;
     border-width: 1.5px;
@@ -1020,7 +1020,7 @@ component CarteInstance inherits Rectangle {
         y: 96px - self.height / 2 - 6px;
         width: 52px;
         height: 52px;
-        border-radius: 26px;
+        border-radius: Theme.coin(26px);
         clip: true;
         background: Theme.control;
         border-width: 1.5px;
@@ -1068,7 +1068,7 @@ component CarteInstance inherits Rectangle {
                 Rectangle {
                     height: 24px;
                     width: puce.preferred-width + 20px;
-                    border-radius: 12px;
+                    border-radius: Theme.coin(12px);
                     background: Theme.control;
                     border-width: 1.5px;
                     border-color: Theme.border-field;
@@ -1106,7 +1106,7 @@ component CarteInstance inherits Rectangle {
                 Rectangle {
                     width: 52px;
                     height: 40px;
-                    border-radius: 20px;
+                    border-radius: Theme.coin(20px);
                     background: jouer.pressed ? Theme.active.darker(0.12) : jouer.has-hover ? Theme.active.brighter(0.06) : Theme.active;
                     animate background { duration: Theme.fast; }
                     IconeNuit {

@@ -71,7 +71,7 @@ pub mod page {
     pub const DECOUVRIR: i32 = 9;
     /// Serveurs : sponsors, sélection de Mistly et autres serveurs
     pub const SERVEURS: i32 = 10;
-    /// Composants : les launchers à ajouter à la barre du haut
+    /// Pas une page : Serveurs, sur le filtre Composants (les launchers à ajouter à la barre du haut)
     pub const COMPOSANTS: i32 = 11;
 }
 
@@ -246,6 +246,9 @@ pub fn installer(app: &Rc<App>) {
         .set_opacite_menus(reglages::lire().opacite_menus as i32);
     ui.global::<crate::Theme>()
         .set_images_fond(reglages::lire().images_fond);
+    images::coins_carres(reglages::lire().coins_carres);
+    ui.global::<crate::Theme>()
+        .set_carre(reglages::lire().coins_carres);
     // le fond choisi dans la galerie, lu hors du thread de l'interface
     if reglages::lire().fond_perso {
         let a = app.clone();
@@ -625,7 +628,7 @@ pub fn maj_discord(app: &App, force: bool) {
         match app.ui.global::<AppState>().get_page() {
             page::ACCUEIL if app.ui.global::<SkinState>().get_tab() == 1 => discord::Page::Skin,
             page::SKIN => discord::Page::Skin,
-            page::ACCUEIL | page::COMPOSANTS => discord::Page::Accueil,
+            page::ACCUEIL => discord::Page::Accueil,
             // Découvrir s'affiche dans la page des profils (onglet Découvrir de la barre)
             page::PROFILS if app.ui.global::<AppState>().get_nav() == page::DECOUVRIR => {
                 discord::Page::Decouvrir
@@ -1111,6 +1114,12 @@ pub(crate) fn nav_clicked(app: &Rc<App>, i: i32) {
         }
     }
 
+    // Composants : la page Serveurs, sur son dernier filtre
+    if i == page::COMPOSANTS {
+        app.ui.global::<crate::ServersState>().set_filter(3);
+        return nav_clicked(app, page::SERVEURS);
+    }
+
     // Découvrir : la page des profils, ouverte sur l'explorateur (modpacks, mods, shaders…)
     if i == page::DECOUVRIR {
         app.ui.global::<AppState>().set_nav(page::DECOUVRIR);
@@ -1195,4 +1204,32 @@ pub fn langue_changee(app: &Rc<App>) {
     browser::langue_changee(app);
     settings::maj_textes(app);
     skin::langue_changee(app);
+}
+
+/// Coins de la fenêtre dessinés par Windows 11, arrondis ou carrés (sans effet avant).
+#[cfg(windows)]
+pub fn coins_fenetre(w: &slint::winit_030::winit::window::Window, carre: bool) {
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows_sys::Win32::Graphics::Dwm::{
+        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWMWCP_ROUND,
+    };
+    let Ok(handle) = w.window_handle() else {
+        return;
+    };
+    if let RawWindowHandle::Win32(h) = handle.as_raw() {
+        let preference = if carre {
+            DWMWCP_DONOTROUND
+        } else {
+            DWMWCP_ROUND
+        };
+        // SAFETY : HWND valide (fenêtre affichée) et pointeur vers une valeur de 4 octets, comme l'exige l'API.
+        unsafe {
+            DwmSetWindowAttribute(
+                h.hwnd.get() as _,
+                DWMWA_WINDOW_CORNER_PREFERENCE as u32,
+                &preference as *const _ as *const core::ffi::c_void,
+                std::mem::size_of_val(&preference) as u32,
+            );
+        }
+    }
 }

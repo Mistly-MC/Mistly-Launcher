@@ -14,9 +14,11 @@
 // Page Serveurs : les sponsors, la sélection de Mistly et d'autres bons serveurs. Chaque serveur
 // montre sa réponse au ping (joueurs, message du jour, icône) ; on peut copier son adresse,
 // l'ajouter à la liste multijoueur du jeu, ou le rejoindre directement (voir ui/serveurs.rs).
+// Le dernier filtre montre les composants, les launchers des partenaires (composants.slint).
 
 import { Theme, Tr } from "theme.slint";
 import { ServersState, ServerItem } from "state.slint";
+import { CatalogueComposants } from "composants.slint";
 import { MButton, IconeNuit, BoutonRond, EnTetePage, GlassInput, Puce, Etiquette } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
@@ -26,7 +28,7 @@ component IconeServeur inherits Rectangle {
     in property <length> taille: 56px;
     width: root.taille;
     height: root.taille;
-    border-radius: 14px;
+    border-radius: Theme.coin(14px);
     clip: true;
     background: Theme.control;
     border-width: 1.5px;
@@ -52,7 +54,7 @@ component IconeServeur inherits Rectangle {
 component LigneServeur inherits Rectangle {
     in property <ServerItem> s;
     height: root.s.has-banner ? 126px : 104px;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: root.s.category == 2 ? 2px : 1.5px;
     border-color: root.s.category == 2 ? #E7B53C : root.s.category == 1 ? Theme.border-strong : Theme.border;
@@ -126,7 +128,7 @@ component LigneServeur inherits Rectangle {
                         Rectangle {
                             width: 8px;
                             height: 8px;
-                            border-radius: 4px;
+                            border-radius: Theme.coin(4px);
                             background: root.s.soon ? #E7B53C : root.s.status == 1 ? Theme.online : root.s.status == 2 ? Theme.ink-4 : Theme.border-strong;
                         }
                     }
@@ -203,7 +205,7 @@ component Pastille inherits Rectangle {
     in property <color> encre: #FFFFFF;
     height: 22px;
     width: etiquette.preferred-width + 18px;
-    border-radius: 11px;
+    border-radius: Theme.coin(11px);
     background: root.fond;
     etiquette := Text {
         text: root.text;
@@ -222,7 +224,7 @@ component CarteSponsor inherits Rectangle {
     in property <ServerItem> s;
     /// Place pour tous les boutons ; sinon « Copier » et « Ajouter » restent dans l'onglet Sponsors
     property <bool> large: root.width >= 470px;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: 2px;
     border-color: #E7B53C;
@@ -231,7 +233,7 @@ component CarteSponsor inherits Rectangle {
         spacing: 0px;
         Rectangle {
             vertical-stretch: 1;
-            border-radius: 16px;
+            border-radius: Theme.coin(16px);
             clip: true;
             background: Theme.control;
             if root.s.has-banner: Image {
@@ -280,7 +282,7 @@ component CarteSponsor inherits Rectangle {
                         Rectangle {
                             width: 8px;
                             height: 8px;
-                            border-radius: 4px;
+                            border-radius: Theme.coin(4px);
                             background: root.s.soon ? #E7B53C : root.s.status == 1 ? Theme.online : root.s.status == 2 ? Theme.ink-4 : Theme.border-strong;
                         }
                     }
@@ -351,14 +353,16 @@ export component ServersPage inherits Rectangle {
         { cle: "Serveurs_Tous" },
         { cle: "Serveurs_Recommandes" },
         { cle: "Serveurs_Sponsors" },
+        { cle: "Onglet_Composants" },
     ];
+    property <bool> composants: ServersState.filter == 3;
     VerticalLayout {
         padding-top: 12px;
         spacing: 14px;
         EnTetePage {
             titre: Tr.t("Onglet_Serveurs");
-            info: ServersState.count > 0 ? ServersState.count : "";
-            VerticalLayout {
+            info: ServersState.count > 0 && !root.composants ? ServersState.count : "";
+            if !root.composants: VerticalLayout {
                 alignment: center;
                 GlassInput {
                     width: 260px;
@@ -368,7 +372,7 @@ export component ServersPage inherits Rectangle {
                     edited(t) => { ServersState.search-changed(t); }
                 }
             }
-            VerticalLayout {
+            if !root.composants: VerticalLayout {
                 alignment: center;
                 BoutonRond {
                     taille: 44px;
@@ -408,7 +412,8 @@ export component ServersPage inherits Rectangle {
                 overflow: elide;
             }
         }
-        ScrollView {
+        if root.composants: CatalogueComposants { vertical-stretch: 1; }
+        if !root.composants: ScrollView {
             vertical-stretch: 1;
             VerticalLayout {
                 padding-left: 8px;
@@ -438,7 +443,7 @@ export component ServersPage inherits Rectangle {
                 // pas encore de sponsor : comment le devenir
                 if ServersState.filter != 1 && ServersState.sponsors.length == 0: Rectangle {
                     height: 84px;
-                    border-radius: 24px;
+                    border-radius: Theme.coin(24px);
                     background: Theme.surface-2;
                     border-width: 1.5px;
                     border-color: Theme.border;
@@ -450,7 +455,7 @@ export component ServersPage inherits Rectangle {
                             Rectangle {
                                 width: 48px;
                                 height: 48px;
-                                border-radius: 24px;
+                                border-radius: Theme.coin(24px);
                                 background: Theme.control;
                                 IconeNuit { nom: "etoile"; taille: 20px; couleur: #C98A0B; }
                             }

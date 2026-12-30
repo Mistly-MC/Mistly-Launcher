@@ -1252,6 +1252,10 @@
   "Param_Saison_NouvelAn": "Il tema di Capodanno è attivo fino al 4 gennaio.",
   "Debug_Saison_Paques": "Pasqua",
   "Debug_Saison_NouvelAn": "Capodanno",
+  "Param_Coins": "Angoli",
+  "Param_Coins_Texte": "Arrotondati o squadrati, in tutto il launcher.",
+  "Param_Coins_Arrondis": "Arrotondati",
+  "Param_Coins_Carres": "Squadrati",
   "Param_ImagesFond": "Immagini di sfondo",
   "Param_ImagesFond_Texte": "Screenshot del gioco dietro la home e le impostazioni. Disattivato: uno sfondo uniforme. Crediti: made by EnderMythex.",
 

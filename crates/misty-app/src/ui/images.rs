@@ -18,6 +18,7 @@ use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Icônes gardées au plus : au-delà, les plus anciennes sortent (elles se retéléchargent au besoin).
 /// Sans limite, une longue séance dans l'explorateur de mods gardait chaque icône vue jusqu'à la
@@ -128,10 +129,20 @@ pub fn logo_chargement() -> Image {
     Image::from_rgba8(tampon(&img))
 }
 
+/// Le joueur veut des coins carrés (réglage `coins_carres`) : rien n'est arrondi ici non plus.
+static CARRE: AtomicBool = AtomicBool::new(false);
+
+pub fn coins_carres(carre: bool) {
+    CARRE.store(carre, Ordering::Relaxed);
+}
+
 /// L'image découpée en rond (transparente hors du cercle inscrit). Le rendu logiciel de Slint ne
 /// découpe pas une image aux coins arrondis de son cadre : les têtes rondes (compte, amis) sont
 /// donc arrondies ici.
 pub fn rond(image: &Image) -> Image {
+    if CARRE.load(Ordering::Relaxed) {
+        return image.clone();
+    }
     let Some(mut buf) = image.to_rgba8() else {
         return image.clone();
     };
@@ -148,33 +159,30 @@ pub fn rond(image: &Image) -> Image {
     Image::from_rgba8(buf)
 }
 
-/// Image recadrée à `l` × `h` pixels (elle couvre le cadre, centrée) aux coins arrondis de
-/// `rayon` pixels : les bannières des serveurs, que le rendu logiciel n'arrondirait pas.
-pub fn recadree_arrondie(
-    octets: &[u8],
-    l: u32,
-    h: u32,
-    rayon: f32,
-) -> Option<SharedPixelBuffer<Rgba8Pixel>> {
-    let img = image::load_from_memory(octets).ok()?;
-    let mut rgba = img
-        .resize_to_fill(l, h, image::imageops::FilterType::Triangle)
-        .to_rgba8();
-    let (lf, hf) = (l as f32, h as f32);
-    for (x, y, px) in rgba.enumerate_pixels_mut() {
-        let (px_x, px_y) = (x as f32 + 0.5, y as f32 + 0.5);
-        // distance au centre du coin le plus proche, seulement dans les coins
-        let cx = px_x.clamp(rayon, lf - rayon);
-        let cy = px_y.clamp(rayon, hf - rayon);
-        let d = ((px_x - cx).powi(2) + (px_y - cy).powi(2)).sqrt();
-        let couverture = (rayon - d + 0.5).clamp(0.0, 1.0);
-        px.0[3] = (px.0[3] as f32 * couverture) as u8;
+/// L'image aux coins arrondis de `rayon` pixels : les bannières des serveurs, que le rendu logiciel
+/// n'arrondirait pas.
+pub fn arrondie(image: &Image, rayon: f32) -> Image {
+    if CARRE.load(Ordering::Relaxed) {
+        return image.clone();
     }
-    Some(tampon(&rgba))
+    let Some(mut buf) = image.to_rgba8() else {
+        return image.clone();
+    };
+    let (l, h) = (buf.width() as f32, buf.height() as f32);
+    let largeur = buf.width() as usize;
+    for (i, px) in buf.make_mut_slice().iter_mut().enumerate() {
+        let (x, y) = ((i % largeur) as f32 + 0.5, (i / largeur) as f32 + 0.5);
+        // distance au centre du coin le plus proche, seulement dans les coins
+        let (cx, cy) = (x.clamp(rayon, l - rayon), y.clamp(rayon, h - rayon));
+        let d = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
+        let couverture = (rayon - d + 0.5).clamp(0.0, 1.0);
+        px.a = (px.a as f32 * couverture) as u8;
+    }
+    Image::from_rgba8(buf)
 }
 
-/// Télécharge une image (bannière) puis la recadre et l'arrondit (voir `recadree_arrondie`).
-pub async fn banniere(app: &App, url: &str, l: u32, h: u32, rayon: f32) -> Option<Image> {
+/// Télécharge une image (bannière) et la recadre à `l` × `h` pixels (elle couvre le cadre, centrée).
+pub async fn banniere(app: &App, url: &str, l: u32, h: u32) -> Option<Image> {
     if url.is_empty() {
         return None;
     }
@@ -191,9 +199,13 @@ pub async fn banniere(app: &App, url: &str, l: u32, h: u32, rayon: f32) -> Optio
                 .bytes()
                 .await
                 .ok()?;
-            tokio::task::spawn_blocking(move || recadree_arrondie(&octets, l, h, rayon))
-                .await
-                .ok()?
+            tokio::task::spawn_blocking(move || {
+                let img = image::load_from_memory(&octets).ok()?;
+                let filtre = image::imageops::FilterType::Triangle;
+                Some(tampon(&img.resize_to_fill(l, h, filtre).to_rgba8()))
+            })
+            .await
+            .ok()?
         })
         .await;
     tampon.map(Image::from_rgba8)

@@ -28,7 +28,7 @@ component Tete inherits Rectangle {
     width: root.taille;
     height: root.taille;
     Rectangle {
-        border-radius: root.taille / 2;
+        border-radius: Theme.coin(root.taille / 2);
         clip: true;
         background: Theme.control;
         border-width: 1.5px;
@@ -55,7 +55,7 @@ component Tete inherits Rectangle {
         y: parent.height - self.height + 1px;
         width: root.taille * 0.3;
         height: self.width;
-        border-radius: self.width / 2;
+        border-radius: Theme.coin(self.width / 2);
         background: root.ami.online ? Theme.online : Theme.ink-4;
         border-width: 2.5px;
         border-color: Theme.surface;
@@ -67,7 +67,7 @@ component Pastille inherits Rectangle {
     in property <int> n;
     height: 20px;
     width: max(20px, chiffre.preferred-width + 12px);
-    border-radius: 10px;
+    border-radius: Theme.coin(10px);
     background: Theme.active;
     chiffre := Text {
         text: root.n > 99 ? "99+" : root.n;
@@ -89,7 +89,7 @@ component Onglet inherits Rectangle {
     in property <bool> alerte;
     callback clicked;
     height: 36px;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     // le fond de l'onglet choisi est la pastille qui glisse (voir la page) ; ici, le survol seulement
     background: !root.actif && zone.has-hover ? Theme.control : transparent;
     animate background { duration: Theme.fast; }
@@ -110,7 +110,7 @@ component Onglet inherits Rectangle {
             Rectangle {
                 height: 18px;
                 width: max(18px, nombre.preferred-width + 10px);
-                border-radius: 9px;
+                border-radius: Theme.coin(9px);
                 background: root.alerte ? (root.actif ? Theme.on-active : Theme.active) : (root.actif ? Theme.on-active.with-alpha(0.18) : Theme.control);
                 nombre := Text {
                     text: root.n > 99 ? "99+" : root.n;
@@ -135,7 +135,7 @@ component CocheStaff inherits Rectangle {
     in property <length> taille: 15px;
     width: root.taille;
     height: root.taille;
-    border-radius: root.taille / 2;
+    border-radius: Theme.coin(root.taille / 2);
     background: #1D9BF0;
     IconeNuit { nom: "check"; taille: root.taille * 0.68; couleur: white; }
 }
@@ -195,7 +195,7 @@ component Bulle inherits VerticalLayout {
         Rectangle {
             width: min(root.largeur * 0.72, texte.preferred-width + 28px);
             height: texte.preferred-height + 18px;
-            border-radius: 16px;
+            border-radius: Theme.coin(16px);
             background: root.m.mine ? Theme.active : Theme.control;
             border-width: root.m.mine ? 0px : 1.5px;
             border-color: Theme.border-strong;
@@ -224,7 +224,7 @@ component Bulle inherits VerticalLayout {
                 height: 42px;
                 Rectangle {
                     background: Theme.popup;
-                    border-radius: 14px;
+                    border-radius: Theme.coin(14px);
                     border-width: 1px;
                     border-color: Theme.border-strong;
                     drop-shadow-blur: 20px;
@@ -235,7 +235,7 @@ component Bulle inherits VerticalLayout {
                         y: 4px;
                         width: parent.width - 8px;
                         height: parent.height - 8px;
-                        border-radius: 10px;
+                        border-radius: Theme.coin(10px);
                         background: suppr.has-hover ? Theme.danger.with-alpha(0.16) : transparent;
                         animate background { duration: Theme.fast; }
                         ligne-suppr := HorizontalLayout {
@@ -248,7 +248,7 @@ component Bulle inherits VerticalLayout {
                                 Rectangle {
                                     width: 24px;
                                     height: 24px;
-                                    border-radius: 8px;
+                                    border-radius: Theme.coin(8px);
                                     background: Theme.danger.with-alpha(suppr.has-hover ? 0.24 : 0.14);
                                     IconeNuit {
                                         nom: "poubelle";
@@ -315,7 +315,7 @@ component LigneDemande inherits HorizontalLayout {
         Rectangle {
             width: 38px;
             height: 38px;
-            border-radius: 19px;
+            border-radius: Theme.coin(19px);
             background: accepter.has-hover ? Theme.active.brighter(0.06) : Theme.active;
             IconeNuit { nom: "check"; taille: 15px; couleur: Theme.on-active; }
             accepter := TouchArea {
@@ -367,7 +367,7 @@ component LigneAmi inherits Rectangle {
     in property <bool> choisi;
     callback clicked;
     height: 56px;
-    border-radius: 16px;
+    border-radius: Theme.coin(16px);
     background: root.choisi ? Theme.control : zone.has-hover ? Theme.surface-2 : transparent;
     border-width: 1.5px;
     border-color: root.choisi ? Theme.border-strong : transparent;
@@ -426,7 +426,7 @@ export component FriendsPage inherits Rectangle {
             Rectangle {
                 width: min(460px, root.width - 40px);
                 height: carte.preferred-height;
-                border-radius: 24px;
+                border-radius: Theme.coin(24px);
                 background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -438,7 +438,7 @@ export component FriendsPage inherits Rectangle {
                         Rectangle {
                             width: 56px;
                             height: 56px;
-                            border-radius: 28px;
+                            border-radius: Theme.coin(28px);
                             background: Theme.control;
                             IconeNuit { nom: "amis"; taille: 24px; couleur: Theme.ink-2; }
                         }
@@ -518,7 +518,7 @@ export component FriendsPage inherits Rectangle {
                     Rectangle {
                         height: 28px;
                         width: contenu-enligne.preferred-width;
-                        border-radius: 14px;
+                        border-radius: Theme.coin(14px);
                         background: Theme.surface-2;
                         border-width: 1px;
                         border-color: Theme.border;
@@ -532,12 +532,12 @@ export component FriendsPage inherits Rectangle {
                                 Rectangle {
                                     width: 14px;
                                     height: 14px;
-                                    border-radius: 7px;
+                                    border-radius: Theme.coin(7px);
                                     background: Theme.online.with-alpha(0.22);
                                     Rectangle {
                                         width: 8px;
                                         height: 8px;
-                                        border-radius: 4px;
+                                        border-radius: Theme.coin(4px);
                                         background: Theme.online;
                                     }
                                 }
@@ -567,7 +567,7 @@ export component FriendsPage inherits Rectangle {
                 height: 48px;
                 Rectangle {
                     horizontal-stretch: 1;
-                    border-radius: 24px;
+                    border-radius: Theme.coin(24px);
                     background: Theme.surface-2;
                     border-width: 1.5px;
                     border-color: champ.has-focus ? Theme.border-strong : Theme.border-field;
@@ -634,7 +634,7 @@ export component FriendsPage inherits Rectangle {
             // onglets : les amis, ou les demandes en attente
             Rectangle {
                 height: 46px;
-                border-radius: 23px;
+                border-radius: Theme.coin(23px);
                 background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
@@ -644,7 +644,7 @@ export component FriendsPage inherits Rectangle {
                     y: 4px;
                     width: (parent.width - 12px) / 2;
                     height: 36px;
-                    border-radius: 18px;
+                    border-radius: Theme.coin(18px);
                     background: Theme.active;
                     animate x { duration: 320ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
                 }
@@ -672,7 +672,7 @@ export component FriendsPage inherits Rectangle {
             // la liste des amis
             if FriendsState.tab == 0: Rectangle {
                 vertical-stretch: 1;
-                border-radius: 24px;
+                border-radius: Theme.coin(24px);
                 background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
@@ -701,7 +701,7 @@ export component FriendsPage inherits Rectangle {
             // les demandes reçues (accepter, refuser) et envoyées (annuler)
             if FriendsState.tab == 1: Rectangle {
                 vertical-stretch: 1;
-                border-radius: 24px;
+                border-radius: Theme.coin(24px);
                 background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border;
@@ -727,7 +727,7 @@ export component FriendsPage inherits Rectangle {
             }
             // sans jeton Misty, on ne sait pas qui joue
             if !FriendsState.status-known && FriendsState.list.length > 0: Rectangle {
-                border-radius: 20px;
+                border-radius: Theme.coin(20px);
                 background: Theme.menu;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -759,7 +759,7 @@ export component FriendsPage inherits Rectangle {
         // ═══ À droite : l'ami choisi et votre conversation ═══
         Rectangle {
             horizontal-stretch: 1;
-            border-radius: 28px;
+            border-radius: Theme.coin(28px);
             background: Theme.menu;
             border-width: 1.5px;
             border-color: Theme.border;
@@ -812,7 +812,7 @@ export component FriendsPage inherits Rectangle {
                                     x: i * 16px;
                                     width: 26px;
                                     height: 26px;
-                                    border-radius: 13px;
+                                    border-radius: Theme.coin(13px);
                                     clip: true;
                                     background: Theme.control;
                                     border-width: 2px;
@@ -865,7 +865,7 @@ export component FriendsPage inherits Rectangle {
                         Rectangle {
                             height: 42px;
                             width: retirer.preferred-width + 36px;
-                            border-radius: 21px;
+                            border-radius: Theme.coin(21px);
                             background: zone-retirer.has-hover ? Theme.danger.with-alpha(0.12) : transparent;
                             border-width: 1.5px;
                             border-color: Theme.danger.with-alpha(0.55);
@@ -948,7 +948,7 @@ export component FriendsPage inherits Rectangle {
                                     x: 0;
                                     width: 5px;
                                     height: 5px;
-                                    border-radius: 2.5px;
+                                    border-radius: Theme.coin(2.5px);
                                     background: Theme.ink-3;
                                     // chaque point monte à son tour (le temps de l'application)
                                     property <float> phase: Math.mod(AppState.temps / 1ms / 160 - k * 1.2 + 30, 6);
@@ -969,7 +969,7 @@ export component FriendsPage inherits Rectangle {
                         // la hauteur de son texte (sans elle, la pastille prenait toute la place)
                         height: ligne-erreur.preferred-height;
                         vertical-stretch: 0;
-                        border-radius: 12px;
+                        border-radius: Theme.coin(12px);
                         background: Theme.danger.with-alpha(0.12);
                         border-width: 1px;
                         border-color: Theme.danger.with-alpha(0.35);
@@ -1004,7 +1004,7 @@ export component FriendsPage inherits Rectangle {
                         Rectangle {
                             horizontal-stretch: 1;
                             height: clamp(saisie.preferred-height + 28px, 48px, 124px);
-                            border-radius: 24px;
+                            border-radius: Theme.coin(24px);
                             background: Theme.surface-2;
                             border-width: 1.5px;
                             border-color: saisie.has-focus ? Theme.border-strong : Theme.border-field;
@@ -1068,7 +1068,7 @@ export component FriendsPage inherits Rectangle {
                             Rectangle {
                                 width: 48px;
                                 height: 48px;
-                                border-radius: 24px;
+                                border-radius: Theme.coin(24px);
                                 property <bool> possible: FriendsState.draft != "" && !FriendsState.chat-sending;
                                 background: !self.possible ? Theme.control : envoi.has-hover ? Theme.active.brighter(0.08) : Theme.active;
                                 animate background { duration: Theme.fast; }

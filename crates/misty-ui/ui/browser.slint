@@ -29,7 +29,7 @@ component OngletPastille inherits Rectangle {
     callback clicked;
     height: 40px;
     width: contenu.preferred-width;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: root.actif ? Theme.active : zone.has-hover && root.enabled ? Theme.glass-hover : Theme.control;
     border-width: 1.5px;
     border-color: root.actif ? Theme.active : Theme.border-strong;
@@ -46,7 +46,7 @@ component OngletPastille inherits Rectangle {
             Rectangle {
                 width: 7px;
                 height: 7px;
-                border-radius: 3.5px;
+                border-radius: Theme.coin(3.5px);
                 background: root.point;
             }
         }
@@ -75,7 +75,7 @@ component Etiquette inherits Rectangle {
     preferred-width: contenu.preferred-width;
     max-width: contenu.preferred-width;
     min-width: 36px;
-    border-radius: 12px;
+    border-radius: Theme.coin(12px);
     background: Theme.control;
     clip: true;
     contenu := HorizontalLayout {
@@ -103,7 +103,7 @@ component CarteResultat inherits Rectangle {
     in property <ResultItem> r;
     callback install();
     clip: true;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: 1.5px;
     border-color: survol.has-hover ? Theme.border-strong : Theme.border;
@@ -148,7 +148,7 @@ component CarteResultat inherits Rectangle {
                 Rectangle {
                     height: 32px;
                     width: deja.preferred-width;
-                    border-radius: 16px;
+                    border-radius: Theme.coin(16px);
                     background: Theme.online-bg;
                     deja := HorizontalLayout {
                         padding-left: 12px;
@@ -248,7 +248,7 @@ export component ContentBrowser inherits Rectangle {
             Rectangle {
                 horizontal-stretch: 1;
                 height: 52px;
-                border-radius: 26px;
+                border-radius: Theme.coin(26px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: champ.has-focus ? Theme.ink-3 : Theme.border-field;
@@ -291,7 +291,7 @@ export component ContentBrowser inherits Rectangle {
                         Rectangle {
                             height: 24px;
                             width: 26px;
-                            border-radius: 8px;
+                            border-radius: Theme.coin(8px);
                             background: Theme.border;
                             Text {
                                 text: "/";

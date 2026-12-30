@@ -248,6 +248,12 @@ pub(super) fn compte_present(app: &App) -> bool {
     false
 }
 
+/// Coins arrondis ou carrés : les têtes des comptes, refaites.
+pub fn coins_changes(app: &Rc<App>) {
+    maj_liste_comptes(app);
+    maj_avatar(app);
+}
+
 /// Tête du skin (mc-heads.net). Si le téléchargement échoue, le bloc d'herbe reste visible.
 pub(super) fn maj_avatar(app: &Rc<App>) {
     let Some(pseudo) = pseudo_actuel(app) else {

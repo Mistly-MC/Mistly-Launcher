@@ -42,7 +42,6 @@ export global AppState {
     in property <bool> nav-decouvrir: true;
     in property <bool> nav-amis: true;
     in property <bool> nav-serveurs: true;
-    in property <bool> nav-composants: true;
     in property <bool> nav-dossier: true;
     /// Premier lancement : écran partagé en deux, Premium (compte Microsoft) ou Hors ligne (pseudo)
     in-out property <bool> account-choice;
@@ -930,6 +929,8 @@ export global SettingsState {
     in-out property <bool> gpu;
     callback gpu-toggled(bool);
     /// Captures du jeu en fond de l'accueil et des options
+    /// Coins : 0 arrondis, 1 carrés (Theme.carre)
+    callback corners-picked(int);
     in-out property <bool> bg-images: true;
     callback bg-images-toggled(bool);
     /// revenir aux images du launcher (fond choisi dans la galerie)
@@ -1147,7 +1148,7 @@ export global ServersState {
     /// Dernière action (« Adresse copiée »…), affichée sous le titre
     in property <string> status;
     in-out property <string> search;
-    /// 0 tous, 1 sélection de Mistly, 2 sponsors
+    /// 0 tous, 1 sélection de Mistly, 2 sponsors, 3 les composants (voir ComposantsState)
     in-out property <int> filter;
     callback refresh();
     callback search-changed(string);

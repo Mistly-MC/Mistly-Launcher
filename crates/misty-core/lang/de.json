@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "Das Neujahrs-Design ist bis zum 4. Januar aktiv.",
   "Debug_Saison_Paques": "Ostern",
   "Debug_Saison_NouvelAn": "Neujahr",
+  "Param_Coins": "Ecken",
+  "Param_Coins_Texte": "Abgerundet oder eckig, im ganzen Launcher.",
+  "Param_Coins_Arrondis": "Abgerundet",
+  "Param_Coins_Carres": "Eckig",
   "Param_ImagesFond": "Hintergrundbilder",
   "Param_ImagesFond_Texte": "Spiel-Screenshots hinter Startseite und Einstellungen. Aus: ein einfarbiger Hintergrund. Credits: made by EnderMythex.",
 

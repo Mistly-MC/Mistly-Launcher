@@ -16,7 +16,7 @@
 
 import { Theme, Tr } from "theme.slint";
 import { ComposantsState, ComposantItem, HomeState } from "state.slint";
-import { MButton, PlayButton, EnTetePage, Etiquette, CarteNuit } from "widgets.slint";
+import { MButton, PlayButton, Etiquette, CarteNuit } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
 /// L'initiale du composant sur sa couleur (en attendant un logo).
@@ -25,7 +25,7 @@ export component LogoComposant inherits Rectangle {
     in property <length> taille: 48px;
     width: root.taille;
     height: root.taille;
-    border-radius: root.taille * 0.3;
+    border-radius: Theme.coin(root.taille * 0.3);
     background: root.c.accent;
     Text {
         width: parent.width;
@@ -42,7 +42,7 @@ export component LogoComposant inherits Rectangle {
 
 component CarteComposant inherits Rectangle {
     in property <ComposantItem> c;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: 1.5px;
     border-color: root.c.added ? root.c.accent : Theme.border;
@@ -101,11 +101,10 @@ component CarteComposant inherits Rectangle {
     }
 }
 
-/// Onglet Composants : le catalogue.
-export component ComposantsPage inherits Rectangle {
+/// Le catalogue, dans l'onglet Serveurs (filtre Composants).
+export component CatalogueComposants inherits Rectangle {
     VerticalLayout {
         spacing: 4px;
-        EnTetePage { titre: Tr.t("Onglet_Composants"); }
         HorizontalLayout {
             height: 44px;
             padding-left: 8px;
@@ -118,12 +117,14 @@ export component ComposantsPage inherits Rectangle {
         }
         zone := ScrollView {
             vertical-stretch: 1;
-            property <int> colonnes: max(1, floor((self.visible-width + 16px) / (340px + 16px)));
-            property <length> case: (self.visible-width - (self.colonnes - 1) * 16px) / self.colonnes;
+            // alignée sur le texte au-dessus
+            property <length> large: self.visible-width - 8px;
+            property <int> colonnes: max(1, floor((self.large + 16px) / (340px + 16px)));
+            property <length> case: (self.large - (self.colonnes - 1) * 16px) / self.colonnes;
             content-width: self.visible-width;
             content-height: ceil(ComposantsState.catalogue.length / self.colonnes) * (210px + 16px);
             for c[i] in ComposantsState.catalogue: CarteComposant {
-                x: mod(i, zone.colonnes) * (zone.case + 16px);
+                x: 8px + mod(i, zone.colonnes) * (zone.case + 16px);
                 y: floor(i / zone.colonnes) * (210px + 16px);
                 width: zone.case;
                 height: 210px;

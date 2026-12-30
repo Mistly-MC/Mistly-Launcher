@@ -37,7 +37,8 @@ pub struct Etat {
     statuts: HashMap<String, Option<StatutAffiche>>,
     icones: HashMap<String, Image>,
     /// Bannières des sponsors (adresse → image recadrée pour la page)
-    bannieres: HashMap<String, Image>,
+    /// Bannières comme reçues, et comme montrées (coins arrondis, ou non)
+    bannieres: HashMap<String, (Image, Image)>,
     charge_le: Option<Instant>,
     chargement: bool,
 }
@@ -135,11 +136,11 @@ fn charger(app: &Rc<App>, force: bool) {
                     .or_insert(icone);
             }
             // 270 × 90 à l'écran dans l'onglet Sponsors, plus large sur une carte
-            if let Some(b) = super::images::banniere(&a, &serveur.banner, 810, 270, 48.0).await {
+            if let Some(b) = super::images::banniere(&a, &serveur.banner, 810, 270).await {
                 a.serveurs
                     .borrow_mut()
                     .bannieres
-                    .insert(serveur.address.clone(), b);
+                    .insert(serveur.address.clone(), (b.clone(), arrondie(&b)));
             }
         }
         afficher(&a);
@@ -218,7 +219,7 @@ fn nombre(n: u64) -> String {
 fn ligne(e: &Etat, serveur: &Serveur) -> ServerItem {
     let statut = e.statuts.get(&serveur.address);
     let icone = e.icones.get(&serveur.address).cloned();
-    let banniere = e.bannieres.get(&serveur.address).cloned();
+    let banniere = e.bannieres.get(&serveur.address).map(|(_, b)| b.clone());
     ServerItem {
         name: serveur.name.clone().into(),
         initial: serveur
@@ -278,6 +279,18 @@ fn ligne(e: &Etat, serveur: &Serveur) -> ServerItem {
         },
         added: partage::serveur_present(&serveur.address),
     }
+}
+
+fn arrondie(banniere: &Image) -> Image {
+    super::images::arrondie(banniere, 48.0)
+}
+
+/// Coins arrondis ou carrés : les bannières déjà là, refaites.
+pub fn coins_changes(app: &Rc<App>) {
+    for (brute, montree) in app.serveurs.borrow_mut().bannieres.values_mut() {
+        *montree = arrondie(brute);
+    }
+    afficher(app);
 }
 
 /// Remplit les trois sections selon la recherche et le filtre.

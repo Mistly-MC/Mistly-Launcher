@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "Motyw noworoczny jest aktywny do 4 stycznia.",
   "Debug_Saison_Paques": "Wielkanoc",
   "Debug_Saison_NouvelAn": "Nowy Rok",
+  "Param_Coins": "Rogi",
+  "Param_Coins_Texte": "Zaokrąglone lub proste, w całym launcherze.",
+  "Param_Coins_Arrondis": "Zaokrąglone",
+  "Param_Coins_Carres": "Proste",
   "Param_ImagesFond": "Obrazy tła",
   "Param_ImagesFond_Texte": "Zrzuty ekranu z gry za ekranem głównym i ustawieniami. Wył.: jednolite tło. Autor: made by EnderMythex.",
 

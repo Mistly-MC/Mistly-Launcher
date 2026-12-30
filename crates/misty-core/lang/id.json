@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "Tema Tahun Baru aktif hingga 4 Januari.",
   "Debug_Saison_Paques": "Paskah",
   "Debug_Saison_NouvelAn": "Tahun Baru",
+  "Param_Coins": "Sudut",
+  "Param_Coins_Texte": "Membulat atau siku, di seluruh launcher.",
+  "Param_Coins_Arrondis": "Membulat",
+  "Param_Coins_Carres": "Siku",
   "Param_ImagesFond": "Gambar latar",
   "Param_ImagesFond_Texte": "Tangkapan layar game di belakang Beranda dan Pengaturan. Mati: latar polos. Kredit: made by EnderMythex.",
 

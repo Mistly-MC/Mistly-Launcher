@@ -56,7 +56,7 @@ export component FenetreAvis inherits Rectangle {
     Rectangle {
         width: min(520px, root.width - 80px);
         height: min(AvisState.sent ? 300px : 500px, root.height - 80px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.surface;
         border-width: 1.5px;
         border-color: Theme.border-strong;
@@ -115,7 +115,7 @@ export component FenetreAvis inherits Rectangle {
                 Rectangle {
                     width: 56px;
                     height: 56px;
-                    border-radius: 18px;
+                    border-radius: Theme.coin(18px);
                     background: Theme.control;
                     border-width: 1.5px;
                     border-color: Theme.border-strong;
@@ -166,7 +166,7 @@ export component FenetreAvis inherits Rectangle {
             Rectangle {
                 vertical-stretch: 1;
                 min-height: 96px;
-                border-radius: 18px;
+                border-radius: Theme.coin(18px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: saisie.has-focus ? Theme.border-strong : Theme.border-field;
