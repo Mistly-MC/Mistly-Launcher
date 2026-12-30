@@ -24,6 +24,7 @@ pub mod bedrock;
 pub mod client;
 pub mod connecteur;
 pub mod erreur;
+pub mod hotwire;
 pub mod install;
 pub mod instances;
 pub mod java;

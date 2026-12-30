@@ -426,6 +426,15 @@ pub fn installer(app: &Rc<App>) {
     st.on_share_game_data_toggled(|actif| reglages::modifier(|r| r.partage = actif));
     st.on_misty_client_toggled(|actif| reglages::modifier(|r| r.misty_client = actif));
     st.on_optimisation_pack_toggled(|actif| reglages::modifier(|r| r.pack_optimisation = actif));
+    st.on_hotwire_toggled(|actif| reglages::modifier(|r| r.hotwire = actif));
+    st.on_hotwire_link(|i| {
+        use misty_core::minecraft::hotwire;
+        misty_core::systeme::system_info::ouvrir_lien(if i == 0 {
+            hotwire::PAGE_MODRINTH
+        } else {
+            hotwire::PAGE_GITHUB
+        });
+    });
     let a = app.clone();
     st.on_update_channel_changed(move |i| {
         let canal = reglages::CanalMaj::depuis_index(i);
@@ -962,6 +971,7 @@ pub fn rafraichir(app: &Rc<App>) {
     st.set_misty_client_mc(client::versions_texte().into());
     st.set_misty_client(client::active());
     st.set_optimisation_pack(reglages::lire().pack_optimisation);
+    st.set_hotwire(reglages::lire().hotwire);
     if !st.get_misty_client_updating() {
         st.set_misty_client_status(texte_client().into());
     }

@@ -365,8 +365,33 @@ pub(super) async fn lancer_jeu(
     } else {
         None
     };
+    // Hotwire, si le joueur l'a activé (et si Mistly Client est vraiment en place, comme le pack)
+    let hotwire = if poses.client && reglages::lire().hotwire && {
+        let mods = dossier_mistly.join("mods");
+        app.bloquant(move || !client::jars_presents(&mods).is_empty())
+            .await
+    } {
+        statut(app, &loc::t("Home_TelechargementHotwire"));
+        let (v, m) = (version.to_string(), mode.to_string());
+        match an
+            .tache(app, async move { hotwire::telecharger(&v, &m).await })
+            .await
+        {
+            Ok(jars) => jars,
+            Err(e) if est_annule(&e) => return abandon(app),
+            Err(e) => {
+                journal::info(&format!(
+                    "Hotwire non téléchargé ({e:#}) : la partie démarre sans lui"
+                ));
+                Vec::new()
+            }
+        }
+    } else {
+        Vec::new()
+    };
     let pose = {
         let (d, j) = (dossier_mistly.clone(), options.dossier_jeu.clone());
+        let loader = loaders::version_fabric(&installee.json);
         app.bloquant(move || {
             let mut pose = optimisation::preparer(&d, &j, optimise, pack.as_deref());
             // ceux que les versions d'avant posaient dans le dossier mods partagé partent
@@ -375,6 +400,8 @@ pub(super) async fn lancer_jeu(
                     .extend(optimisation::preparer(&j, &j, false, None).bloques);
                 pose.bloques.extend(client::retirer_tous(&j.join("mods")));
             }
+            pose.bloques
+                .extend(hotwire::preparer(&d, &j, &hotwire, loader.as_deref()));
             pose
         })
         .await

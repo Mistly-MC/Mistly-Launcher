@@ -108,3 +108,26 @@ pub async fn installer(
     };
     Ok(nom)
 }
+
+/// La version de Fabric Loader d'une version installée (« net.fabricmc:fabric-loader:0.19.3 »).
+pub fn version_fabric(json: &serde_json::Value) -> Option<String> {
+    json["libraries"].as_array()?.iter().find_map(|l| {
+        l["name"]
+            .as_str()?
+            .strip_prefix("net.fabricmc:fabric-loader:")
+            .map(str::to_string)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn version_de_fabric_loader() {
+        let json = serde_json::json!({"libraries": [
+            {"name": "org.ow2.asm:asm:9.9"},
+            {"name": "net.fabricmc:fabric-loader:0.19.3"}
+        ]});
+        assert_eq!(super::version_fabric(&json).as_deref(), Some("0.19.3"));
+        assert_eq!(super::version_fabric(&serde_json::json!({})), None);
+    }
+}

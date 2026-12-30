@@ -595,6 +595,8 @@
   "Param_PackOptimisation": "最適化パック",
   "Param_PackOptimisation_Texte": "Mistly Client のあるプロファイルに Sodium、Iris（シェーダー）、Lithium、FerriteCore、EntityCulling、ImmediatelyFast、ModernFix を追加します（Forge 1.7.10〜1.12.2 では FoamFix）。パフォーマンス系 Mod のみです。独自の最適化 Mod を持つ Modpack はそのままにします。",
   "Home_TelechargementOptimisation": "最適化パックをダウンロード中…",
+  "Param_Hotwire_Texte": "プレイ中に再起動なしで Mod を追加・削除・更新できます（H キー）。Irene（Moonshee）制作の Mod で、許可を得て提供しています。ベータ版のため、一部の Mod は正しく動かないことがあります。Mistly Client を使う Fabric 1.21.1 以降で、ゲーム開始時に Modrinth からダウンロードします。",
+  "Home_TelechargementHotwire": "Hotwire をダウンロード中…",
   "Param_Console": "ゲーム起動時にコンソールを開く",
   "Param_Console_Texte": "ランチャーの上にゲームのログをリアルタイムで表示します。プレイの横のボタンでいつでも開けます。",
   "Param_Telemetrie": "匿名の使用データを送信",

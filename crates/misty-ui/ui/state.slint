@@ -874,6 +874,10 @@ export global SettingsState {
     callback misty-client-toggled(bool);
     in-out property <bool> optimisation-pack: true;
     callback optimisation-pack-toggled(bool);
+    /// Hotwire, le mod d'Irene : activé par le joueur seulement, avec ses liens (0 Modrinth, 1 GitHub)
+    in-out property <bool> hotwire;
+    callback hotwire-toggled(bool);
+    callback hotwire-link(int);
     /// Mistly Client : sa version et son état (« Version 1.0.21 · à jour »), et sa mise à jour
     in property <string> misty-client-status;
     in property <bool> misty-client-updating;

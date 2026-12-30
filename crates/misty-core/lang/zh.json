@@ -595,6 +595,8 @@
   "Param_PackOptimisation": "优化包",
   "Param_PackOptimisation_Texte": "为带有 Mistly Client 的配置添加 Sodium、Iris（光影）、Lithium、FerriteCore、EntityCulling、ImmediatelyFast 和 ModernFix（Forge 1.7.10 至 1.12.2 上为 FoamFix）：只有性能模组。已经自带优化模组的整合包保持不变。",
   "Home_TelechargementOptimisation": "正在下载优化包…",
+  "Param_Hotwire_Texte": "在游戏中添加、移除和更新模组，无需重启（H 键）。由 Irene（Moonshee）制作，经其许可提供。测试版：部分模组可能出现异常。在使用 Mistly Client 的 Fabric 1.21.1 及更高版本中，Mistly 会在启动游戏时从 Modrinth 下载它。",
+  "Home_TelechargementHotwire": "正在下载 Hotwire…",
   "Param_Console": "游戏启动时打开控制台",
   "Param_Console_Texte": "在启动器上方实时显示游戏日志。“开始游戏”旁的按钮可随时打开。",
   "Param_Telemetrie": "发送匿名使用数据",

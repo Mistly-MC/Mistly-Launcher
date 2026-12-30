@@ -233,6 +233,10 @@ pub struct Reglages {
     /// qui a déjà le sien (voir minecraft::optimisation)
     #[serde(default = "vrai")]
     pub pack_optimisation: bool,
+    /// Hotwire (changer de mods en jeu), posé avec Mistly Client sur Fabric. Seul le joueur l'active :
+    /// c'est une condition d'Irene (voir minecraft::hotwire)
+    #[serde(default)]
+    pub hotwire: bool,
     /// Cosmétique équipé : "" aucun, "misty_cape", "misty_elytra" (voir minecraft::client) (cosmetique)
     #[serde(default)]
     pub cosmetique: String,
