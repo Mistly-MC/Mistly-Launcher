@@ -29,7 +29,7 @@ component CaseProfil inherits Rectangle {
     height: 36px;
     min-width: contenu.preferred-width;
     horizontal-stretch: 0;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     border-width: 1.5px;
     border-color: touch.has-hover ? Theme.accent : Theme.glass-border;
     background: touch.has-hover ? Theme.glass-hover : Theme.glass;
@@ -49,7 +49,7 @@ component CaseProfil inherits Rectangle {
             Rectangle {
                 width: 18px;
                 height: 18px;
-                border-radius: 6px;
+                border-radius: Theme.coin(6px);
                 border-width: 1.5px;
                 // comme les cases de sélection : coche lisible sur la couleur principale (l'accent
                 // est blanc dans le thème sombre : une coche blanche y disparaissait)
@@ -79,7 +79,7 @@ component CaseSelection inherits Rectangle {
     callback clicked();
     width: 22px;
     height: 22px;
-    border-radius: 7px;
+    border-radius: Theme.coin(7px);
     border-width: 1.5px;
     border-color: root.coche ? Theme.active : zone.has-hover ? Theme.ink-3 : Theme.border-strong;
     background: root.coche ? Theme.active : Theme.surface;
@@ -100,7 +100,7 @@ component SideChip inherits Rectangle {
     property <color> teinte: root.side == 1 ? #4C8DFF : root.side == 2 ? #F2994A : #2EBD6B;
     height: 20px;
     width: label.preferred-width + 16px;
-    border-radius: 10px;
+    border-radius: Theme.coin(10px);
     background: root.teinte.with-alpha(0.14);
     border-width: 1px;
     border-color: root.teinte.with-alpha(0.45);
@@ -139,7 +139,7 @@ export component InstancePage inherits Rectangle {
                 Rectangle {
                     width: 60px;
                     height: 60px;
-                    border-radius: 30px;
+                    border-radius: Theme.coin(30px);
                     clip: true;
                     background: Theme.control;
                     border-width: 1.5px;
@@ -395,7 +395,7 @@ export component InstancePage inherits Rectangle {
             // actions sur la sélection
             if InstanceState.selected-count > 0: Rectangle {
                 height: 52px;
-                border-radius: 26px;
+                border-radius: Theme.coin(26px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -447,7 +447,7 @@ export component InstancePage inherits Rectangle {
                         y: 0;
                         height: parent.height - 8px;
                         width: parent.width - 10px;
-                        border-radius: 22px;
+                        border-radius: Theme.coin(22px);
                         background: Theme.menu;
                         border-width: 1.5px;
                         border-color: ligne.has-hover ? Theme.border-strong : Theme.border;
@@ -528,7 +528,7 @@ export component InstancePage inherits Rectangle {
                                 Rectangle {
                                     height: 30px;
                                     width: maj.preferred-width + 28px;
-                                    border-radius: 15px;
+                                    border-radius: Theme.coin(15px);
                                     background: zone-maj.has-hover ? Theme.border-strong : Theme.control;
                                     border-width: 1.5px;
                                     border-color: Theme.border-strong;
@@ -633,7 +633,7 @@ export component FicheContenu inherits Rectangle {
     carte := Rectangle {
         width: min(560px, root.width - 48px);
         height: min(520px, root.height - 48px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border-strong;
@@ -709,7 +709,7 @@ export component FicheContenu inherits Rectangle {
                 for cat in InstanceState.detail.categories: Rectangle {
                     height: 24px;
                     width: tc.preferred-width + 18px;
-                    border-radius: 12px;
+                    border-radius: Theme.coin(12px);
                     background: Theme.control;
                     border-width: 1px;
                     border-color: Theme.border;

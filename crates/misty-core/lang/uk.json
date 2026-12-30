@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "Новорічна тема увімкнена до 4 січня.",
   "Debug_Saison_Paques": "Великдень",
   "Debug_Saison_NouvelAn": "Новий рік",
+  "Param_Coins": "Кути",
+  "Param_Coins_Texte": "Заокруглені або прямі, в усьому лаунчері.",
+  "Param_Coins_Arrondis": "Заокруглені",
+  "Param_Coins_Carres": "Прямі",
   "Param_ImagesFond": "Фонові зображення",
   "Param_ImagesFond_Texte": "Знімки гри за головною сторінкою та налаштуваннями. Вимк.: однотонний фон. Автор: made by EnderMythex.",
 

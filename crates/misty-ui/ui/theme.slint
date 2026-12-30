@@ -43,6 +43,12 @@ export global Theme {
     in-out property <int> bg-visibility: 10;
     /// Captures du jeu en fond (accueil, options) : désactivables dans Apparence
     in-out property <bool> images-fond: true;
+    /// Coins carrés partout, au lieu d'arrondis (Apparence)
+    in-out property <bool> carre: false;
+    /// L'arrondi d'un coin, à donner à chaque `border-radius` : 0 quand le joueur les veut carrés
+    pure public function coin(rayon: length) -> length {
+        return self.carre ? 0px : rayon;
+    }
     /// le fond choisi dans la galerie (`fond-perso-actif` : à la place des images du launcher)
     in-out property <image> fond-perso;
     in-out property <bool> fond-perso-actif: false;

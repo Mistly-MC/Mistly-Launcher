@@ -774,7 +774,7 @@ fn capture(app: &Rc<ui::App>, dossier: std::path::PathBuf) {
     });
 }
 
-/// Centre la fenêtre et demande à Windows 11 des coins arrondis (la fenêtre n'a pas de bordure).
+/// Centre la fenêtre et demande à Windows 11 les coins choisis (la fenêtre n'a pas de bordure).
 fn preparer_fenetre(app: &ui::App) {
     use slint::winit_030::WinitWindowAccessor;
     app.ui.window().with_winit_window(|w| {
@@ -786,7 +786,7 @@ fn preparer_fenetre(app: &ui::App) {
             w.set_outer_position(slint::winit_030::winit::dpi::PhysicalPosition::new(x, y));
         }
         #[cfg(windows)]
-        coins_arrondis(w);
+        ui::coins_fenetre(w, misty_core::systeme::reglages::lire().coins_carres);
         // ce que Windows relance quand on épingle la fenêtre : le lanceur fixe
         #[cfg(windows)]
         {
@@ -798,27 +798,4 @@ fn preparer_fenetre(app: &ui::App) {
             }
         }
     });
-}
-
-#[cfg(windows)]
-fn coins_arrondis(w: &slint::winit_030::winit::window::Window) {
-    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    use windows_sys::Win32::Graphics::Dwm::{
-        DwmSetWindowAttribute, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
-    };
-    let Ok(handle) = w.window_handle() else {
-        return;
-    };
-    if let RawWindowHandle::Win32(h) = handle.as_raw() {
-        let preference = DWMWCP_ROUND;
-        // SAFETY : HWND valide (fenêtre affichée) et pointeur vers une valeur de 4 octets, comme l'exige l'API.
-        unsafe {
-            DwmSetWindowAttribute(
-                h.hwnd.get() as _,
-                DWMWA_WINDOW_CORNER_PREFERENCE as u32,
-                &preference as *const _ as *const core::ffi::c_void,
-                std::mem::size_of_val(&preference) as u32,
-            );
-        }
-    }
 }

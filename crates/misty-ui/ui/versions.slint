@@ -34,7 +34,7 @@ component LigneGroupe inherits Rectangle {
     in property <bool> checked;
     callback clicked;
     height: 70px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: root.checked ? Theme.surface-2 : zone.has-hover ? Theme.surface : transparent;
     border-width: 1.5px;
     border-color: root.checked ? Theme.ink : zone.has-hover ? Theme.border-strong : Theme.border;
@@ -45,11 +45,11 @@ component LigneGroupe inherits Rectangle {
         spacing: 16px;
         Rectangle {
             width: 92px;
-            border-radius: 13px;
+            border-radius: Theme.coin(13px);
             clip: true;
             background: Theme.control;
             ImageArrondie {
-                rayon: 13px;
+                rayon: Theme.coin(13px);
                 source: root.g.art;
                 ajustement: cover;
             }
@@ -92,7 +92,7 @@ component PuceVersion inherits Rectangle {
     in property <bool> checked;
     callback clicked;
     height: 42px;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     background: root.checked ? Theme.fill : zone.has-hover ? Theme.glass-hover : Theme.glass-strong;
     border-width: 1.5px;
     border-color: root.checked ? Theme.fill : zone.has-hover ? Theme.accent.with-alpha(0.5) : Theme.glass-border;
@@ -110,7 +110,7 @@ component PuceVersion inherits Rectangle {
             Rectangle {
                 width: 6px;
                 height: 6px;
-                border-radius: 2px;
+                border-radius: Theme.coin(2px);
                 background: Couleurs.types[root.v.kind];
             }
         }
@@ -141,7 +141,7 @@ component CarteLoader inherits Rectangle {
     min-width: nom.preferred-width + 20px;
     preferred-width: nom.preferred-width + 46px;
     max-width: 150px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: root.checked ? Theme.accent-soft : zone.has-hover && root.enabled ? Theme.glass-hover : Theme.glass-strong;
     border-width: root.checked ? 2px : 1px;
     border-color: root.checked ? Theme.accent : Theme.glass-border;
@@ -172,7 +172,7 @@ component PuceVersionMisty inherits Rectangle {
     callback clicked;
     height: 32px;
     width: t.preferred-width + 26px;
-    border-radius: 16px;
+    border-radius: Theme.coin(16px);
     // thème clair : la carte est claire, la puce prend l'encre du thème
     background: Theme.dark ? (root.checked ? white : zone.has-hover ? #FFFFFF33 : #FFFFFF1A) : (root.checked ? Theme.ink : zone.has-hover ? #1C233524 : #FFFFFFB3);
     border-width: 1.5px;
@@ -198,7 +198,7 @@ component PuceVersionMisty inherits Rectangle {
 component CarteFamille inherits Rectangle {
     in property <MistyFamily> f;
     height: 112px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     clip: true;
     background: Theme.dark ? #0F1115 : Theme.surface;
     border-width: 2px;
@@ -208,7 +208,7 @@ component CarteFamille inherits Rectangle {
     animate transform-scale { duration: 160ms; easing: ease-out; }
     // l'image à moitié transparente sur le fond #0F1115 : le voile de ce fond fait pareil
     ImageArrondie {
-        rayon: 20px;
+        rayon: Theme.coin(20px);
         img-h: max(self.height, self.width * 90 / 160);
         img-y: min(0px, self.height - self.img-h * 70 / 90);
         source: root.f.art;
@@ -276,7 +276,7 @@ component CarteFamille inherits Rectangle {
             Rectangle {
                 width: 28px;
                 height: 28px;
-                border-radius: 14px;
+                border-radius: Theme.coin(14px);
                 background: Theme.dark ? white : Theme.ink;
                 IconeNuit { nom: "check"; taille: 14px; couleur: Theme.dark ? #0B0D11 : white; }
             }
@@ -313,7 +313,7 @@ component PanneauMisty inherits HorizontalLayout {
     // à droite : la bannière, puis Choisir
     Rectangle {
         width: 340px;
-        border-radius: 18px;
+        border-radius: Theme.coin(18px);
         background: Theme.panel-strong;
         border-width: 1.5px;
         border-color: Theme.glass-border;
@@ -322,7 +322,7 @@ component PanneauMisty inherits HorizontalLayout {
             spacing: 10px;
             Rectangle {
                 height: 200px;
-                border-radius: 14px;
+                border-radius: Theme.coin(14px);
                 clip: true;
                 ImageArrondie {
                     img-h: max(self.height, self.width * 90 / 160);
@@ -395,7 +395,7 @@ component PuceBuild inherits Rectangle {
     in property <bool> checked;
     property <bool> charge: HomeState.horizon-busy && HomeState.horizon-busy-tag == root.b.tag;
     height: 56px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     clip: true;
     background: root.checked ? Theme.active : zone.has-hover ? Theme.surface-2 : Theme.surface;
     border-width: 1.5px;
@@ -418,7 +418,7 @@ component PuceBuild inherits Rectangle {
             Rectangle {
                 width: 8px;
                 height: 8px;
-                border-radius: 2px;
+                border-radius: Theme.coin(2px);
                 background: root.b.nightly ? #FFBE5A : #4ADE80;
             }
         }
@@ -494,7 +494,7 @@ component PanneauHorizon inherits HorizontalLayout {
     // à droite : la bannière, puis supprimer et Choisir
     Rectangle {
         width: 340px;
-        border-radius: 18px;
+        border-radius: Theme.coin(18px);
         background: Theme.panel-strong;
         border-width: 1.5px;
         border-color: Theme.glass-border;
@@ -503,7 +503,7 @@ component PanneauHorizon inherits HorizontalLayout {
             spacing: 10px;
             Rectangle {
                 height: 200px;
-                border-radius: 14px;
+                border-radius: Theme.coin(14px);
                 clip: true;
                 // comme les mises à jour : le bas visible s'arrête juste sous le sol
                 ImageArrondie {
@@ -638,7 +638,7 @@ export component VersionPicker inherits Rectangle {
                     property <int> choisi: HomeState.picker-release ? 0 : HomeState.picker-snapshot ? 1 : HomeState.picker-beta ? 2 : HomeState.picker-alpha ? 3 : 0;
                     width: 4 * self.case + 8px;
                     height: 40px;
-                    border-radius: 20px;
+                    border-radius: Theme.coin(20px);
                     background: Theme.menu;
                     border-width: 1.5px;
                     border-color: Theme.border;
@@ -647,7 +647,7 @@ export component VersionPicker inherits Rectangle {
                         y: 4px;
                         width: types.case;
                         height: parent.height - 8px;
-                        border-radius: self.height / 2;
+                        border-radius: Theme.coin(self.height / 2);
                         background: Theme.active;
                         animate x { duration: 320ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
                     }
@@ -656,7 +656,7 @@ export component VersionPicker inherits Rectangle {
                         y: 4px;
                         width: types.case;
                         height: parent.height - 8px;
-                        border-radius: self.height / 2;
+                        border-radius: Theme.coin(self.height / 2);
                         background: types.choisi != i && zone-type.has-hover ? Theme.control : transparent;
                         animate background { duration: Theme.fast; }
                         HorizontalLayout {
@@ -667,7 +667,7 @@ export component VersionPicker inherits Rectangle {
                                 Rectangle {
                                     width: 7px;
                                     height: 7px;
-                                    border-radius: 3.5px;
+                                    border-radius: Theme.coin(3.5px);
                                     background: Couleurs.types[i];
                                 }
                             }
@@ -772,7 +772,7 @@ export component VersionPicker inherits Rectangle {
                 // détail de la mise à jour choisie : versions, mod loader, et un bouton qui confirme
                 Rectangle {
                     width: 340px;
-                    border-radius: 18px;
+                    border-radius: Theme.coin(18px);
                     background: Theme.panel-strong;
                     border-width: 1.5px;
                     border-color: Theme.glass-border;
@@ -790,7 +790,7 @@ export component VersionPicker inherits Rectangle {
                         // bannière
                         Rectangle {
                             height: 120px;
-                            border-radius: 14px;
+                            border-radius: Theme.coin(14px);
                             clip: true;
                             ImageArrondie {
                                 img-h: max(self.height, self.width * 90 / 160);

@@ -596,6 +596,24 @@ pub fn installer(app: &Rc<App>) {
         reglages::modifier(|r| r.images_fond = actif);
         a2.ui.global::<crate::Theme>().set_images_fond(actif);
     });
+    let a2 = app.clone();
+    st.on_corners_picked(move |i| {
+        let carre = i == 1;
+        reglages::modifier(|r| r.coins_carres = carre);
+        super::images::coins_carres(carre);
+        a2.ui.global::<crate::Theme>().set_carre(carre);
+        #[cfg(windows)]
+        {
+            use slint::winit_030::WinitWindowAccessor;
+            a2.ui
+                .window()
+                .with_winit_window(|w| super::coins_fenetre(w, carre));
+        }
+        // les images arrondies par Rust, refaites
+        super::home::coins_changes(&a2);
+        super::amis::coins_changes(&a2);
+        super::serveurs::coins_changes(&a2);
+    });
     let a3 = app.clone();
     st.on_fond_perso_retirer(move || {
         misty_core::media::galerie::retirer_fond();
@@ -1440,7 +1458,6 @@ const ONGLETS: &[&str] = &[
     "skin",
     "profils",
     "serveurs",
-    "composants",
     "galerie",
     "amis",
     "dossier",
@@ -1466,7 +1483,6 @@ pub fn appliquer_barre(app: &App) {
     etat.set_nav_galerie(visible("galerie"));
     etat.set_nav_amis(visible("amis"));
     etat.set_nav_serveurs(visible("serveurs"));
-    etat.set_nav_composants(visible("composants"));
     etat.set_nav_dossier(visible("dossier"));
 }
 

@@ -11,7 +11,7 @@
 //  Contact : hi@mistly.cc
 //  Misty License 1.0 : free to use, modify and share, not to sell (LICENSE.txt)
 //
-//! Onglet Composants : ajouter le launcher d'un sponsor à la barre du haut, et l'ouvrir.
+//! Composants (dans l'onglet Serveurs) : ajouter le launcher d'un sponsor à la barre du haut, et l'ouvrir.
 
 use super::{modele, App};
 use crate::{ComposantItem, ComposantsState, HomeState};

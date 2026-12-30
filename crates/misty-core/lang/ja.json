@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "お正月テーマは1月4日まで有効です。",
   "Debug_Saison_Paques": "イースター",
   "Debug_Saison_NouvelAn": "お正月",
+  "Param_Coins": "角の形",
+  "Param_Coins_Texte": "ランチャー全体の角を丸くするか、四角くします。",
+  "Param_Coins_Arrondis": "丸い",
+  "Param_Coins_Carres": "四角い",
   "Param_ImagesFond": "背景画像",
   "Param_ImagesFond_Texte": "ホームと設定の背後に表示されるゲームのスクリーンショットです。オフにすると無地の背景になります。クレジット：made by EnderMythex。",
 

@@ -117,7 +117,7 @@ component BoutonConsole inherits Rectangle {
     callback clicked;
     height: root.taille;
     width: root.text == "" ? root.taille : contenu.preferred-width + 24px;
-    border-radius: 14px;
+    border-radius: Theme.coin(14px);
     background: zone.pressed && root.enabled ? CC.bouton-appui : zone.has-hover && root.enabled ? (root.danger ? #FF5A6E33 : CC.bouton-survol) : CC.bouton;
     border-width: 1.5px;
     border-color: root.danger ? #FF5A6E66 : CC.bouton-bord;
@@ -157,7 +157,7 @@ component FiltreConsole inherits Rectangle {
     callback clicked;
     height: 34px;
     width: ligne.preferred-width + 28px;
-    border-radius: 17px;
+    border-radius: Theme.coin(17px);
     // le fond blanc est la pastille qui glisse (ConsoleOverlay) ; ici, seulement le survol
     background: !root.checked && zone.has-hover ? Theme.control : transparent;
     animate background { duration: Theme.fast; }
@@ -221,7 +221,7 @@ component PanneauLogs inherits Rectangle {
         }
     }
 
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: CC.zone;
     border-width: 1.5px;
     border-color: root.p.crashed ? #FF5A6E66 : CC.bord;
@@ -243,7 +243,7 @@ component PanneauLogs inherits Rectangle {
                     width: 9px;
                     height: 9px;
                     y: (parent.height - self.height) / 2;
-                    border-radius: 8px;
+                    border-radius: Theme.coin(8px);
                     background: root.p.running ? #4ADE80 : root.p.crashed ? #FF5A6E : CC.discret;
                 }
                 VerticalLayout {
@@ -386,7 +386,7 @@ component PanneauLogs inherits Rectangle {
                 // clic : une ligne ; glisser ou Maj+clic : plusieurs ; Ctrl+C copie, Ctrl+A tout
                 for l[i] in root.p.lines: Rectangle {
                     height: root.pas;
-                    border-radius: 3px;
+                    border-radius: Theme.coin(3px);
                     background: root.a-selection && i >= root.sel-debut && i <= root.sel-fin ? CC.selection : transparent;
                     TouchArea {
                         mouse-cursor: text;
@@ -410,7 +410,7 @@ component PanneauLogs inherits Rectangle {
                     }
                     // avertissements et erreurs : la ligne entière teintée
                     if l.level == 1 || l.level == 2: Rectangle {
-                        border-radius: 3px;
+                        border-radius: Theme.coin(3px);
                         background: (l.level == 2 ? CC.erreur : CC.avert).with-alpha(0.07);
                     }
                     HorizontalLayout {
@@ -474,7 +474,7 @@ component PanneauLogs inherits Rectangle {
                 y: parent.height - self.height - 12px;
                 width: bas.preferred-width + 24px;
                 height: 32px;
-                border-radius: 22px;
+                border-radius: Theme.coin(22px);
                 background: zone-bas.has-hover ? #3B82F6 : #2563EB;
                 drop-shadow-blur: 14px;
                 drop-shadow-color: CC.d ? #00000088 : #1C233540;
@@ -564,13 +564,13 @@ export component ConsoleOverlay inherits Rectangle {
                         y: (zone-puce.height - self.height) / 2;
                         height: 28px;
                         width: min(sous-titre.preferred-width + 34px, zone-puce.width);
-                        border-radius: 14px;
+                        border-radius: Theme.coin(14px);
                         background: Theme.online-bg;
                         Rectangle {
                             x: 12px;
                             width: 7px;
                             height: 7px;
-                            border-radius: 3.5px;
+                            border-radius: Theme.coin(3.5px);
                             background: Theme.online;
                         }
                         sous-titre := Text {
@@ -590,7 +590,7 @@ export component ConsoleOverlay inherits Rectangle {
                     Rectangle {
                         height: 44px;
                         width: filtres.preferred-width;
-                        border-radius: 22px;
+                        border-radius: Theme.coin(22px);
                         background: Theme.surface-2;
                         border-width: 1.5px;
                         border-color: Theme.border-field;
@@ -602,7 +602,7 @@ export component ConsoleOverlay inherits Rectangle {
                             y: (parent.height - self.height) / 2;
                             width: parent.pastille-l;
                             height: 34px;
-                            border-radius: 17px;
+                            border-radius: Theme.coin(17px);
                             background: Theme.active;
                             animate x, width { duration: 320ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
                         }
@@ -714,7 +714,7 @@ export component ConsoleOverlay inherits Rectangle {
                     }
 
                     if ConsoleState.panes.length == 0: Rectangle {
-                        border-radius: 24px;
+                        border-radius: Theme.coin(24px);
                         background: CC.zone;
                         border-width: 1.5px;
                         border-color: CC.bord;

@@ -172,6 +172,9 @@ pub struct Reglages {
     /// Captures du jeu en fond de l'accueil et des options (désactivables : fond uni)
     #[serde(default = "vrai")]
     pub images_fond: bool,
+    /// Coins carrés dans tout le launcher, au lieu d'arrondis
+    #[serde(default)]
+    pub coins_carres: bool,
     /// Une capture de la galerie choisie comme fond de l'accueil et des options (voir
     /// `galerie::fond_perso`), à la place des images du launcher
     #[serde(default)]

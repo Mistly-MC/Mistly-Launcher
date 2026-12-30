@@ -25,7 +25,7 @@ component Puce inherits Rectangle {
     in property <bool> fort;
     height: 26px;
     width: t.preferred-width + 22px;
-    border-radius: 13px;
+    border-radius: Theme.coin(13px);
     background: root.fort ? Theme.active : Theme.control;
     border-width: root.fort ? 0px : 1.5px;
     border-color: Theme.border-strong;
@@ -61,7 +61,7 @@ export component Nouveautes inherits Rectangle {
     Rectangle {
         width: min(640px, root.width - 80px);
         height: min(600px, root.height - 80px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.surface;
         border-width: 1.5px;
         border-color: Theme.border-strong;
@@ -82,7 +82,7 @@ export component Nouveautes inherits Rectangle {
                 Rectangle {
                     width: 56px;
                     height: 56px;
-                    border-radius: 18px;
+                    border-radius: Theme.coin(18px);
                     background: Theme.control;
                     border-width: 1.5px;
                     border-color: Theme.border-strong;
@@ -136,7 +136,7 @@ export component Nouveautes inherits Rectangle {
             // les notes
             Rectangle {
                 vertical-stretch: 1;
-                border-radius: 20px;
+                border-radius: Theme.coin(20px);
                 background: Theme.surface-2;
                 border-width: 1.5px;
                 border-color: Theme.border;
@@ -174,7 +174,7 @@ export component Nouveautes inherits Rectangle {
                                     Rectangle {
                                         width: 7px;
                                         height: 7px;
-                                        border-radius: 2px;
+                                        border-radius: Theme.coin(2px);
                                         background: RecapState.kinds[i] == 2 ? Theme.online : RecapState.kinds[i] == 1 ? Theme.active : Theme.ink-4;
                                     }
                                 }

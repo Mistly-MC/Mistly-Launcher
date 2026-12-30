@@ -26,7 +26,7 @@ component AutreFacon inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked;
     height: 60px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: zone.has-hover && root.enabled ? Theme.surface-2 : Theme.surface;
     border-width: 1.5px;
     border-color: zone.has-hover && root.enabled ? Theme.ink-3 : Theme.border-field;
@@ -64,7 +64,7 @@ component LigneImport inherits Rectangle {
     in property <bool> enabled: true;
     callback clicked;
     height: 64px;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     background: root.m.checked ? Theme.control : zone.has-hover ? Theme.surface-2 : transparent;
     animate background { duration: Theme.fast; }
     HorizontalLayout {
@@ -76,7 +76,7 @@ component LigneImport inherits Rectangle {
             Rectangle {
                 width: 22px;
                 height: 22px;
-                border-radius: 7px;
+                border-radius: Theme.coin(7px);
                 border-width: 1.5px;
                 border-color: root.m.checked ? Theme.active : zone.has-hover ? Theme.ink-3 : Theme.border-strong;
                 background: root.m.checked ? Theme.active : Theme.surface;
@@ -88,7 +88,7 @@ component LigneImport inherits Rectangle {
             Rectangle {
                 width: 42px;
                 height: 42px;
-                border-radius: 13px;
+                border-radius: Theme.coin(13px);
                 clip: true;
                 background: Theme.control;
                 if root.m.has-icon: Image {
@@ -148,7 +148,7 @@ export component ImportOverlay inherits Rectangle {
     Rectangle {
         width: min(840px, parent.width - 80px);
         height: min(620px, parent.height - 60px);
-        border-radius: 28px;
+        border-radius: Theme.coin(28px);
         background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border;
@@ -221,7 +221,7 @@ export component ImportOverlay inherits Rectangle {
             }
             Rectangle {
                 vertical-stretch: 1;
-                border-radius: 22px;
+                border-radius: Theme.coin(22px);
                 background: Theme.surface;
                 border-width: 1.5px;
                 border-color: Theme.border;

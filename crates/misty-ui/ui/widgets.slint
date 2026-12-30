@@ -168,7 +168,7 @@ export component BoutonRond inherits Rectangle {
     callback clicked;
     width: root.taille;
     height: root.taille;
-    border-radius: root.taille / 2;
+    border-radius: Theme.coin(root.taille / 2);
     background: root.actif ? Theme.active : zone.has-hover && root.enabled ? Theme.glass-hover : Theme.control;
     border-width: 1.5px;
     border-color: root.actif ? Theme.active : zone.has-hover && root.enabled ? Theme.ink-3 : Theme.border-strong;
@@ -195,7 +195,7 @@ export component BoutonRond inherits Rectangle {
         y: -3px;
         height: 18px;
         width: max(18px, chiffre.preferred-width + 10px);
-        border-radius: 9px;
+        border-radius: Theme.coin(9px);
         background: Theme.danger;
         border-width: 2px;
         border-color: Theme.bg;
@@ -229,7 +229,7 @@ export component Puce inherits Rectangle {
     in property <bool> actif;
     height: 28px;
     width: lab.preferred-width + 24px;
-    border-radius: 14px;
+    border-radius: Theme.coin(14px);
     background: root.actif ? Theme.active : Theme.control;
     border-width: 1.5px;
     border-color: root.actif ? Theme.active : Theme.border-strong;
@@ -248,7 +248,7 @@ export component CarteNuit inherits Rectangle {
     background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
 }
 
 /// Libellé court en capitales (« COMPTE », « VERSIONS », étiquettes) : police d'interface en gras,
@@ -329,7 +329,7 @@ export component GlassCard inherits Rectangle {
     background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
-    border-radius: 22px;
+    border-radius: Theme.coin(22px);
 }
 
 /// Carré sombre avec une image (icône de projet, de profil…), le bloc d'herbe en attendant.
@@ -343,7 +343,7 @@ export component Thumb inherits Rectangle {
     in property <bool> pixel-art: false;
 
     background: Theme.control;
-    border-radius: root.radius;
+    border-radius: Theme.coin(root.radius);
     border-width: root.border;
     border-color: white;
     clip: true;
@@ -374,7 +374,7 @@ export component Badge inherits Rectangle {
     in property <color> couleur: Theme.control;
     in property <length> font-size: 11.5px;
     background: root.couleur;
-    border-radius: self.height / 2;
+    border-radius: Theme.coin(self.height / 2);
     height: label.preferred-height + 8px;
     width: label.preferred-width + 18px;
     label := Text {
@@ -415,7 +415,7 @@ export component MButton inherits Rectangle {
     property <bool> appui: touch.pressed && root.enabled;
 
     face := Rectangle {
-        border-radius: self.height / 2;
+        border-radius: Theme.coin(self.height / 2);
         border-width: root.kind == 0 ? 1.5px : 0px;
         border-color: root.survol ? Theme.ink-3 : Theme.border-strong;
         background: root.appui ? root.fond.darker(0.12) : root.survol ? (root.kind == 0 ? Theme.glass-hover : root.fond.brighter(0.08)) : root.fond;
@@ -468,7 +468,7 @@ export component IconButton inherits Rectangle {
 
     width: 40px;
     height: 40px;
-    border-radius: self.width / 2;
+    border-radius: Theme.coin(self.width / 2);
     border-width: 1.5px;
     border-color: touch.has-hover && root.enabled ? Theme.ink-3 : root.bord;
     background: touch.pressed ? root.fond.darker(0.1) : touch.has-hover && root.enabled ? Theme.glass-hover : root.fond;
@@ -514,7 +514,7 @@ export component ChromeButton inherits Rectangle {
     callback clicked;
     width: 30px;
     height: 30px;
-    border-radius: 15px;
+    border-radius: Theme.coin(15px);
     border-width: 1.5px;
     border-color: touch.has-hover && root.close ? Theme.danger : Theme.border-strong;
     background: touch.has-hover ? (root.close ? Theme.danger : Theme.glass-hover) : Theme.control;
@@ -556,7 +556,7 @@ export component PlayButton inherits Rectangle {
 
     property <bool> survol: touch.has-hover && root.enabled;
     property <bool> appui: touch.pressed && root.enabled;
-    border-radius: self.height / 2;
+    border-radius: Theme.coin(self.height / 2);
     background: !root.enabled ? Theme.control : root.appui ? Theme.active.darker(0.08) : root.survol ? Theme.fill-hover : Theme.active;
     drop-shadow-blur: root.survol ? 22px : 0px;
     drop-shadow-color: Theme.active.with-alpha(0.25);
@@ -623,7 +623,7 @@ export component TabPill inherits Rectangle {
     height: 36px;
     min-width: contenu.preferred-width;
     horizontal-stretch: 0;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     border-width: 1.5px;
     border-color: root.checked ? Theme.active : touch.has-hover && root.enabled ? Theme.ink-3 : Theme.border-strong;
     background: root.checked ? Theme.active : touch.has-hover && root.enabled ? Theme.glass-hover : Theme.control;
@@ -642,7 +642,7 @@ export component TabPill inherits Rectangle {
             Rectangle {
                 width: 9px;
                 height: 9px;
-                border-radius: 4.5px;
+                border-radius: Theme.coin(4.5px);
                 background: root.dot;
             }
         }
@@ -682,7 +682,7 @@ export component GlassInput inherits Rectangle {
     callback accepted(string);
 
     height: 42px;
-    border-radius: self.height / 2;
+    border-radius: Theme.coin(self.height / 2);
     background: Theme.surface-2;
     border-width: 1.5px;
     border-color: input.has-focus ? Theme.ink-3 : Theme.border-field;
@@ -747,7 +747,7 @@ export component GlassCombo inherits Rectangle {
     callback selected(int);
 
     height: 44px;
-    border-radius: self.height / 2;
+    border-radius: Theme.coin(self.height / 2);
     border-width: 1.5px;
     border-color: touch.has-hover && root.enabled ? Theme.ink-3 : Theme.border-strong;
     background: touch.has-hover && root.enabled ? Theme.glass-hover : Theme.control;
@@ -788,7 +788,7 @@ export component GlassCombo inherits Rectangle {
         height: root.hauteur-liste;
         Rectangle {
             background: Theme.popup;
-            border-radius: 18px;
+            border-radius: Theme.coin(18px);
             border-width: 1.5px;
             border-color: Theme.border-strong;
             drop-shadow-blur: 18px;
@@ -807,7 +807,7 @@ export component GlassCombo inherits Rectangle {
                 }
                 for item[i] in root.model: Rectangle {
                     height: 36px;
-                    border-radius: 12px;
+                    border-radius: Theme.coin(12px);
                     background: ligne.has-hover ? Theme.popup-hover : i == root.current-index ? Theme.accent-soft : transparent;
                     animate background { duration: Theme.fast; }
                     Text {
@@ -855,7 +855,7 @@ export component ToggleSwitch inherits Rectangle {
             Rectangle {
                 width: 48px;
                 height: 28px;
-                border-radius: 14px;
+                border-radius: Theme.coin(14px);
                 background: root.checked ? Theme.toggle-on : Theme.toggle-off;
                 border-width: 1.5px;
                 border-color: root.checked ? Theme.toggle-on : Theme.border-strong;
@@ -867,7 +867,7 @@ export component ToggleSwitch inherits Rectangle {
                     y: (parent.height - self.d) / 2;
                     width: self.d;
                     height: self.d;
-                    border-radius: self.d / 2;
+                    border-radius: Theme.coin(self.d / 2);
                     background: root.checked ? Theme.on-active : Theme.ink-3;
                     animate background { duration: 220ms; easing: ease-out; }
                     animate x { duration: 260ms; easing: cubic-bezier(0.34, 1.4, 0.64, 1); }
@@ -931,7 +931,7 @@ export component GlassSlider inherits Rectangle {
     Rectangle {
         y: (parent.height - 6px) / 2;
         height: 6px;
-        border-radius: 3px;
+        border-radius: Theme.coin(3px);
         background: root.track;
     }
     Rectangle {
@@ -939,7 +939,7 @@ export component GlassSlider inherits Rectangle {
         y: (parent.height - 6px) / 2;
         height: 6px;
         width: 10px + (root.width - 20px) * root.ratio;
-        border-radius: 3px;
+        border-radius: Theme.coin(3px);
         background: root.fill;
     }
     // le bouton : cerclé de la couleur, grossit pendant qu'on le tire
@@ -949,7 +949,7 @@ export component GlassSlider inherits Rectangle {
         y: (parent.height - self.d) / 2;
         width: self.d;
         height: self.d;
-        border-radius: self.d / 2;
+        border-radius: Theme.coin(self.d / 2);
         background: Theme.on-active;
         border-width: 3px;
         border-color: root.fill;
@@ -976,13 +976,13 @@ export component GlassSlider inherits Rectangle {
 export component SlimProgress inherits Rectangle {
     in property <float> progress;
     height: 8px;
-    border-radius: 4px;
+    border-radius: Theme.coin(4px);
     background: Theme.track;
     clip: true;
     Rectangle {
         x: 0;
         width: parent.width * clamp(root.progress, 0, 1);
-        border-radius: 4px;
+        border-radius: Theme.coin(4px);
         background: Theme.active;
         animate width { duration: 250ms; easing: ease-out; }
     }
@@ -1015,7 +1015,7 @@ export component LangCombo inherits Rectangle {
     callback selected(int);
 
     height: 44px;
-    border-radius: self.height / 2;
+    border-radius: Theme.coin(self.height / 2);
     border-width: 1.5px;
     border-color: Theme.border-strong;
     background: touch.has-hover ? Theme.glass-hover : Theme.control;
@@ -1062,7 +1062,7 @@ export component LangCombo inherits Rectangle {
         height: root.hauteur-liste;
         Rectangle {
             background: Theme.popup;
-            border-radius: 18px;
+            border-radius: Theme.coin(18px);
             border-width: 1.5px;
             border-color: Theme.border-strong;
             drop-shadow-blur: 18px;
@@ -1071,7 +1071,7 @@ export component LangCombo inherits Rectangle {
                 padding: 6px;
                 for item[i] in root.model: Rectangle {
                     height: 40px;
-                    border-radius: 12px;
+                    border-radius: Theme.coin(12px);
                     background: ligne.has-hover ? Theme.popup-hover : i == root.current-index ? Theme.accent-soft : transparent;
                     animate background { duration: Theme.fast; }
                     HorizontalLayout {
@@ -1119,7 +1119,7 @@ export component Puces inherits HorizontalLayout {
         property <bool> actif: i == root.current;
         height: 32px;
         width: lab.preferred-width + 28px;
-        border-radius: 16px;
+        border-radius: Theme.coin(16px);
         background: self.actif ? Theme.active : zone.has-hover ? Theme.glass-hover : Theme.control;
         border-width: 1.5px;
         border-color: self.actif ? Theme.active : Theme.border-strong;
@@ -1146,7 +1146,7 @@ export component Etiquette inherits Rectangle {
     in property <color> couleur: Theme.accent;
     height: 22px;
     width: t.preferred-width + 14px;
-    border-radius: 11px;
+    border-radius: Theme.coin(11px);
     background: root.couleur.with-alpha(0.14);
     t := Text {
         text: root.text;
@@ -1192,7 +1192,7 @@ export component EnTetePage inherits HorizontalLayout {
         Rectangle {
             height: 24px;
             width: info.preferred-width + 16px;
-            border-radius: 12px;
+            border-radius: Theme.coin(12px);
             background: Theme.control;
             info := Text {
                 text: root.info;
@@ -1211,7 +1211,7 @@ export component EnTetePage inherits HorizontalLayout {
         Rectangle {
             height: 26px;
             width: puce.preferred-width + 20px;
-            border-radius: 13px;
+            border-radius: Theme.coin(13px);
             background: Theme.control;
             puce := Text {
                 text: root.puce;
@@ -1297,7 +1297,7 @@ component BandeImage inherits Rectangle {
 /// cadre (par défaut : tout le cadre).
 export component ImageArrondie inherits Rectangle {
     in property <image> source;
-    in property <length> rayon: 14px;
+    in property <length> rayon: Theme.coin(14px);
     in property <ImageFit> ajustement: fill;
     in property <ImageRendering> rendu: pixelated;
     in property <length> img-x: 0px;

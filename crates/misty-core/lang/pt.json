@@ -1252,6 +1252,10 @@
   "Param_Saison_NouvelAn": "O tema de Ano Novo fica ativo até 4 de janeiro.",
   "Debug_Saison_Paques": "Páscoa",
   "Debug_Saison_NouvelAn": "Ano Novo",
+  "Param_Coins": "Cantos",
+  "Param_Coins_Texte": "Arredondados ou retos, em todo o launcher.",
+  "Param_Coins_Arrondis": "Arredondados",
+  "Param_Coins_Carres": "Retos",
   "Param_ImagesFond": "Imagens de fundo",
   "Param_ImagesFond_Texte": "Capturas do jogo atrás do início e das configurações. Desativado: um fundo liso. Crédito: made by EnderMythex.",
 

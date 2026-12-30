@@ -1252,6 +1252,10 @@
   "Param_Saison_NouvelAn": "New Year theme is on until January 4.",
   "Debug_Saison_Paques": "Easter",
   "Debug_Saison_NouvelAn": "New Year",
+  "Param_Coins": "Corners",
+  "Param_Coins_Texte": "Rounded or square, in the whole launcher.",
+  "Param_Coins_Arrondis": "Rounded",
+  "Param_Coins_Carres": "Square",
   "Param_ImagesFond": "Background images",
   "Param_ImagesFond_Texte": "Game screenshots behind Home and Settings. Off: a plain background. Credit: made by EnderMythex.",
 

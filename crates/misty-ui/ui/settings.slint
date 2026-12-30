@@ -18,7 +18,7 @@
 
 import { Theme, Tr, Bulle } from "theme.slint";
 import { SettingsState, StorageRow, AppState, SettingResult, StoragePart, HomeState } from "state.slint";
-import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, MButton, GlassInput, ToggleSwitch, GlassSlider, ChromeButton, OutlinedText, IconeNuit, IconeAuto, GlassCombo } from "widgets.slint";
+import { Icon, PixelLabel, BodyText, SectionTitle, IconButton, MButton, GlassInput, ToggleSwitch, GlassSlider, ChromeButton, OutlinedText, IconeNuit, IconeAuto, GlassCombo, Puces } from "widgets.slint";
 import { ScrollView } from "std-widgets.slint";
 
 // ───────────────────────── Petits éléments ─────────────────────────
@@ -49,7 +49,7 @@ component Entete inherits VerticalLayout {
 component Carte inherits Rectangle {
     in property <length> spacing: 16px;
     in property <length> marge: 24px;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
@@ -63,7 +63,7 @@ component Carte inherits Rectangle {
 
 /// Carte qui empile des lignes (`Ligne`, `LigneInterrupteur`…), séparées par un trait.
 component Groupe inherits Rectangle {
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
@@ -144,7 +144,7 @@ component Blocs inherits Rectangle {
         y: 0;
         width: root.bloc;
         height: root.height;
-        border-radius: 2px;
+        border-radius: Theme.coin(2px);
         background: i < root.plein ? Theme.active : Theme.control;
         animate background { duration: Theme.fast; }
     }
@@ -195,7 +195,7 @@ component Curseur inherits Rectangle {
         y: (root.height - 6px) / 2;
         width: root.course;
         height: 6px;
-        border-radius: 3px;
+        border-radius: Theme.coin(3px);
         background: Theme.control;
     }
     // partie choisie
@@ -204,7 +204,7 @@ component Curseur inherits Rectangle {
         y: (root.height - 6px) / 2;
         width: root.course * root.ratio;
         height: 6px;
-        border-radius: 3px;
+        border-radius: Theme.coin(3px);
         background: Theme.active;
         animate width { duration: zone.pressed ? 0ms : Theme.fast; easing: ease-out; }
     }
@@ -215,7 +215,7 @@ component Curseur inherits Rectangle {
             y: (root.height - 4px) / 2;
             width: 4px;
             height: 4px;
-            border-radius: 2px;
+            border-radius: Theme.coin(2px);
             background: i / root.pas <= root.ratio ? Theme.on-active.with-alpha(0.55) : Theme.ink-4.with-alpha(0.6);
         }
     }
@@ -225,7 +225,7 @@ component Curseur inherits Rectangle {
         y: (root.height - root.poignee) / 2;
         width: root.poignee;
         height: root.poignee;
-        border-radius: root.poignee / 2;
+        border-radius: Theme.coin(root.poignee / 2);
         background: Theme.surface;
         border-width: 2px;
         border-color: Theme.active;
@@ -277,7 +277,7 @@ component ChampNombre inherits Rectangle {
     callback edited(string);
     width: 80px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: Theme.surface-2;
     border-width: 1.5px;
     border-color: champ.has-focus ? Theme.active : Theme.border-field;
@@ -310,7 +310,7 @@ component Rond inherits Rectangle {
     callback clicked;
     width: 40px;
     height: 40px;
-    border-radius: 20px;
+    border-radius: Theme.coin(20px);
     background: zone.has-hover ? Theme.border-strong : Theme.control;
     border-width: 1.5px;
     border-color: Theme.border-strong;
@@ -331,7 +331,7 @@ component Radio inherits Rectangle {
     in property <bool> checked;
     width: 16px;
     height: 16px;
-    border-radius: 8px;
+    border-radius: Theme.coin(8px);
     background: root.checked ? Theme.active : transparent;
     border-width: 1.5px;
     border-color: root.checked ? Theme.active : Theme.border-strong;
@@ -339,7 +339,7 @@ component Radio inherits Rectangle {
     Rectangle {
         width: 6px;
         height: 6px;
-        border-radius: 3px;
+        border-radius: Theme.coin(3px);
         background: Theme.on-active;
         opacity: root.checked ? 1 : 0;
         animate opacity { duration: Theme.normal; }
@@ -356,7 +356,7 @@ component TuileCanal inherits Rectangle {
     min-width: 120px;
     preferred-width: 120px;
     min-height: tuile.preferred-height;
-    border-radius: 16px;
+    border-radius: Theme.coin(16px);
     background: root.checked ? Theme.surface-2 : touch.has-hover ? Theme.surface-2.with-alpha(0.6) : transparent;
     border-width: 1.5px;
     border-color: root.checked ? Theme.active : touch.has-hover ? Theme.border-strong : Theme.border;
@@ -404,7 +404,7 @@ component CarteTheme inherits Rectangle {
     in property <bool> checked;
     callback clicked;
     height: 120px;
-    border-radius: 18px;
+    border-radius: Theme.coin(18px);
     background: Theme.surface-2;
     border-width: 1.5px;
     border-color: root.checked ? Theme.ink : touch.has-hover ? Theme.border-strong : Theme.border;
@@ -415,14 +415,14 @@ component CarteTheme inherits Rectangle {
         y: 10px;
         width: parent.width - 20px;
         height: 70px;
-        border-radius: 10px;
+        border-radius: Theme.coin(10px);
         background: root.genre == 1 ? #070809 : root.genre == 0 ? #F1F3F7 : #5E6B80;
         Rectangle {
             x: 14px;
             y: parent.height - 26px;
             width: 40px;
             height: 14px;
-            border-radius: 7px;
+            border-radius: Theme.coin(7px);
             background: root.genre == 0 ? #1C2335 : #F1F2F4;
         }
         Rectangle {
@@ -430,7 +430,7 @@ component CarteTheme inherits Rectangle {
             y: parent.height - 26px;
             width: 22px;
             height: 14px;
-            border-radius: 7px;
+            border-radius: Theme.coin(7px);
             background: root.genre == 0 ? #A9AFBA : root.genre == 1 ? #4A4D55 : #A7AFBD;
         }
     }
@@ -486,7 +486,7 @@ component LigneCompte inherits Rectangle {
             Rectangle {
                 width: 52px;
                 height: 52px;
-                border-radius: 26px;
+                border-radius: Theme.coin(26px);
                 background: Theme.control;
                 border-width: root.active ? 2px : 1.5px;
                 border-color: root.active ? Theme.online : Theme.border-strong;
@@ -529,7 +529,7 @@ component LigneCompte inherits Rectangle {
             Rectangle {
                 height: 26px;
                 width: actif.preferred-width + 22px;
-                border-radius: 13px;
+                border-radius: Theme.coin(13px);
                 background: Theme.online-bg;
                 actif := Text {
                     text: Tr.t("Compte_Actif");
@@ -591,7 +591,7 @@ component LigneLangue inherits Rectangle {
             Rectangle {
                 width: 46px;
                 height: 34px;
-                border-radius: 8px;
+                border-radius: Theme.coin(8px);
                 border-width: root.checked ? 2px : 1.5px;
                 border-color: root.checked ? Theme.active : Theme.border-strong;
                 animate border-color { duration: Theme.normal; }
@@ -655,7 +655,7 @@ component LigneOnglet inherits Rectangle {
             Rectangle {
                 width: 36px;
                 height: 36px;
-                border-radius: 18px;
+                border-radius: Theme.coin(18px);
                 background: Theme.control;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -690,7 +690,7 @@ component CarteInfo inherits Rectangle {
     in property <string> bouton;
     in property <bool> pointille;
     callback clicked;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: Theme.menu;
     border-width: 1.5px;
     border-color: Theme.border;
@@ -743,7 +743,7 @@ component LigneLien inherits Rectangle {
     if root.lien: Rectangle {
         y: 1.5px;
         height: parent.height - 1.5px;
-        border-radius: 12px;
+        border-radius: Theme.coin(12px);
         background: zone.has-hover ? Theme.surface-2 : transparent;
         animate background { duration: Theme.fast; }
     }
@@ -763,7 +763,7 @@ component LigneLien inherits Rectangle {
             Rectangle {
                 width: 44px;
                 height: 44px;
-                border-radius: 22px;
+                border-radius: Theme.coin(22px);
                 background: Theme.control;
                 border-width: 1.5px;
                 border-color: Theme.border-strong;
@@ -815,7 +815,7 @@ component Resultat inherits Rectangle {
     in property <SettingResult> r;
     callback clicked;
     height: 52px;
-    border-radius: 14px;
+    border-radius: Theme.coin(14px);
     background: zone.has-hover ? Theme.surface-2 : transparent;
     animate background { duration: Theme.fast; }
     VerticalLayout {
@@ -866,7 +866,7 @@ component LigneStockage inherits Rectangle {
     Rectangle {
         y: 1.5px;
         height: parent.height - 1.5px;
-        border-radius: 14px;
+        border-radius: Theme.coin(14px);
         background: zone.has-hover && root.r.expandable ? Theme.surface-2 : transparent;
         animate background { duration: Theme.fast; }
     }
@@ -888,7 +888,7 @@ component LigneStockage inherits Rectangle {
             if !root.r.locked: Rectangle {
                 width: 20px;
                 height: 20px;
-                border-radius: 6px;
+                border-radius: Theme.coin(6px);
                 border-width: 1.5px;
                 border-color: root.r.selected ? Theme.active : case.has-hover ? Theme.ink-3 : Theme.border-strong;
                 background: root.r.selected ? Theme.active : Theme.surface;
@@ -906,7 +906,7 @@ component LigneStockage inherits Rectangle {
             if root.r.niveau == 0: Rectangle {
                 width: 12px;
                 height: 12px;
-                border-radius: 3px;
+                border-radius: Theme.coin(3px);
                 background: root.nuance;
             }
         }
@@ -981,7 +981,7 @@ component PageStockage inherits VerticalLayout {
         Rectangle {
             width: 44px;
             height: 44px;
-            border-radius: 22px;
+            border-radius: Theme.coin(22px);
             background: retour.has-hover ? Theme.border-strong : Theme.control;
             border-width: 1.5px;
             border-color: Theme.border-strong;
@@ -1039,7 +1039,7 @@ component PageStockage inherits VerticalLayout {
                 Rectangle {
                     x: 0;
                     width: max(0px, parent.width - 4px);
-                    border-radius: 6px;
+                    border-radius: Theme.coin(6px);
                     background: Nuances.de(i);
                     animate width { duration: 420ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
                 }
@@ -1049,7 +1049,7 @@ component PageStockage inherits VerticalLayout {
     // la sélection : sa taille, Supprimer, Désélectionner
     if SettingsState.storage-selected-count > 0 && !SettingsState.storage-busy: Rectangle {
         height: 52px;
-        border-radius: 26px;
+        border-radius: Theme.coin(26px);
         background: Theme.surface-2;
         border-width: 1.5px;
         border-color: Theme.border-strong;
@@ -1094,7 +1094,7 @@ component PageStockage inherits VerticalLayout {
     }
     if !SettingsState.storage-busy: Rectangle {
         vertical-stretch: 1;
-        border-radius: 24px;
+        border-radius: Theme.coin(24px);
         background: Theme.menu;
         border-width: 1.5px;
         border-color: Theme.border;
@@ -1126,7 +1126,7 @@ component SectionReglage inherits Rectangle {
     in property <bool> actif;
     callback clicked;
     height: 48px;
-    border-radius: 24px;
+    border-radius: Theme.coin(24px);
     background: root.actif ? Theme.active : zone.has-hover ? Theme.control : transparent;
     animate background { duration: Theme.normal; easing: ease-out; }
     Text {
@@ -1444,7 +1444,7 @@ export component SettingsModal inherits Rectangle {
                                     Rectangle {
                                         horizontal-stretch: 1;
                                         height: 40px;
-                                        border-radius: 20px;
+                                        border-radius: Theme.coin(20px);
                                         background: Theme.surface-2;
                                         border-width: 1.5px;
                                         border-color: Theme.border-field;
@@ -1594,7 +1594,7 @@ export component SettingsModal inherits Rectangle {
                         }
                         // ajouter un compte : carte en pointillés (un contour discret)
                         Rectangle {
-                            border-radius: 24px;
+                            border-radius: Theme.coin(24px);
                             border-width: 1.5px;
                             border-color: Theme.border-strong;
                             min-height: ajout.preferred-height;
@@ -1689,13 +1689,13 @@ export component SettingsModal inherits Rectangle {
                                 for c[i] in Theme.accents: Rectangle {
                                     width: 32px;
                                     height: 32px;
-                                    border-radius: 16px;
+                                    border-radius: Theme.coin(16px);
                                     border-width: Theme.accent-choice == i ? 2.5px : 1.5px;
                                     border-color: Theme.accent-choice == i ? Theme.ink-strong : Theme.border-strong;
                                     Rectangle {
                                         width: 22px;
                                         height: 22px;
-                                        border-radius: 11px;
+                                        border-radius: Theme.coin(11px);
                                         // la première : la couleur du thème (moitié clair, moitié sombre)
                                         background: i == 0 ? @linear-gradient(135deg, #F1F2F4 0%, #F1F2F4 50%, #1C2335 50%, #1C2335 100%) : c;
                                     }
@@ -1708,7 +1708,7 @@ export component SettingsModal inherits Rectangle {
                                 Rectangle {
                                     width: 32px;
                                     height: 32px;
-                                    border-radius: 16px;
+                                    border-radius: Theme.coin(16px);
                                     border-width: Theme.accent-choice == 255 ? 2.5px : 1.5px;
                                     border-color: Theme.accent-choice == 255 ? Theme.ink-strong : Theme.border-strong;
                                     Rectangle {
@@ -1723,7 +1723,7 @@ export component SettingsModal inherits Rectangle {
                                         if Theme.accent-choice == 255: Rectangle {
                                             width: 10px;
                                             height: 10px;
-                                            border-radius: 5px;
+                                            border-radius: Theme.coin(5px);
                                             background: Theme.accent-perso;
                                             border-width: 1.5px;
                                             border-color: #FFFFFF;
@@ -1768,7 +1768,7 @@ export component SettingsModal inherits Rectangle {
                                     Rectangle {
                                         width: parent.width;
                                         height: parent.height;
-                                        border-radius: self.width / 2;
+                                        border-radius: Theme.coin(self.width / 2);
                                         border-width: 1.5px;
                                         border-color: Theme.border-strong;
                                     }
@@ -1777,7 +1777,7 @@ export component SettingsModal inherits Rectangle {
                                         y: parent.height / 2 + SettingsState.wheel-y * parent.height / 2 - self.height / 2;
                                         width: 20px;
                                         height: 20px;
-                                        border-radius: 10px;
+                                        border-radius: Theme.coin(10px);
                                         background: Theme.accent-perso;
                                         border-width: 3px;
                                         border-color: #FFFFFF;
@@ -1817,7 +1817,7 @@ export component SettingsModal inherits Rectangle {
                                         Rectangle {
                                             y: 4px;
                                             height: 14px;
-                                            border-radius: 7px;
+                                            border-radius: Theme.coin(7px);
                                             background: @linear-gradient(90deg, #000000 0%, SettingsState.wheel-pure 100%);
                                             border-width: 1px;
                                             border-color: Theme.border-strong;
@@ -1826,7 +1826,7 @@ export component SettingsModal inherits Rectangle {
                                             x: SettingsState.wheel-value * (parent.width - self.width);
                                             width: 22px;
                                             height: 22px;
-                                            border-radius: 11px;
+                                            border-radius: Theme.coin(11px);
                                             background: Theme.accent-perso;
                                             border-width: 3px;
                                             border-color: #FFFFFF;
@@ -1861,14 +1861,14 @@ export component SettingsModal inherits Rectangle {
                                         height: 40px;
                                         Rectangle {
                                             width: 40px;
-                                            border-radius: 20px;
+                                            border-radius: Theme.coin(20px);
                                             background: Theme.accent-perso;
                                             border-width: 1.5px;
                                             border-color: Theme.border-strong;
                                         }
                                         Rectangle {
                                             horizontal-stretch: 1;
-                                            border-radius: 20px;
+                                            border-radius: Theme.coin(20px);
                                             background: Theme.surface-2;
                                             border-width: 1.5px;
                                             border-color: code.has-focus ? Theme.border-strong : Theme.border-field;
@@ -1889,8 +1889,20 @@ export component SettingsModal inherits Rectangle {
                             }
                         }
                         Groupe {
-                            LigneInterrupteur {
+                            Ligne {
                                 trait: false;
+                                titre: Tr.t("Param_Coins");
+                                texte: Tr.t("Param_Coins_Texte");
+                                VerticalLayout {
+                                    alignment: center;
+                                    Puces {
+                                        model: [Tr.t("Param_Coins_Arrondis"), Tr.t("Param_Coins_Carres")];
+                                        current: Theme.carre ? 1 : 0;
+                                        selected(i) => { SettingsState.corners-picked(i); }
+                                    }
+                                }
+                            }
+                            LigneInterrupteur {
                                 titre: Tr.t("Param_Saison");
                                 texte: Tr.t("Param_Saison_Texte");
                                 checked <=> SettingsState.seasonal;
@@ -1988,7 +2000,6 @@ export component SettingsModal inherits Rectangle {
                             LigneOnglet { icone: "garde-robe"; titre: Tr.t("Onglet_Skin"); checked: AppState.nav-skin; toggled(v) => { SettingsState.sidebar-toggled("skin", v); } }
                             LigneOnglet { icone: "instances"; titre: Tr.t("Onglet_Profils"); checked: AppState.nav-profils; toggled(v) => { SettingsState.sidebar-toggled("profils", v); } }
                             LigneOnglet { icone: "globe"; titre: Tr.t("Onglet_Serveurs"); checked: AppState.nav-serveurs; toggled(v) => { SettingsState.sidebar-toggled("serveurs", v); } }
-                            LigneOnglet { icone: "composants"; titre: Tr.t("Onglet_Composants"); checked: AppState.nav-composants; toggled(v) => { SettingsState.sidebar-toggled("composants", v); } }
                             LigneOnglet { icone: "amis"; titre: Tr.t("Onglet_Amis"); checked: AppState.nav-amis; toggled(v) => { SettingsState.sidebar-toggled("amis", v); } }
                             LigneOnglet { icone: "galerie"; titre: Tr.t("Onglet_Galerie"); checked: AppState.nav-galerie; toggled(v) => { SettingsState.sidebar-toggled("galerie", v); } }
                             LigneOnglet { icone: "dossier"; titre: Tr.t("Nav_Dossier"); checked: AppState.nav-dossier; toggled(v) => { SettingsState.sidebar-toggled("dossier", v); } }
@@ -2008,7 +2019,7 @@ export component SettingsModal inherits Rectangle {
                     // ══════════ Language ══════════
                     if SettingsState.search == "" && root.tab == 3: Volet {
                         Rectangle {
-                            border-radius: 24px;
+                            border-radius: Theme.coin(24px);
                             background: Theme.menu;
                             border-width: 1.5px;
                             border-color: Theme.border;
@@ -2027,7 +2038,7 @@ export component SettingsModal inherits Rectangle {
                                         y: floor(i / grille.colonnes) * (grille.case-h + grille.ecart);
                                         width: grille.case-l;
                                         height: grille.case-h;
-                                        border-radius: 14px;
+                                        border-radius: Theme.coin(14px);
                                         clip: true;
                                         background: i == SettingsState.lang-index ? Theme.surface-2 : transparent;
                                         border-width: 1.5px;
@@ -2077,7 +2088,7 @@ export component SettingsModal inherits Rectangle {
                                     Rectangle {
                                         height: 36px;
                                         width: min(300px, chemin-dossier.preferred-width + 54px);
-                                        border-radius: 18px;
+                                        border-radius: Theme.coin(18px);
                                         background: Theme.surface-2;
                                         border-width: 1.5px;
                                         border-color: Theme.border-field;
@@ -2153,7 +2164,7 @@ export component SettingsModal inherits Rectangle {
                             // une part par catégorie, de la plus grosse (blanc) à la plus petite
                             barre := Rectangle {
                                 height: 22px;
-                                border-radius: 6px;
+                                border-radius: Theme.coin(6px);
                                 background: Theme.control;
                                 clip: true;
                                 for p[i] in SettingsState.storage-parts: Rectangle {
@@ -2178,7 +2189,7 @@ export component SettingsModal inherits Rectangle {
                                         Rectangle {
                                             width: 8px;
                                             height: 8px;
-                                            border-radius: 2px;
+                                            border-radius: Theme.coin(2px);
                                             background: p.shade;
                                         }
                                     }
@@ -2289,7 +2300,7 @@ export component SettingsModal inherits Rectangle {
                                 Rectangle {
                                     width: 72px;
                                     height: 72px;
-                                    border-radius: 20px;
+                                    border-radius: Theme.coin(20px);
                                     background: Theme.control;
                                     border-width: 1.5px;
                                     border-color: Theme.border-strong;
@@ -2388,7 +2399,7 @@ export component SettingsModal inherits Rectangle {
                                     Rectangle {
                                         height: 30px;
                                         width: pastille.preferred-width;
-                                        border-radius: 15px;
+                                        border-radius: Theme.coin(15px);
                                         background: SettingsState.network-state == 0 ? Theme.online-bg
                                             : SettingsState.network-state == 1 ? (Theme.dark ? #2A2112 : #FEF3C7)
                                             : SettingsState.network-state == 2 ? (Theme.dark ? #2A1416 : #FEE2E2)
@@ -2402,7 +2413,7 @@ export component SettingsModal inherits Rectangle {
                                                 Rectangle {
                                                     width: 8px;
                                                     height: 8px;
-                                                    border-radius: 4px;
+                                                    border-radius: Theme.coin(4px);
                                                     background: SettingsState.network-state == 0 ? Theme.online
                                                         : SettingsState.network-state == 1 ? #F59E0B
                                                         : SettingsState.network-state == 2 ? Theme.danger
@@ -2449,7 +2460,7 @@ export component SettingsModal inherits Rectangle {
                                 spacing: 10px;
                                 Rectangle {
                                     height: 220px;
-                                    border-radius: 14px;
+                                    border-radius: Theme.coin(14px);
                                     background: Theme.control;
                                     border-width: 1.5px;
                                     border-color: Theme.border;

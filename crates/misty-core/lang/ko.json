@@ -1222,6 +1222,10 @@
   "Param_Saison_NouvelAn": "새해 테마는 1월 4일까지 켜져 있습니다.",
   "Debug_Saison_Paques": "부활절",
   "Debug_Saison_NouvelAn": "새해",
+  "Param_Coins": "모서리",
+  "Param_Coins_Texte": "런처 전체의 모서리를 둥글게 또는 각지게 표시합니다.",
+  "Param_Coins_Arrondis": "둥글게",
+  "Param_Coins_Carres": "각지게",
   "Param_ImagesFond": "배경 이미지",
   "Param_ImagesFond_Texte": "홈과 설정 뒤에 표시되는 게임 스크린샷입니다. 끄면 단색 배경이 됩니다. 제작: made by EnderMythex.",
 
