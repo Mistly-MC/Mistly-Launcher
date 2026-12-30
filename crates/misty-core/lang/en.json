@@ -615,6 +615,8 @@
   "Param_PackOptimisation": "Optimization pack",
   "Param_PackOptimisation_Texte": "Adds Sodium, Iris (shaders), Lithium, FerriteCore, EntityCulling, ImmediatelyFast and ModernFix to profiles with Mistly Client (FoamFix on Forge 1.7.10 to 1.12.2): performance mods only. A modpack that already has its own optimization mods is left as it is.",
   "Home_TelechargementOptimisation": "Downloading the optimization pack…",
+  "Param_Hotwire_Texte": "Add, remove and update mods while you play, without restarting (H key). A mod by Irene (Moonshee), offered with permission. Beta: some mods may misbehave. Mistly downloads it from Modrinth when a game starts, on Fabric 1.21.1 and later with Mistly Client.",
+  "Home_TelechargementHotwire": "Downloading Hotwire…",
   "Param_Console": "Open the console when the game starts",
   "Param_Console_Texte": "Shows the game logs live over the launcher. You can always open it with the button next to Play.",
   "Param_Telemetrie": "Send anonymous usage data",

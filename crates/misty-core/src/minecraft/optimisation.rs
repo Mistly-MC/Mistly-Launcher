@@ -166,14 +166,14 @@ async fn resoudre(
 }
 
 /// Les versions épinglées déjà lues (identifiant → version, `None` si illisible).
-type Epinglees = HashMap<String, Option<modrinth::VersionModrinth>>;
+pub(super) type Epinglees = HashMap<String, Option<modrinth::VersionModrinth>>;
 
 /// La version d'un mod à prendre pour cette version du jeu, parmi celles que Modrinth donne (de
 /// la plus récente à la plus ancienne) : une version stable si elle existe, et dont chaque
 /// dépendance épinglée (Iris demande « sa » version de Sodium) existe aussi pour cette version du
 /// jeu. Iris 1.11.4 se dit compatible avec 26.1, mais il exige Sodium 0.9.2, qui ne l'est
 /// qu'avec 26.1.2 : c'est alors Iris 1.10.9 (et Sodium 0.8.9) qui est pris.
-async fn choisir(
+pub(super) async fn choisir(
     liste: Vec<modrinth::VersionModrinth>,
     version_mc: &str,
     epinglees: &mut Epinglees,
@@ -324,13 +324,13 @@ pub async fn telecharger(version_mc: &str, loader: &str) -> anyhow::Result<Vec<P
 
 /// Ce qu'un jar Fabric dit de lui dans `fabric.mod.json` : son identifiant, sa version, et les
 /// versions qu'il exige des autres mods (identifiant → une des contraintes).
-struct ModFabric {
+pub(super) struct ModFabric {
     id: String,
     version: String,
-    exige: Vec<(String, Vec<String>)>,
+    pub(super) exige: Vec<(String, Vec<String>)>,
 }
 
-fn lire_fabric(jar: &Path) -> Option<ModFabric> {
+pub(super) fn lire_fabric(jar: &Path) -> Option<ModFabric> {
     let mut zip = zip::ZipArchive::new(fs::File::open(jar).ok()?).ok()?;
     let mut texte = String::new();
     std::io::Read::read_to_string(&mut zip.by_name("fabric.mod.json").ok()?, &mut texte).ok()?;
@@ -383,7 +383,7 @@ fn comparer(a: &[u64], b: &[u64]) -> std::cmp::Ordering {
 
 /// `version` respecte-t-elle une contrainte de Fabric (« 0.5.3 », « >=0.5 <0.6 », « ~26.1 »,
 /// « 0.8.x », « 0.5.9 || 0.5.11 ») ? None : forme inconnue (on ne refuse alors rien).
-fn satisfait(version: &str, contrainte: &str) -> Option<bool> {
+pub(super) fn satisfait(version: &str, contrainte: &str) -> Option<bool> {
     let v = nombres(version)?;
     let mut resultat = false;
     for alternative in contrainte.split("||") {
@@ -542,7 +542,7 @@ async fn remplacer(
 }
 
 /// Les jars d'un dossier.
-fn jars(dossier: &Path) -> Vec<PathBuf> {
+pub(super) fn jars(dossier: &Path) -> Vec<PathBuf> {
     let Ok(lecture) = fs::read_dir(dossier) else {
         return Vec::new();
     };
@@ -571,7 +571,7 @@ fn est_notre(chemin: &Path) -> bool {
 
 /// Identifiants des mods d'un jar : `id` de `fabric.mod.json`, `modid` de `mcmod.info` (Forge
 /// 1.7.10 à 1.12.2), `modId` des tables `[[mods]]` de `mods.toml`.
-fn mod_ids(chemin: &Path) -> Vec<String> {
+pub(super) fn mod_ids(chemin: &Path) -> Vec<String> {
     let Ok(f) = fs::File::open(chemin) else {
         return Vec::new();
     };
@@ -721,7 +721,7 @@ pub struct Pose {
 
 /// Retire un jar du pack ; s'il est encore là après (fichier ouvert par une partie), il va dans
 /// `bloques`.
-fn retirer_jar(chemin: &Path, bloques: &mut Vec<PathBuf>) {
+pub(super) fn retirer_jar(chemin: &Path, bloques: &mut Vec<PathBuf>) {
     if let Err(e) = fs::remove_file(chemin) {
         if chemin.exists() {
             journal::info(&format!("{} non retiré : {e}", chemin.display()));

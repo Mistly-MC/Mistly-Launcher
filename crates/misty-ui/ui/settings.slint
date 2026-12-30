@@ -1384,6 +1384,26 @@ export component SettingsModal inherits Rectangle {
                                 checked <=> SettingsState.optimisation-pack;
                                 toggled(v) => { SettingsState.optimisation-pack-toggled(v); }
                             }
+                            if SettingsState.misty-client-available: Ligne {
+                                titre: "Hotwire";
+                                texte: Tr.t("Param_Hotwire_Texte");
+                                MButton {
+                                    text: "Modrinth";
+                                    clicked => { SettingsState.hotwire-link(0); }
+                                }
+                                MButton {
+                                    text: "GitHub";
+                                    clicked => { SettingsState.hotwire-link(1); }
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    ToggleSwitch {
+                                        width: 48px;
+                                        checked <=> SettingsState.hotwire;
+                                        toggled(v) => { SettingsState.hotwire-toggled(v); }
+                                    }
+                                }
+                            }
                             LigneInterrupteur {
                                 titre: Tr.t("Param_Console");
                                 texte: Tr.t("Param_Console_Texte");

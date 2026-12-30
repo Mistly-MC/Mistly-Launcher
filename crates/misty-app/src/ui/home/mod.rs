@@ -18,7 +18,7 @@ use crate::{AppState, HomeState};
 use misty_core::minecraft::instances::{self, Instance};
 use misty_core::minecraft::{install, java, launch, loaders, FileProgress, McDirs};
 use misty_core::{
-    auth::account, contenu::content, minecraft::client, minecraft::connecteur,
+    auth::account, contenu::content, minecraft::client, minecraft::connecteur, minecraft::hotwire,
     minecraft::optimisation, social::discord, social::pseudos, systeme::journal, systeme::loc,
     systeme::reglages, systeme::telemetry,
 };

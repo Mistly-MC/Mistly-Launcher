@@ -595,6 +595,8 @@
   "Param_PackOptimisation": "Paket optimasi",
   "Param_PackOptimisation_Texte": "Menambahkan Sodium, Iris (shader), Lithium, FerriteCore, EntityCulling, ImmediatelyFast, dan ModernFix ke profil dengan Mistly Client (FoamFix di Forge 1.7.10 sampai 1.12.2): hanya mod performa. Modpack yang sudah punya mod optimasi sendiri dibiarkan apa adanya.",
   "Home_TelechargementOptimisation": "Mengunduh paket optimasi…",
+  "Param_Hotwire_Texte": "Tambah, hapus, dan perbarui mod saat bermain, tanpa memulai ulang (tombol H). Mod buatan Irene (Moonshee), ditawarkan dengan izinnya. Beta: beberapa mod bisa bermasalah. Mistly mengunduhnya dari Modrinth saat game dimulai, di Fabric 1.21.1 ke atas dengan Mistly Client.",
+  "Home_TelechargementHotwire": "Mengunduh Hotwire…",
   "Param_Console": "Buka konsol saat game dimulai",
   "Param_Console_Texte": "Menampilkan log game secara langsung di atas launcher. Tombol di samping Main membukanya kapan saja.",
   "Param_Telemetrie": "Kirim data penggunaan anonim",

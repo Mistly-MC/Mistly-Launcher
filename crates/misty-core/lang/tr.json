@@ -595,6 +595,8 @@
   "Param_PackOptimisation": "Optimizasyon paketi",
   "Param_PackOptimisation_Texte": "Mistly Client olan profillere Sodium, Iris (gölgelendiriciler), Lithium, FerriteCore, EntityCulling, ImmediatelyFast ve ModernFix ekler (Forge 1.7.10–1.12.2'de FoamFix): yalnızca performans modları. Kendi optimizasyon modları olan bir mod paketi olduğu gibi kalır.",
   "Home_TelechargementOptimisation": "Optimizasyon paketi indiriliyor…",
+  "Param_Hotwire_Texte": "Oynarken mod ekle, kaldır ve güncelle, yeniden başlatmadan (H tuşu). Irene (Moonshee) tarafından yapılan bir mod, izniyle sunuluyor. Beta: bazı modlar sorun çıkarabilir. Mistly, Mistly Client'lı Fabric 1.21.1 ve sonrasında oyun başlarken onu Modrinth'ten indirir.",
+  "Home_TelechargementHotwire": "Hotwire indiriliyor…",
   "Param_Console": "Oyun başlayınca konsolu aç",
   "Param_Console_Texte": "Oyun günlüklerini başlatıcının üzerinde canlı gösterir. Oyna düğmesinin yanındaki düğmeyle her zaman açabilirsin.",
   "Param_Telemetrie": "Anonim kullanım verisi gönder",
