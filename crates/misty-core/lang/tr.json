@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "İndirilemedi",
   "Home_Lancement": "Minecraft başlatılıyor…",
   "Home_Lance": "{0} çalışıyor, iyi eğlenceler!",
+  "Home_ModsIgnores": "Minecraft {0} için değil, bu oyunda yüklenmedi: {1}",
   "Home_EchecLancement": "Başlatma başarısız",
   "Home_LancementImpossible": "Oyun başlatılamadı",
   "Compte_SeConnecter": "Giriş yap",

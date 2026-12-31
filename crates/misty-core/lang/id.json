@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "Tidak dapat mengunduh",
   "Home_Lancement": "Menjalankan Minecraft…",
   "Home_Lance": "{0} berjalan, selamat bermain!",
+  "Home_ModsIgnores": "Bukan untuk Minecraft {0}, tidak dimuat di permainan ini: {1}",
   "Home_EchecLancement": "Gagal menjalankan",
   "Home_LancementImpossible": "Tidak dapat menjalankan game",
   "Compte_SeConnecter": "Masuk",

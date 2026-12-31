@@ -119,6 +119,7 @@
   "Home_TelechargementImpossible": "Не удалось скачать",
   "Home_Lancement": "Запуск Minecraft…",
   "Home_Lance": "{0} запущен, приятной игры!",
+  "Home_ModsIgnores": "Не для Minecraft {0}, не загружены в этой игре: {1}",
   "Home_EchecLancement": "Ошибка запуска",
   "Home_LancementImpossible": "Не удалось запустить игру",
 

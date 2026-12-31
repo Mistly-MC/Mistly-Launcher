@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "Не вдалося завантажити",
   "Home_Lancement": "Запуск Minecraft…",
   "Home_Lance": "{0} працює, гарної гри!",
+  "Home_ModsIgnores": "Не для Minecraft {0}, не завантажені в цій грі: {1}",
   "Home_EchecLancement": "Запуск не вдався",
   "Home_LancementImpossible": "Не вдалося запустити гру",
   "Compte_SeConnecter": "Увійти",

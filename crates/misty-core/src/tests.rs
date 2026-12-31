@@ -51,6 +51,7 @@ async fn verifier(id: &str) {
         plein_ecran: false,
         serveur: None,
         mods_en_plus: None,
+        mods_ignores: Vec::new(),
     };
     let cmd = launch::preparer(&dirs, &v, &options).unwrap();
     let args: Vec<String> = cmd
@@ -325,6 +326,7 @@ async fn demarre_avec_le_pack() {
             plein_ecran: false,
             serveur: None,
             mods_en_plus: None,
+            mods_ignores: Vec::new(),
         };
         let cmd = launch::preparer(&dirs, &v, &options).unwrap();
         let mut xvfb = std::process::Command::new("xvfb-run");
@@ -438,7 +440,7 @@ async fn deux_versions_en_meme_temps() {
         let pack = optimisation::telecharger(version, loaders::FABRIC)
             .await
             .unwrap();
-        let pose = optimisation::preparer(&a_part, &jeu, true, Some(&pack));
+        let pose = optimisation::preparer(&a_part, &jeu, true, Some(&pack), &[]);
         assert!(pose.bloques.is_empty());
         let options = launch::Options {
             joueur: launch::Joueur {
@@ -454,6 +456,7 @@ async fn deux_versions_en_meme_temps() {
             plein_ecran: false,
             serveur: None,
             mods_en_plus: Some(a_part.join("mods")),
+            mods_ignores: Vec::new(),
         };
         let mut cmd = launch::preparer(&dirs, &v, &options).unwrap();
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -559,7 +562,7 @@ async fn deux_versions_forge_en_meme_temps() {
         let pack = optimisation::telecharger(version, loaders::FORGE)
             .await
             .unwrap();
-        let pose = optimisation::preparer(&a_part, &jeu, true, Some(&pack));
+        let pose = optimisation::preparer(&a_part, &jeu, true, Some(&pack), &[]);
         assert!(pose.bloques.is_empty());
         let options = launch::Options {
             joueur: launch::Joueur {
@@ -575,6 +578,7 @@ async fn deux_versions_forge_en_meme_temps() {
             plein_ecran: false,
             serveur: None,
             mods_en_plus: Some(a_part.join("mods")),
+            mods_ignores: Vec::new(),
         };
         let mut cmd = launch::preparer(&dirs, &v, &options).unwrap();
         cmd.stdout(Stdio::piped()).stderr(Stdio::piped());

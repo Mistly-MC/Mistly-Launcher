@@ -134,12 +134,13 @@ fn loader_trop_ancien(jars: &[PathBuf], loader: &str) -> bool {
 /// Avant de lancer le jeu, après le pack d'optimisation : pose `voulus` (voir `telecharger`) dans
 /// `<dossier_mistly>/mods`, et retire ce que le launcher y avait posé d'autre. Un mod déjà là (celui
 /// du joueur, ou Fabric API du pack) n'est pas doublé. `loader` : la version de Fabric Loader de la
-/// partie. Renvoie les jars qui n'ont pas pu partir (gardés par une autre partie).
+/// partie ; `ecartes` : les mods du joueur que Fabric ignorera (`tri`). Renvoie les jars qui n'ont pas pu partir (gardés par une autre partie).
 pub fn preparer(
     dossier_mistly: &Path,
     dossier_joueur: &Path,
     voulus: &[PathBuf],
     loader: Option<&str>,
+    ecartes: &[PathBuf],
 ) -> Vec<PathBuf> {
     let mods = dossier_mistly.join("mods");
     let est_notre = |p: &Path| {
@@ -156,6 +157,7 @@ pub fn preparer(
         .partition(|p| est_notre(p));
     if dossier_joueur != dossier_mistly {
         autres.extend(optimisation::jars(&dossier_joueur.join("mods")));
+        autres.retain(|p| !ecartes.contains(p));
     }
     let deja: HashSet<String> = if voulus.is_empty() {
         HashSet::new()
@@ -242,7 +244,7 @@ mod tests {
         let (a_part, jeu) = (base.join("a-part"), base.join("jeu"));
 
         // seul : avec Fabric API, à côté des mods du joueur sans y toucher
-        assert!(preparer(&a_part, &jeu, &voulus, Some("0.19.3")).is_empty());
+        assert!(preparer(&a_part, &jeu, &voulus, Some("0.19.3"), &[]).is_empty());
         assert_eq!(
             noms(&a_part),
             [
@@ -260,7 +262,7 @@ mod tests {
             &a_part.join("mods/mistly-opt-fabric-api-1.jar"),
             r#"{"id":"fabric-api","version":"1"}"#,
         );
-        preparer(&a_part, &jeu, &voulus, Some("0.19.3"));
+        preparer(&a_part, &jeu, &voulus, Some("0.19.3"), &[]);
         assert_eq!(
             noms(&a_part),
             [
@@ -269,20 +271,20 @@ mod tests {
             ]
         );
         // un profil dont le Fabric Loader est trop ancien : rien
-        preparer(&a_part, &jeu, &voulus, Some("0.16.10"));
+        preparer(&a_part, &jeu, &voulus, Some("0.16.10"), &[]);
         assert_eq!(noms(&a_part), ["mistly-opt-fabric-api-1.jar"]);
         // le joueur a déjà Hotwire : le sien reste seul
         jar(
             &jeu.join("mods/hotwire.jar"),
             r#"{"id":"hotwire","version":"1"}"#,
         );
-        preparer(&a_part, &jeu, &voulus, None);
+        preparer(&a_part, &jeu, &voulus, None, &[]);
         assert_eq!(noms(&a_part), ["mistly-opt-fabric-api-1.jar"]);
         // réglage coupé : les nôtres partent, le sien reste
         fs::remove_file(jeu.join("mods/hotwire.jar")).unwrap();
-        preparer(&a_part, &jeu, &voulus, None);
+        preparer(&a_part, &jeu, &voulus, None, &[]);
         assert_eq!(noms(&a_part).len(), 2);
-        preparer(&a_part, &jeu, &[], None);
+        preparer(&a_part, &jeu, &[], None, &[]);
         assert_eq!(noms(&a_part), ["mistly-opt-fabric-api-1.jar"]);
         let _ = fs::remove_dir_all(&base);
     }

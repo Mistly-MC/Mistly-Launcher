@@ -48,6 +48,9 @@ pub struct Options {
     /// `-Dfabric.addMods` ; les anciens Forge (LaunchWrapper : 1.7.10, 1.8.9, 1.12.2) reçoivent ses
     /// jars un par un avec `--mods` (voir `arguments_mods_forge`).
     pub mods_en_plus: Option<PathBuf>,
+    /// Identifiants des mods que Fabric ignore pour cette partie : ceux du joueur faits pour une
+    /// autre version de Minecraft (voir `tri`).
+    pub mods_ignores: Vec<String>,
 }
 
 impl Options {
@@ -198,6 +201,12 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
     let launchwrapper = classe == LAUNCHWRAPPER;
     if let Some(dossier) = options.mods_en_plus.as_ref().filter(|_| !launchwrapper) {
         args.push(format!("-Dfabric.addMods={}", dossier.to_string_lossy()));
+    }
+    if !options.mods_ignores.is_empty() {
+        args.push(format!(
+            "-Dfabric.debug.disableModIds={}",
+            options.mods_ignores.join(",")
+        ));
     }
 
     let arguments = v.json.get("arguments");
@@ -479,6 +488,7 @@ mod tests {
             plein_ecran: false,
             serveur: None,
             mods_en_plus: None,
+            mods_ignores: Vec::new(),
         };
         let commande = preparer(&McDirs::misty(), &version, &options).unwrap();
         drop(garde);

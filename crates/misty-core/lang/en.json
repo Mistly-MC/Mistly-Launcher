@@ -119,6 +119,7 @@
   "Home_TelechargementImpossible": "Could not download",
   "Home_Lancement": "Launching Minecraft…",
   "Home_Lance": "{0} is running, have fun!",
+  "Home_ModsIgnores": "Not made for Minecraft {0}, left out of this game: {1}",
   "Home_EchecLancement": "Launch failed",
   "Home_LancementImpossible": "Could not launch the game",
 
