@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "Downloaden niet mogelijk",
   "Home_Lancement": "Minecraft starten…",
   "Home_Lance": "{0} draait, veel plezier!",
+  "Home_ModsIgnores": "Niet gemaakt voor Minecraft {0}, overgeslagen in dit spel: {1}",
   "Home_EchecLancement": "Starten mislukt",
   "Home_LancementImpossible": "Kon het spel niet starten",
   "Compte_SeConnecter": "Inloggen",

@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "ダウンロードできませんでした",
   "Home_Lancement": "Minecraft を起動中…",
   "Home_Lance": "{0} を実行中、楽しんで！",
+  "Home_ModsIgnores": "Minecraft {0} 用ではないため、今回は読み込みません：{1}",
   "Home_EchecLancement": "起動に失敗しました",
   "Home_LancementImpossible": "ゲームを起動できませんでした",
   "Compte_SeConnecter": "サインイン",

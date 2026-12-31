@@ -15,6 +15,7 @@
 - Fixed: in Friends, the conversation jumped to the bottom while you were reading older messages, for example when your friend started writing
 - Fixed: in Friends, going quickly from one friend to another could show a conversation without its beginning, or an error meant for another friend
 - Fixed: the read receipts setting now also applies to the conversations in game
+- Fixed: in quick play on Fabric, a mod you added for one Minecraft version stopped the others from starting ("Incompatible mods found!"). Mods made for another version, and the ones that need them, are now left out of the game you start, and the console says which. Your files stay where they are: they come back with their version
 
 ## 0.5.4
 ### Launcher

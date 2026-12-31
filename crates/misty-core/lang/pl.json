@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "Nie można pobrać",
   "Home_Lancement": "Uruchamianie Minecrafta…",
   "Home_Lance": "{0} działa, miłej gry!",
+  "Home_ModsIgnores": "Nie dla Minecrafta {0}, pominięte w tej grze: {1}",
   "Home_EchecLancement": "Uruchomienie nie powiodło się",
   "Home_LancementImpossible": "Nie udało się uruchomić gry",
   "Compte_SeConnecter": "Zaloguj się",

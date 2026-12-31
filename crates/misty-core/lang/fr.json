@@ -119,6 +119,7 @@
   "Home_TelechargementImpossible": "Téléchargement impossible",
   "Home_Lancement": "Lancement de Minecraft…",
   "Home_Lance": "{0} est lancé, bon jeu !",
+  "Home_ModsIgnores": "Pas faits pour Minecraft {0}, laissés de côté pour cette partie : {1}",
   "Home_EchecLancement": "Échec du lancement",
   "Home_LancementImpossible": "Impossible de lancer le jeu",
 

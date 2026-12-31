@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "无法下载",
   "Home_Lancement": "正在启动 Minecraft…",
   "Home_Lance": "{0} 正在运行，玩得开心！",
+  "Home_ModsIgnores": "不适用于 Minecraft {0}，本次游戏未加载：{1}",
   "Home_EchecLancement": "启动失败",
   "Home_LancementImpossible": "无法启动游戏",
   "Compte_SeConnecter": "登录",

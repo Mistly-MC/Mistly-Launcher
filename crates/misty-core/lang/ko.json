@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "다운로드할 수 없음",
   "Home_Lancement": "Minecraft 실행 중…",
   "Home_Lance": "{0} 실행 중, 즐거운 시간 되세요!",
+  "Home_ModsIgnores": "Minecraft {0}용이 아니어서 이번 게임에서 제외됨: {1}",
   "Home_EchecLancement": "실행 실패",
   "Home_LancementImpossible": "게임을 실행할 수 없습니다",
   "Compte_SeConnecter": "로그인",

@@ -119,6 +119,7 @@
   "Home_TelechargementImpossible": "Não foi possível transferir",
   "Home_Lancement": "A iniciar o Minecraft…",
   "Home_Lance": "{0} está a correr, diverte-te!",
+  "Home_ModsIgnores": "Não são para o Minecraft {0}, ficam de fora deste jogo: {1}",
   "Home_EchecLancement": "Falha ao iniciar",
   "Home_LancementImpossible": "Não foi possível iniciar o jogo",
 

@@ -227,8 +227,9 @@ pub(super) async fn lancer_jeu(
     let a_part = instance.is_none()
         && (mode.eq_ignore_ascii_case(loaders::FABRIC)
             || (mode == loaders::FORGE && client::forge_a_part(version)));
-    let options = launch::Options {
+    let mut options = launch::Options {
         mods_en_plus: a_part.then(|| client::dossier_a_part(version).join("mods")),
+        mods_ignores: Vec::new(),
         joueur,
         ram_mo: r.ram_mo,
         fenetre: (r.fenetre_largeur > 0 && r.fenetre_hauteur > 0)
@@ -389,20 +390,34 @@ pub(super) async fn lancer_jeu(
     } else {
         Vec::new()
     };
-    let pose = {
+    // jeu rapide : le dossier mods du joueur sert à toutes les versions, ceux d'une autre sont ignorés
+    let trier = instance.is_none() && mode.eq_ignore_ascii_case(loaders::FABRIC);
+    let (pose, ignores) = {
+        let v = version.to_string();
         let (d, j) = (dossier_mistly.clone(), options.dossier_jeu.clone());
         let loader = loaders::version_fabric(&installee.json);
         app.bloquant(move || {
-            let mut pose = optimisation::preparer(&d, &j, optimise, pack.as_deref());
+            let ecartes = if trier {
+                misty_core::minecraft::tri::autre_version(&j, &v)
+            } else {
+                Vec::new()
+            };
+            let mut pose = optimisation::preparer(&d, &j, optimise, pack.as_deref(), &ecartes);
             // ceux que les versions d'avant posaient dans le dossier mods partagé partent
             if a_part {
                 pose.bloques
-                    .extend(optimisation::preparer(&j, &j, false, None).bloques);
+                    .extend(optimisation::preparer(&j, &j, false, None, &[]).bloques);
                 pose.bloques.extend(client::retirer_tous(&j.join("mods")));
             }
-            pose.bloques
-                .extend(hotwire::preparer(&d, &j, &hotwire, loader.as_deref()));
-            pose
+            pose.bloques.extend(hotwire::preparer(
+                &d,
+                &j,
+                &hotwire,
+                loader.as_deref(),
+                &ecartes,
+            ));
+            let ignores = misty_core::minecraft::tri::a_ignorer(&ecartes, &j, &d);
+            (pose, ignores)
         })
         .await
     };
@@ -468,6 +483,7 @@ pub(super) async fn lancer_jeu(
         })
         .await;
     }
+    options.mods_ignores = ignores.clone();
     let dossier_partie = options.dossier_jeu.clone();
     if let Some(clic) = CLIC_JOUER.with(|c| c.take()) {
         journal::info(&format!(
@@ -476,6 +492,15 @@ pub(super) async fn lancer_jeu(
         ));
     }
     let partie = journal::nouvelle_partie(&titre);
+    let laisses = (!ignores.is_empty()).then(|| {
+        loc::tf(
+            "Home_ModsIgnores",
+            &[&version.to_string(), &ignores.join(", ")],
+        )
+    });
+    if let Some(texte) = &laisses {
+        journal::ajouter(partie, texte, journal::AVERT);
+    }
     crate::ui::console::partie_lancee(app);
     let resultat = app
         .bloquant(move || launch::lancer(&McDirs::misty(), &installee, &options))

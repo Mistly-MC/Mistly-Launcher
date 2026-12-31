@@ -119,6 +119,7 @@
   "Home_TelechargementImpossible": "Impossibile scaricare",
   "Home_Lancement": "Avvio di Minecraft…",
   "Home_Lance": "{0} è in esecuzione, buon divertimento!",
+  "Home_ModsIgnores": "Non fatti per Minecraft {0}, esclusi da questa partita: {1}",
   "Home_EchecLancement": "Avvio non riuscito",
   "Home_LancementImpossible": "Impossibile avviare il gioco",
 

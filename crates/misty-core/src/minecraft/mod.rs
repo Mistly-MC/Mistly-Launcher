@@ -31,6 +31,7 @@ pub mod java;
 pub mod launch;
 pub mod loaders;
 pub mod optimisation;
+pub mod tri;
 pub mod version;
 
 pub use erreur::InstallErreur;

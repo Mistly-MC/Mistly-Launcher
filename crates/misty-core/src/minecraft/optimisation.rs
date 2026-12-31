@@ -325,13 +325,20 @@ pub async fn telecharger(version_mc: &str, loader: &str) -> anyhow::Result<Vec<P
 /// Ce qu'un jar Fabric dit de lui dans `fabric.mod.json` : son identifiant, sa version, et les
 /// versions qu'il exige des autres mods (identifiant → une des contraintes).
 pub(super) struct ModFabric {
-    id: String,
+    pub(super) id: String,
     version: String,
     pub(super) exige: Vec<(String, Vec<String>)>,
 }
 
 pub(super) fn lire_fabric(jar: &Path) -> Option<ModFabric> {
     let mut zip = zip::ZipArchive::new(fs::File::open(jar).ok()?).ok()?;
+    ModFabric::du_json(&lire_json_fabric(&mut zip)?)
+}
+
+/// Le `fabric.mod.json` d'un jar.
+pub(super) fn lire_json_fabric<R: std::io::Read + std::io::Seek>(
+    zip: &mut zip::ZipArchive<R>,
+) -> Option<serde_json::Value> {
     let mut texte = String::new();
     std::io::Read::read_to_string(&mut zip.by_name("fabric.mod.json").ok()?, &mut texte).ok()?;
     // des fabric.mod.json ont des retours à la ligne dans leurs textes, que Fabric accepte
@@ -339,30 +346,35 @@ pub(super) fn lire_fabric(jar: &Path) -> Option<ModFabric> {
         .chars()
         .map(|c| if c.is_control() { ' ' } else { c })
         .collect();
-    let json: serde_json::Value = serde_json::from_str(&texte).ok()?;
-    let exige = json["depends"]
-        .as_object()
-        .map(|d| {
-            d.iter()
-                .map(|(id, v)| {
-                    let contraintes = match v {
-                        serde_json::Value::String(s) => vec![s.clone()],
-                        serde_json::Value::Array(a) => a
-                            .iter()
-                            .filter_map(|x| x.as_str().map(str::to_string))
-                            .collect(),
-                        _ => Vec::new(),
-                    };
-                    (id.clone(), contraintes)
-                })
-                .collect()
+    serde_json::from_str(&texte).ok()
+}
+
+impl ModFabric {
+    pub(super) fn du_json(json: &serde_json::Value) -> Option<ModFabric> {
+        let exige = json["depends"]
+            .as_object()
+            .map(|d| {
+                d.iter()
+                    .map(|(id, v)| {
+                        let contraintes = match v {
+                            serde_json::Value::String(s) => vec![s.clone()],
+                            serde_json::Value::Array(a) => a
+                                .iter()
+                                .filter_map(|x| x.as_str().map(str::to_string))
+                                .collect(),
+                            _ => Vec::new(),
+                        };
+                        (id.clone(), contraintes)
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Some(ModFabric {
+            id: json["id"].as_str()?.to_string(),
+            version: json["version"].as_str()?.to_string(),
+            exige,
         })
-        .unwrap_or_default();
-    Some(ModFabric {
-        id: json["id"].as_str()?.to_string(),
-        version: json["version"].as_str()?.to_string(),
-        exige,
-    })
+    }
 }
 
 /// Les nombres d'une version (« 0.5.11+mc1.20.6 » → [0, 5, 11]) ; None si elle n'en commence pas.
@@ -638,18 +650,20 @@ fn deja_optimise(du_joueur: &[PathBuf]) -> Option<String> {
 /// et un pack d'une autre version de Minecraft empêcherait le jeu de démarrer.
 ///
 /// Le pack est posé dans `<dossier_pack>/mods` ; les mods du joueur sont lus dans
-/// `<dossier_joueur>/mods` (le même dossier, sauf au jeu rapide Fabric : `client::dossier_a_part`).
+/// `<dossier_joueur>/mods` (le même dossier, sauf au jeu rapide Fabric : `client::dossier_a_part`),
+/// sans ceux que Fabric ignorera (`ecartes`, voir `tri`).
 pub fn preparer(
     dossier_pack: &Path,
     dossier_joueur: &Path,
     voulu: bool,
     jars_voulus: Option<&[PathBuf]>,
+    ecartes: &[PathBuf],
 ) -> Pose {
     let mods = dossier_pack.join("mods");
     let notres: Vec<PathBuf> = jars(&mods).into_iter().filter(|p| est_notre(p)).collect();
     let du_joueur: Vec<PathBuf> = jars(&dossier_joueur.join("mods"))
         .into_iter()
-        .filter(|p| !est_notre(p))
+        .filter(|p| !est_notre(p) && !ecartes.contains(p))
         .collect();
     let mut bloques = Vec::new();
     let mut retirer = |liste: &[PathBuf]| {
@@ -763,7 +777,7 @@ mod tests {
         jar_fabric(&jeu.join("mods/fabric-api-perso.jar"), "fabric-api");
 
         assert_eq!(
-            preparer(&jeu, &jeu, true, Some(&[sodium.clone(), api.clone()])).mods,
+            preparer(&jeu, &jeu, true, Some(&[sodium.clone(), api.clone()]), &[]).mods,
             1
         );
         assert!(jeu.join("mods/mistly-opt-sodium-1.jar").is_file());
@@ -771,7 +785,7 @@ mod tests {
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
 
         // réglage coupé : les siens partent, ceux du joueur restent
-        assert_eq!(preparer(&jeu, &jeu, false, None).mods, 0);
+        assert_eq!(preparer(&jeu, &jeu, false, None, &[]).mods, 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.jar").exists());
         assert!(jeu.join("mods/fabric-api-perso.jar").is_file());
         let _ = fs::remove_dir_all(&base);
@@ -782,10 +796,10 @@ mod tests {
         let (base, source, jeu) = dossiers("autre-version");
         let sodium = source.join("sodium-1.21.1.jar");
         jar_fabric(&sodium, "sodium");
-        preparer(&jeu, &jeu, true, Some(&[sodium]));
+        preparer(&jeu, &jeu, true, Some(&[sodium]), &[]);
         assert!(jeu.join("mods/mistly-opt-sodium-1.21.1.jar").is_file());
         // une autre version, sans Internet ni pack déjà téléchargé : le jeu démarre sans pack
-        assert_eq!(preparer(&jeu, &jeu, true, None).mods, 0);
+        assert_eq!(preparer(&jeu, &jeu, true, None, &[]).mods, 0);
         assert!(!jeu.join("mods/mistly-opt-sodium-1.21.1.jar").exists());
         let _ = fs::remove_dir_all(&base);
     }
@@ -801,7 +815,7 @@ mod tests {
         let nouveau = source.join("sodium-26.4.jar");
         jar_fabric(&ancien, "sodium");
         jar_fabric(&nouveau, "sodium");
-        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&ancien)));
+        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&ancien)), &[]);
         let pose = jeu.join("mods/mistly-opt-sodium-1.21.11.jar");
         // ouvert comme le fait Java : lecture partagée, suppression refusée
         let garde = fs::OpenOptions::new()
@@ -809,11 +823,11 @@ mod tests {
             .share_mode(1) // FILE_SHARE_READ
             .open(&pose)
             .unwrap();
-        let r = preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&nouveau)));
+        let r = preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&nouveau)), &[]);
         assert_eq!(r.bloques, vec![pose.clone()]);
         drop(garde);
         // la partie fermée : il part au lancement suivant
-        let r = preparer(&jeu, &jeu, true, Some(&[nouveau]));
+        let r = preparer(&jeu, &jeu, true, Some(&[nouveau]), &[]);
         assert!(r.bloques.is_empty());
         assert!(!pose.exists());
         let _ = fs::remove_dir_all(&base);
@@ -830,7 +844,7 @@ mod tests {
         jar_fabric(&sodium, "sodium");
         jar_fabric(&api, "fabric-api");
         jar_fabric(&jeu.join("mods/fabric-api-perso.jar"), "fabric-api");
-        let r = preparer(&a_part, &jeu, true, Some(&[sodium, api]));
+        let r = preparer(&a_part, &jeu, true, Some(&[sodium, api]), &[]);
         assert_eq!(r.mods, 1);
         assert!(a_part.join("mods/mistly-opt-sodium-26.4.jar").is_file());
         assert!(!a_part.join("mods/mistly-opt-fabric-api-26.4.jar").exists());
@@ -844,17 +858,17 @@ mod tests {
         let iris = source.join("iris-1.jar");
         jar_fabric(&iris, "iris");
         // posé avant, puis le modpack a reçu son propre Embeddium
-        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&iris)));
+        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&iris)), &[]);
         assert!(jeu.join("mods/mistly-opt-iris-1.jar").is_file());
         jar_fabric(&jeu.join("mods/embeddium.jar"), "embeddium");
-        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&iris)));
+        preparer(&jeu, &jeu, true, Some(std::slice::from_ref(&iris)), &[]);
         assert!(!jeu.join("mods/mistly-opt-iris-1.jar").exists());
         assert!(jeu.join("mods/embeddium.jar").is_file());
 
         // OptiFine, reconnu à son nom
         fs::remove_file(jeu.join("mods/embeddium.jar")).unwrap();
         fs::write(jeu.join("mods/OptiFine_1.8.9_HD_U_M5.jar"), b"pas un zip").unwrap();
-        preparer(&jeu, &jeu, true, Some(&[iris]));
+        preparer(&jeu, &jeu, true, Some(&[iris]), &[]);
         assert!(!jeu.join("mods/mistly-opt-iris-1.jar").exists());
         let _ = fs::remove_dir_all(&base);
     }

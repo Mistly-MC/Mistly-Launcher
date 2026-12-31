@@ -113,6 +113,7 @@
   "Home_TelechargementImpossible": "Download nicht möglich",
   "Home_Lancement": "Minecraft wird gestartet…",
   "Home_Lance": "{0} läuft, viel Spaß!",
+  "Home_ModsIgnores": "Nicht für Minecraft {0} gemacht, in diesem Spiel ausgelassen: {1}",
   "Home_EchecLancement": "Start fehlgeschlagen",
   "Home_LancementImpossible": "Das Spiel konnte nicht gestartet werden",
   "Compte_SeConnecter": "Anmelden",
