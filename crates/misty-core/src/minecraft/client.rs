@@ -90,8 +90,10 @@ pub const CHAPEAU_SORCIERE: &str = "witch_hat";
 pub const CORNES_DEMON: &str = "demon_horns";
 /// Auréole (choisie en jeu, comme les cornes)
 pub const AUREOLE: &str = "halo";
+/// Lunettes noires au code vert (choisies en jeu, comme les cornes)
+pub const LUNETTES_NOIRES: &str = "dark_shades";
 /// Les chapeaux choisis en jeu seulement, que le studio garde tant qu'il n'en met pas un autre
-pub const CHAPEAUX_DU_JEU: &[&str] = &[CORNES_DEMON, AUREOLE];
+pub const CHAPEAUX_DU_JEU: &[&str] = &[CORNES_DEMON, AUREOLE, LUNETTES_NOIRES];
 const CHAPEAUX: &[&str] = &[
     CLOUDLY,
     OREILLES,
@@ -99,6 +101,7 @@ const CHAPEAUX: &[&str] = &[
     CHAPEAU_SORCIERE,
     CORNES_DEMON,
     AUREOLE,
+    LUNETTES_NOIRES,
 ];
 /// Ailes de brume (modèle du site), portées avec ou sans cape
 pub const AILES: &str = "mist_wings";
