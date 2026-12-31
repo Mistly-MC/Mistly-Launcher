@@ -182,6 +182,11 @@ pub fn preparer(dirs: &McDirs, v: &VersionInstallee, options: &Options) -> anyho
             "-Dmisty.launcher.dir={}",
             paths::data_dir().to_string_lossy()
         ),
+        // Confirmations de lecture coupées : le mod ne dit pas non plus qu'on a lu, ni qu'on écrit
+        format!(
+            "-Dmisty.receipts={}",
+            crate::systeme::reglages::lire().confirmations_lecture
+        ),
     ];
     args.extend(protection_base64(v.java_majeure).map(String::from));
     args.extend(compilateurs_gardes(v.java_majeure).map(String::from));
