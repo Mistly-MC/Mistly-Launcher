@@ -10,6 +10,11 @@
 - Mistly network: after a "429" from Mojang, nothing more is asked before the time Mojang gives, even with Reconnect
 - Fixed: on Windows, Minecraft 1.14.4 to 1.21.11 could close by itself as it started, without any crash report
 - Fixed: with Mistly Client, Minecraft 1.14.4 to 1.16.5 started without the protection against Java4Shell, and on some processors (AVX-512) a warning came before the server list
+- Friends: the message box empties as soon as you send, so you can write the next message at once. A message that could not be sent comes back in the box
+- Friends: a message you have not sent yet is kept when you go to another friend or another page
+- Fixed: in Friends, the conversation jumped to the bottom while you were reading older messages, for example when your friend started writing
+- Fixed: in Friends, going quickly from one friend to another could show a conversation without its beginning, or an error meant for another friend
+- Fixed: the read receipts setting now also applies to the conversations in game
 
 ## 0.5.4
 ### Launcher

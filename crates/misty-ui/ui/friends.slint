@@ -906,17 +906,26 @@ export component FriendsPage inherits Rectangle {
                         height: parent.height;
                         content-width: self.visible-width;
                         content-height: colonne.preferred-height;
-                        // nouveaux messages, autre ami ou panneau redimensionné : on reste en bas
-                        // (un message supprimé : on reste où on était, sans dépasser la fin)
-                        changed content-height => {
-                            if (FriendsState.keep-scroll) {
-                                FriendsState.keep-scroll = false;
-                                self.content-y = min(0px, max(self.content-y, self.visible-height - self.content-height));
+                        // nouveaux messages ou panneau redimensionné (« écrit… ») : on reste en bas si on
+                        // y était ; celui qui relit plus haut n'est pas déplacé. Un message envoyé ou un
+                        // autre ami : toujours en bas
+                        property <length> contenu-avant;
+                        property <length> vue-avant;
+                        function suivre() {
+                            let fin = self.visible-height - self.content-height;
+                            let en-bas = self.content-y <= self.vue-avant - self.contenu-avant + 40px || self.content-y <= fin + 40px;
+                            if (!FriendsState.keep-scroll && (FriendsState.go-end || en-bas)) {
+                                self.content-y = min(0px, fin);
                             } else {
-                                self.content-y = min(0px, self.visible-height - self.content-height);
+                                self.content-y = min(0px, max(self.content-y, fin));
                             }
+                            FriendsState.keep-scroll = false;
+                            FriendsState.go-end = false;
+                            self.contenu-avant = self.content-height;
+                            self.vue-avant = self.visible-height;
                         }
-                        changed visible-height => { self.content-y = min(0px, self.visible-height - self.content-height); }
+                        changed content-height => { self.suivre(); }
+                        changed visible-height => { self.suivre(); }
                         colonne := VerticalLayout {
                             width: fil.visible-width;
                             padding: 22px;

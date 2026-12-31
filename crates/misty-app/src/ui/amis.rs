@@ -98,6 +98,12 @@ pub struct Etat {
     dernier_exces: Option<std::time::Instant>,
     /// dernier « en train d'écrire » envoyé au site
     dernier_signal: Option<std::time::Instant>,
+    /// ce qui est écrit à chaque ami et pas encore envoyé (par UUID)
+    brouillons: HashMap<String, String>,
+    /// nombre de conversations ouvertes : une réponse demandée pour une autre ouverture ne compte pas
+    ouverture: u32,
+    /// relire dès que la demande en cours est finie (un message est parti entre-temps)
+    relire: bool,
 }
 
 /// Écart entre deux signaux « en train d'écrire » (le site l'éteint au bout de 6 s sans signal).
@@ -341,9 +347,18 @@ pub fn ouvrir(app: &Rc<App>) {
         // les têtes qui n'ont pas pu venir sont redemandées
         let tetes: HashSet<String> = etat.tetes.keys().cloned().collect();
         etat.demandees.retain(|u| tetes.contains(u));
-        etat.moi = amis::moi();
+        let moi = amis::moi();
         // la conversation se recharge en entier (messages arrivés pendant l'absence)
-        etat.chat.take()
+        let chat = etat.chat.take();
+        if moi != etat.moi {
+            // un autre compte : rien de ce que l'autre écrivait
+            etat.brouillons.clear();
+        } else if let Some(uuid) = chat.clone() {
+            // ce qu'on écrivait est encore là en revenant sur la page
+            garder_brouillon(&mut etat.brouillons, uuid, s(app).get_draft().to_string());
+        }
+        etat.moi = moi;
+        chat
     };
     afficher(app);
     // la même conversation qu'avant, sinon le premier ami (si la liste a changé, la page
@@ -787,12 +802,20 @@ fn ouvrir_chat(app: &Rc<App>, uuid: String) {
     if uuid.is_empty() {
         return;
     }
+    let brouillon;
     {
         let mut etat = app.amis.borrow_mut();
         if etat.chat.as_deref() == Some(uuid.as_str()) {
             return;
         }
+        // ce qu'on écrivait à l'autre ami reste pour quand on y revient
+        let ecrit = s(app).get_draft().to_string();
+        if let Some(avant) = etat.chat.take() {
+            garder_brouillon(&mut etat.brouillons, avant, ecrit);
+        }
+        brouillon = etat.brouillons.remove(&uuid).unwrap_or_default();
         etat.chat = Some(uuid);
+        etat.ouverture = etat.ouverture.wrapping_add(1);
         etat.fil.clear();
         etat.vu = 0;
         etat.dernier_signal = None;
@@ -800,7 +823,8 @@ fn ouvrir_chat(app: &Rc<App>, uuid: String) {
     let st = s(app);
     st.set_friend_typing(false);
     st.set_messages(modele(Vec::new()));
-    st.set_draft(SharedString::new());
+    st.set_go_end(true);
+    st.set_draft(brouillon.into());
     st.set_chat_error(SharedString::new());
     st.set_chat_loading(true);
     // sans jeton, pas de messages (le site dira la même chose)
@@ -812,7 +836,7 @@ fn ouvrir_chat(app: &Rc<App>, uuid: String) {
 
 /// Les nouveaux messages de la conversation ouverte.
 async fn charger_chat(app: &Rc<App>) {
-    let (uuid, apres) = {
+    let (uuid, apres, ouverture) = {
         let mut etat = app.amis.borrow_mut();
         let Some(uuid) = etat.chat.clone() else {
             return;
@@ -821,7 +845,8 @@ async fn charger_chat(app: &Rc<App>) {
             return;
         }
         etat.chat_en_cours = true;
-        (uuid, etat.fil.last().map_or(0, |m| m.id))
+        etat.relire = false;
+        (uuid, etat.fil.last().map_or(0, |m| m.id), etat.ouverture)
     };
     let u = uuid.clone();
     let resultat = app.bg(async move { amis::messages(&u, apres).await }).await;
@@ -830,7 +855,8 @@ async fn charger_chat(app: &Rc<App>) {
     etat.chat_en_cours = false;
     // une autre conversation a été ouverte entre-temps : son chargement attendait celui-ci (il
     // était refusé tant que celui-ci n'était pas fini), on le lance tout de suite
-    if etat.chat.as_deref() != Some(uuid.as_str()) {
+    // (même en revenant au même ami : la réponse n'a que la fin de la conversation)
+    if etat.ouverture != ouverture {
         drop(etat);
         let a = app.clone();
         lancer(async move { Box::pin(charger_chat(&a)).await });
@@ -865,10 +891,15 @@ async fn charger_chat(app: &Rc<App>) {
             if lus {
                 afficher(app);
             }
+            if app.amis.borrow().relire {
+                let a = app.clone();
+                lancer(async move { Box::pin(charger_chat(&a)).await });
+            }
         }
         // plus amis (retiré par l'autre) ou pas de jeton : la liste se met à jour tout de suite
         Ok(None) => {
             st.set_chat_ready(false);
+            st.set_friend_typing(false);
             drop(etat);
             let a = app.clone();
             lancer(async move { maj_liste(&a).await });
@@ -876,6 +907,7 @@ async fn charger_chat(app: &Rc<App>) {
         // site injoignable : on réessaie au prochain tour (4 s) ; la conversation vide reste en
         // chargement plutôt que d'afficher « aucun message »
         Err(e) => {
+            st.set_friend_typing(false);
             if etat.fil.is_empty() {
                 st.set_chat_loading(true);
             }
@@ -1054,6 +1086,23 @@ fn heure(date: u64, aujourd_hui: chrono::NaiveDate) -> String {
     }
 }
 
+/// Un message qui n'est pas parti, suivi de ce qui a été tapé depuis.
+fn rendre(texte: &str, depuis: &str) -> String {
+    if depuis.trim().is_empty() {
+        texte.to_string()
+    } else {
+        format!("{texte} {depuis}")
+    }
+}
+
+fn garder_brouillon(brouillons: &mut HashMap<String, String>, uuid: String, texte: String) {
+    if texte.trim().is_empty() {
+        brouillons.remove(&uuid);
+    } else {
+        brouillons.insert(uuid, texte);
+    }
+}
+
 async fn envoyer_message(app: &Rc<App>) {
     let st = s(app);
     let texte = st.get_draft().trim().to_string();
@@ -1091,20 +1140,38 @@ async fn envoyer_message(app: &Rc<App>) {
         st.set_chat_error(loc::tf("Chat_Attendre", &[&attente]).into());
         return;
     }
-    app.amis.borrow_mut().envois.push(std::time::Instant::now());
+    {
+        let mut etat = app.amis.borrow_mut();
+        etat.envois.push(std::time::Instant::now());
+        // le prochain mot est un autre message : l'ami le voit tout de suite
+        etat.dernier_signal = None;
+    }
+    // le champ se vide tout de suite : ce qu'on tape pendant l'envoi est le message suivant
+    st.set_draft(SharedString::new());
     st.set_chat_sending(true);
     st.set_chat_error(SharedString::new());
-    let t = texte.clone();
+    let (u, t) = (uuid.clone(), texte.clone());
     let resultat = app
-        .bg(async move { amis::ecrire_message(&uuid, &t).await })
+        .bg(async move { amis::ecrire_message(&u, &t).await })
         .await;
     st.set_chat_sending(false);
+    let ici = app.amis.borrow().chat.as_deref() == Some(uuid.as_str());
+    if !matches!(resultat, Ok(EnvoiChat::Envoye)) {
+        // pas parti : le texte revient dans le champ de cet ami, avant ce qui a été tapé depuis
+        if ici {
+            st.set_draft(rendre(&texte, &st.get_draft()).into());
+        } else {
+            let mut etat = app.amis.borrow_mut();
+            let depuis = etat.brouillons.remove(&uuid).unwrap_or_default();
+            garder_brouillon(&mut etat.brouillons, uuid, rendre(&texte, &depuis));
+        }
+    }
     match resultat {
         Ok(EnvoiChat::Envoye) => {
-            // le joueur a pu écrire la suite pendant l'envoi : on n'efface que ce qui est parti
-            if st.get_draft().trim() == texte {
-                st.set_draft(SharedString::new());
+            if ici {
+                st.set_go_end(true);
             }
+            app.amis.borrow_mut().relire = true;
             charger_chat(app).await;
         }
         Ok(EnvoiChat::TropVite(secondes)) => {
@@ -1114,15 +1181,21 @@ async fn envoyer_message(app: &Rc<App>) {
             etat.exces = etat.exces.saturating_add(1);
             etat.dernier_exces = Some(std::time::Instant::now());
             drop(etat);
-            st.set_chat_error(loc::tf("Chat_Attendre", &[&secondes]).into());
+            if ici {
+                st.set_chat_error(loc::tf("Chat_Attendre", &[&secondes]).into());
+            }
         }
         Ok(EnvoiChat::Refuse) => {
-            st.set_chat_error(loc::t("Chat_Refuse").into());
+            if ici {
+                st.set_chat_error(loc::t("Chat_Refuse").into());
+            }
             maj_demandes(app).await;
         }
         Err(e) => {
             misty_core::systeme::journal::info(&format!("Chat: message not sent ({e:#})"));
-            st.set_chat_error(erreur_lisible(&e).into());
+            if ici {
+                st.set_chat_error(erreur_lisible(&e).into());
+            }
         }
     }
 }
@@ -1139,6 +1212,20 @@ mod tests {
             noms_communs(&["Alex", "Steve", "Notch", "Jeb"]),
             "Alex, Steve +2"
         );
+    }
+
+    #[test]
+    fn message_pas_parti() {
+        assert_eq!(rendre("salut", ""), "salut");
+        assert_eq!(rendre("salut", "  "), "salut");
+        assert_eq!(rendre("salut", "ça va ?"), "salut ça va ?");
+        let mut b = HashMap::new();
+        garder_brouillon(&mut b, "a".into(), "salut".into());
+        garder_brouillon(&mut b, "b".into(), " \n".into());
+        assert_eq!(b.get("a").map(String::as_str), Some("salut"));
+        assert!(!b.contains_key("b"));
+        garder_brouillon(&mut b, "a".into(), String::new());
+        assert!(b.is_empty());
     }
 
     #[test]
