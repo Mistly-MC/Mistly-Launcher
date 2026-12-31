@@ -1,5 +1,5 @@
 # Changelog
-## 0.5.5-beta.1
+## 0.5.5
 ### Launcher
 - Import a modpack: the window now lists the modpacks already installed on your computer with CurseForge, Modrinth, Prism Launcher, PolyMC, MultiMC, ATLauncher and GDLauncher. Tick the ones you want: they are copied to Mistly, and nothing changes in the other launcher. A file or a share code still works
 - Hotwire, the mod by Irene (Moonshee) that adds, removes and updates mods while you play, can be turned on in the game settings, on Fabric 1.21.1 and later with Mistly Client. Off by default; Mistly downloads the official file from Modrinth (https://modrinth.com/mod/irenehotwire). Thanks to Irene for the permission
@@ -16,6 +16,12 @@
 - Fixed: in Friends, going quickly from one friend to another could show a conversation without its beginning, or an error meant for another friend
 - Fixed: the read receipts setting now also applies to the conversations in game
 - Fixed: in quick play on Fabric, a mod you added for one Minecraft version stopped the others from starting ("Incompatible mods found!"). Mods made for another version, and the ones that need them, are now left out of the game you start, and the console says which. Your files stay where they are: they come back with their version
+### Mistly Client (in game)
+- A new look for the whole client, black and quiet, on every version from 1.7.10 to 26.4, with a new loading screen, a new main menu and an HUD editor on Right Shift
+- Your world, with friends (1.20 and later): open your single player world from the pause menu, and your Mistly friends join it with an address in your name, with no port to open
+- Seven new PvP modules, and a Chat module to put the chat where you want
+- Dark shades in the wardrobe, a new emote wheel, and an option that asks before you leave a server or a world
+- Your Minecraft capes follow the account you play with, without restarting the game
 
 ## 0.5.4
 ### Launcher
